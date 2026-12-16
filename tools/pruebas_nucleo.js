@@ -418,6 +418,28 @@ prueba('omitirDesvios y haciaExtremos: con el desvío visitado no se cuenta otra
   cerca(N.haciaExtremos(s, 100, 1, o).fin.distancia, 200, 0.01);
 });
 
+prueba('omitirDesvios con soloIda: el camino al inicio nunca pasa por el desvío; hacia el fin cuenta si falta', function () {
+  var s = senderoConDesvio(true).s;
+  var sinVisitar = [{ a: 150, punta: 250, b: 350, visitado: null, soloIda: true }];
+  // Más allá del desvío sin haberlo hecho: al inicio, sin el desvío; al fin no hay desvío por delante
+  var o = N.omitirDesvios(sinVisitar, 400);
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(o)), { inicio: [[150, 350]], fin: [] });
+  var r = N.haciaExtremos(s, 400, 1, o);
+  cerca(r.inicio.distancia, 200, 0.01); cerca(r.fin.distancia, 100, 0.01);
+  // Antes del desvío sin haberlo hecho: al fin lo cuenta (se hace a la ida); al inicio no hay desvío detrás
+  o = N.omitirDesvios(sinVisitar, 100);
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(o)), { inicio: [], fin: [] });
+  r = N.haciaExtremos(s, 100, 1, o);
+  cerca(r.inicio.distancia, 100, 0.01); cerca(r.fin.distancia, 400, 0.01);
+  // En la ida del desvío: al inicio se vuelve por donde se vino (sin omitir); en la vuelta, por el espejo
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(N.omitirDesvios(sinVisitar, 200))), { inicio: [], fin: [] });
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(N.omitirDesvios(sinVisitar, 300))), { inicio: [[200, 300]], fin: [] });
+  // Ya visitado: igual que cualquier desvío visitado
+  var visto = [{ a: 150, punta: 250, b: 350, visitado: 1, soloIda: true }];
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(N.omitirDesvios(visto, 100))), { inicio: [], fin: [[150, 350]] });
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(N.omitirDesvios(visto, 400))), { inicio: [[150, 350]], fin: [] });
+});
+
 prueba('recorridoCompleto: la ida lleva el desvío de ida y vuelta, el regreso no lo repite', function () {
   var s = senderoConDesvio(true).s, recto = senderoConDesvio(false).s;
   var r = N.recorridoCompleto(s, [{ a: 150, punta: 250, b: 350 }]);

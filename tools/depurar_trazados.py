@@ -289,6 +289,8 @@ def tapanti(carpeta):
     # las distancias y tiempos a inicio y fin incluyen esa visita.
     pava, hito_desvio = incrustar_ida_y_vuelta(tronco, desvio)
     hito_desvio["nombre"] = "Final del desvío"
+    # El desvío se hace solo a la ida: el regreso al inicio no pasa por él, se haya visitado o no.
+    hito_desvio["solo_ida"] = True
 
     met_prom = ("Tramos encadenados; paradas, idas y vueltas cortas y rizos quitados; pasadas "
                 "repetidas promediadas (mediana sobre la normal); suavizado gaussiano σ = 2 m.")

@@ -49,7 +49,7 @@ const linea = (lon, lat) => [[lon, lat], [lon + 0.002, lat + 0.001], [lon + 0.00
   $('#b-sendero').click();
   assert.match(t('#lista-senderos [data-id="Mirador_Catarata"]'), /Solo desde el cruce con Principal/);
   // El desvío de Pava-Catarata es parte del sendero, de ida y vuelta
-  assert.match(t('#lista-senderos [data-id="Pava_Catarata"]'), /^Pava-Catarata ?489 m .*Incluye ida y vuelta al final del desvío \(111 m\)$/);
+  assert.match(t('#lista-senderos [data-id="Pava_Catarata"]'), /^Pava-Catarata ?489 m .*Incluye ida y vuelta al final del desvío \(111 m\), solo a la ida$/);
   assert.ok(!/Solo desde el cruce/.test(t('#lista-senderos [data-id="Pava_Catarata"]')));
   $('#lista-senderos [data-id="Mirador_Catarata"]').click();
   assert.strictEqual(t('#b-sendero-txt'), 'Mirador de la Catarata');

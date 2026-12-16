@@ -131,6 +131,8 @@ def construir_senderos(ruta, a_wgs):
                     elon, elat = a_wgs.transform(*h["empalme"])
                     hito["empalme"] = [round(elon, 7), round(elat, 7)]
                     hito["ida_m"] = h["ida_m"]
+                if h.get("solo_ida"):
+                    hito["solo_ida"] = True   # el regreso al inicio no pasa por el desvío
                 props["hitos"].append(hito)
         sin = t.get("longitud_sin_mirador_m", t.get("longitud_sin_desvio_m"))
         if sin is not None:

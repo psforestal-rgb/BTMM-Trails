@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var N = window.Nucleo;
-  var VERSION = '1.6.3';
+  var VERSION = '1.6.4';
   var CLAVE_AJUSTES = 'pnlq-visor-ajustes';
   var CLAVE_IMPORTADOS = 'pnlq-visor-importados';
   var CERCA = 25; // m desde el trazado, independiente de la precisión
@@ -84,7 +84,8 @@
         'tramo de 68 m que une las dos vueltas de Oropéndola se caminó de ida y de vuelta: se promedió en una sola línea ' +
         'que se recorre dos veces. En ' +
         'tramos rectos el GPS grabó pocos puntos, por eso hay vértices muy separados. Pava-Catarata incluye su desvío ' +
-        'de 56 m de ida y de vuelta sobre la misma línea, así que su largo cuenta llegar al final del desvío.',
+        'de 56 m de ida y de vuelta sobre la misma línea, así que su largo cuenta llegar al final del desvío. Ese desvío ' +
+        'se hace solo a la ida: la distancia al inicio no lo cuenta.',
       inicio: 'Principal empieza en la entrada del parque (extremo norte) y termina en el mirador de la catarata. ' +
         'Árboles Caídos, Oropéndola y Pava-Catarata empiezan en su empalme con Principal: Árboles Caídos vuelve a ' +
         'Principal más al sur y Oropéndola es un circuito que vuelve al mismo empalme. El ramal Mirador de la Catarata ' +
@@ -306,7 +307,8 @@
       if (!h.vuelta || !h.empalme) return null;
       var punta = s.hitos[i].s, a = N.proyectar(datos, h.empalme[0], h.empalme[1]).s;
       if (!(a < punta)) return null;
-      return { nombre: h.nombre, a: a, punta: punta, b: Math.min(datos.longitud, 2 * punta - a), visitado: null };
+      return { nombre: h.nombre, a: a, punta: punta, b: Math.min(datos.longitud, 2 * punta - a), visitado: null,
+        soloIda: !!h.solo_ida };
     }).filter(Boolean);
     // Rótulo con el nombre a mitad del tramo más largo fuera de los desvíos, para que no tape
     // el nombre de la punta del desvío (en Pava-Catarata la mitad del trazado cae dentro del desvío).
@@ -621,9 +623,16 @@
     return u && pos && Math.abs(pos.hora - u.t) <= 120000 ? u.s : null;
   }
 
+  /**
+   * Desvíos para N.omitirDesvios: visitado solo si fue hace DESVIO_VIGENTE o menos. Los soloIda van
+   * siempre, porque el camino al inicio no pasa por ellos aunque no se hayan visitado.
+   */
   function desviosVigentes(s) {
     var ahora = estado.posicion ? estado.posicion.hora : Date.now();
-    return s.desvios.filter(function (v) { return v.visitado && ahora - v.visitado <= DESVIO_VIGENTE; });
+    return s.desvios.map(function (v) {
+      var vigente = v.visitado && ahora - v.visitado <= DESVIO_VIGENTE;
+      return { a: v.a, punta: v.punta, b: v.b, soloIda: v.soloIda, visitado: vigente ? v.visitado : null };
+    }).filter(function (v) { return v.visitado || v.soloIda; });
   }
 
   /** Punto azul: sobre la línea del sendero (proyección ortogonal) si la lectura es válida y está a CERCA m o menos. */
@@ -755,7 +764,7 @@
     }
     $('#marcha').textContent = nota;
     if (e) $('#h-resumen').textContent += ' · Regreso ≈ ' + N.fmtTiempo(N.recorridoCompleto(d, s.desvios).regreso.tiempo / factor) +
-      (s.desvios.length ? ' sin repetir el desvío' : '');
+      (!s.desvios.length ? '' : s.desvios.every(function (v) { return v.soloIda; }) ? ' sin pasar por el desvío' : ' sin repetir el desvío');
     // En la vista previa se lee ida y luego el recorrido de ida y vuelta. Con GPS el orden sigue al perfil.
     var tarjetas = document.querySelector('.tarjetas');
     tarjetas.classList.toggle('plan', !cerca);
@@ -1029,7 +1038,7 @@
     if (!v.length) return '';
     var extra = v.reduce(function (t, k) { return t + k.b - k.a; }, 0);
     var dest = 'al ' + v[0].nombre.charAt(0).toLowerCase() + v[0].nombre.slice(1);
-    return 'Incluye ida y vuelta ' + dest + ' (' + N.fmtDist(extra) + ')';
+    return 'Incluye ida y vuelta ' + dest + ' (' + N.fmtDist(extra) + ')' + (v.every(function (k) { return k.soloIda; }) ? ', solo a la ida' : '');
   }
   function nombrePadre(x) {
     var p = x.props && x.props.padre && buscar(x.props.padre);

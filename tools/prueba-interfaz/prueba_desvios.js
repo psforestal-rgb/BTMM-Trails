@@ -70,6 +70,31 @@ const espera = ms => new Promise(r => setTimeout(r, ms));
       assert.ok(peor <= 8, sen.nombre + ': salto de s entre lecturas de ' + peor.toFixed(1) + ' m');
       assert.ok(v.visitado, sen.nombre + ': desvío sin marcar como visitado');
       assert.strictEqual(avisos, 0, sen.nombre + ': aviso de salida');
+      // Segunda caminata, sin entrar al desvío (de a se sigue en b, el mismo empalme). Hacia el final, antes
+      // del empalme, el desvío cuenta (se hace a la ida). Pasado el empalme, al inicio: un desvío soloIda
+      // (Pava-Catarata) no se cuenta nunca, porque el regreso no pasa por él; los demás (Barajas) sí, para
+      // hacerlo al volver.
+      ahora += 600000; v.visitado = null; v.pasada = null; sen.ultimaS = null;
+      for (let q = 0; q < 30; q++) posicion(0);
+      let peorSin = 0;
+      for (let m = 0; m <= L; m += 1.2) {
+        if (m > v.a && m < v.b) continue;
+        posicion(m);
+        const verdadFin = L - m, verdadIni = m >= v.b && v.soloIda ? m - (v.b - v.a) : m;
+        if (m > 40 && m < L - 40 && Math.abs(m - v.a) > 20 && Math.abs(m - v.b) > 20) {
+          const e = Math.max(Math.abs(leer('#h-inicio .t-dist') - verdadIni), Math.abs(leer('#h-fin .t-dist') - verdadFin));
+          peorSin = Math.max(peorSin, e);
+          assert.ok(e <= 15, sen.nombre + ' sin desvío a ' + m.toFixed(1) + ' m: al inicio ' + t('#h-inicio .t-dist') + ' (verdad ' +
+            Math.round(verdadIni) + '), al final ' + t('#h-fin .t-dist') + ' (verdad ' + Math.round(verdadFin) + ')');
+        }
+        if (!$('#fuera-sendero').hidden) avisos++;
+      }
+      assert.strictEqual(v.visitado, null, sen.nombre + ': sin entrar, el desvío no debe quedar visitado');
+      assert.strictEqual(avisos, 0, sen.nombre + ': aviso de salida sin entrar al desvío');
+      const resumen = t('#h-resumen');
+      assert.ok(v.soloIda ? /sin pasar por el desvío/.test(resumen) : /sin repetir el desvío/.test(resumen), sen.nombre + ': resumen «' + resumen + '»');
+      console.log('ok   ' + parque + ' · ' + sen.nombre + (v.soloIda ? ' (desvío solo a la ida)' : '') +
+        ': sin entrar al desvío, mayor diferencia en distancias ' + peorSin.toFixed(1) + ' m; resumen: ' + resumen);
       // Al final del sendero, ya visitado: ida y vuelta completa cuenta el desvío una vez
       console.log('ok   ' + parque + ' · ' + sen.nombre + ': desvío «' + v.nombre + '» de ' + Math.round(v.b - v.a) + ' m entre ' +
         Math.round(v.a) + ' y ' + Math.round(v.b) + ' m; mayor salto ' + peor.toFixed(1) + ' m; mayor diferencia en distancias ' + peorErr.toFixed(1) + ' m');

@@ -2382,7 +2382,8 @@
       524007.51,
       1076650.15
      ],
-     "nombre": "Final del desvío"
+     "nombre": "Final del desvío",
+     "solo_ida": true
     }
    ],
    "pts": [

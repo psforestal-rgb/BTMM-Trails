@@ -311,13 +311,14 @@
    * hacia cada extremo, si ya se visitó la punta:
    *  - hacia el inicio, desde la vuelta o más allá: de la ida espejo (2·punta − s) a s, o todo [a, b];
    *  - hacia el fin, desde la ida o antes: de s a la vuelta espejo, o todo [a, b].
+   * Un desvío soloIda (Pava-Catarata) se hace solo en la ida: el camino al inicio nunca pasa por él,
+   * se haya visitado o no; hacia el fin cuenta igual que los demás (si no se visitó, todavía se hace).
    */
   function omitirDesvios(desvios, s) {
     var o = { inicio: [], fin: [] };
     (desvios || []).forEach(function (v) {
-      if (!v.visitado) return;
-      if (s > v.punta) o.inicio.push(s >= v.b ? [v.a, v.b] : [2 * v.punta - s, s]);
-      if (s < v.punta) o.fin.push(s <= v.a ? [v.a, v.b] : [s, 2 * v.punta - s]);
+      if (s > v.punta && (v.visitado || v.soloIda)) o.inicio.push(s >= v.b ? [v.a, v.b] : [2 * v.punta - s, s]);
+      if (s < v.punta && v.visitado) o.fin.push(s <= v.a ? [v.a, v.b] : [s, 2 * v.punta - s]);
     });
     return o;
   }
