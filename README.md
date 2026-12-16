@@ -76,9 +76,9 @@ Las elevaciones son del modelo de superficie (ver nota arriba).
 - La página se sirve primero desde lo guardado (desde 1.1.0), para que abra al instante con señal débil; las versiones nuevas se ofrecen con el aviso «Hay una versión nueva».
 - Los paneles **Capas** y **Fuentes y método** muestran si todo está guardado, cuántas piezas de OpenStreetMap o de la imagen satelital hay guardadas y si el navegador podría borrar lo guardado por falta de espacio. Instalado en la pantalla de inicio, el visor pide almacenamiento persistente.
 
-## Cambios en 1.6.1: rótulos que no se tapan
+## Cambios en 1.6.1 y 1.6.2: rótulos que no se tapan
 
-- El nombre del sendero en el mapa va a mitad del tramo más largo fuera de los desvíos (en Pava-Catarata la mitad del trazado caía dentro del desvío y tapaba «Final del desvío») y se oculta si choca con el nombre de la punta de un desvío.
+- El nombre del sendero en el mapa va a mitad del tramo más largo fuera de los desvíos (en Pava-Catarata la mitad del trazado caía dentro del desvío y tapaba «Final del desvío») y se oculta si choca con el nombre de la punta de un desvío (1.6.2 corrige la elección del tramo, que en 1.6.1 seguía usando la mitad del trazado).
 - En el perfil, el nombre del desvío va sobre la curva; si ahí tapa el punto de tu ubicación o no cabe, va debajo de la curva o en el borde libre del gráfico.
 
 ## Cambios en 1.6.0: desvíos de ida y vuelta dentro del sendero

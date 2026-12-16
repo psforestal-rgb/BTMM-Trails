@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var N = window.Nucleo;
-  var VERSION = '1.6.1';
+  var VERSION = '1.6.2';
   var CLAVE_AJUSTES = 'pnlq-visor-ajustes';
   var CLAVE_IMPORTADOS = 'pnlq-visor-importados';
   var CERCA = 25; // m desde el trazado, independiente de la precisión
@@ -330,7 +330,7 @@
   /** Distancia s (m) del centro del tramo más largo que no está dentro de un desvío [a, b] */
   function centroFueraDeDesvios(longitud, desvios) {
     var cortes = desvios.map(function (v) { return [v.a, v.b]; }).sort(function (p, q) { return p[0] - q[0]; });
-    var mejor = [0, longitud], desde = 0;
+    var mejor = [0, 0], desde = 0;
     cortes.concat([[longitud, longitud]]).forEach(function (c) {
       if (c[0] - desde > mejor[1] - mejor[0]) mejor = [desde, c[0]];
       desde = Math.max(desde, c[1]);
