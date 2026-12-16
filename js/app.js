@@ -27,7 +27,12 @@
   };
 
   function leerJSON(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
-  function guardarAjustes() { try { localStorage.setItem(CLAVE_AJUSTES, JSON.stringify(ajustes)); } catch (e) { /* sin almacenamiento */ } }
+  function guardarAjustes() {
+    // En simulación la selección del sendero simulado no se guarda: se conserva la que había
+    var copia = Object.assign({}, ajustes);
+    if (estado.simulacion && ajustes.seleccion === estado.simulacion.s.id) copia.seleccion = estado.simulacion.seleccionPrevia;
+    try { localStorage.setItem(CLAVE_AJUSTES, JSON.stringify(copia)); } catch (e) { /* sin almacenamiento */ }
+  }
 
   // ── Mapa ────────────────────────────────────────────────────────────────
   var mapa = L.map('mapa', { zoomControl: false, attributionControl: true, minZoom: 11, maxZoom: 19, preferCanvas: false,
@@ -596,7 +601,9 @@
     var s = buscar(id) || estado.senderos.filter(function (x) { return clave(x.id) === clave(id) || clave(x.nombre) === clave(id); })[0] || estado.senderos[0];
     var v = parseFloat(q.get('velocidad')) || 1.2;
     var desvio = parseFloat(q.get('desvio')) || 0;
-    estado.simulacion = { s: s, inicio: Date.now(), v: v };
+    estado.simulacion = { s: s, inicio: Date.now(), v: v, seleccionPrevia: ajustes.seleccion };
+    ajustes.seleccion = s.id; // se sigue el sendero simulado aunque otro quede más cerca en los empalmes
+    activar(s, true);
     document.body.classList.add('simulando');
     $('#simulacion').hidden = false;
     $('#simulacion').textContent = 'SIMULACIÓN: posición ficticia que recorre ' + s.nombre + ' a ' + v + ' m/s';

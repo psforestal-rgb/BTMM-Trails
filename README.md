@@ -99,3 +99,11 @@ node tools/pruebas_nucleo.js
 - Copernicus DEM GLO-30: «produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved», licencia de uso libre de Copernicus DEM.
 - Límites: Sistema Nacional de Áreas de Conservación (SINAC), Costa Rica.
 - Mapa base: © colaboradores de OpenStreetMap (ODbL); imagen © Esri, Maxar, Earthstar Geographics.
+
+Prueba de la interfaz sin navegador (jsdom; no prueba el diseño visual ni el GPS real):
+
+```
+cd tools/prueba-interfaz && npm install jsdom@24
+node prueba_paneles.js "$(cd ../.. && pwd)"
+node prueba_ui.js "$(cd ../.. && pwd)" '?simular=barajas&velocidad=40'
+```
