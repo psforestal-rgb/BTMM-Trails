@@ -70,8 +70,9 @@ Las elevaciones son del modelo de superficie (ver nota arriba).
 - La página se sirve primero desde lo guardado (desde 1.1.0), para que abra al instante con señal débil; las versiones nuevas se ofrecen con el aviso «Hay una versión nueva».
 - Los paneles **Capas** y **Fuentes y método** muestran si todo está guardado, cuántas piezas de OpenStreetMap o de la imagen satelital hay guardadas y si el navegador podría borrar lo guardado por falta de espacio. Instalado en la pantalla de inicio, el visor pide almacenamiento persistente.
 
-## Cambios en 1.3.0
+## Cambios en 1.3.0 y 1.3.1
 
+- El límite del parque se dibuja con una línea violeta discontinua. Se ocultan los nombres parcialmente cubiertos por controles y se permite que los créditos del mapa ocupen dos líneas.
 - Mapa y perfil visibles al abrir, tarjetas de ida y total antes de caminar y distancias a ambos extremos con GPS.
 - Estimación adaptable a la pendiente y al avance. Controles secundarios reunidos en Opciones.
 - Avisos de posición imprecisa o antigua y comprobación de todos los recursos de la aplicación para uso sin conexión.

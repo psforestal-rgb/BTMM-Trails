@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var N = window.Nucleo;
-  var VERSION = '1.3.0';
+  var VERSION = '1.3.1';
   var CLAVE_AJUSTES = 'pnlq-visor-ajustes';
   var CLAVE_IMPORTADOS = 'pnlq-visor-importados';
   var CERCA = 25; // m desde el trazado, independiente de la precisión
@@ -178,8 +178,8 @@
       capaLimites = L.geoJSON(g, {
         renderer: lienzo, interactive: false,
         style: function (f) {
-          return f.properties.es_pnlq ? { color: '#0b5d1e', weight: 3, opacity: 0.9, fill: false, dashArray: null }
-            : { color: '#5a6b2c', weight: 1.5, opacity: 0.7, fill: false, dashArray: '6 5' };
+          return f.properties.es_pnlq ? { color: '#675377', weight: 2, opacity: 0.82, fill: false, dashArray: '9 6' }
+            : { color: '#656454', weight: 1.3, opacity: 0.68, fill: false, dashArray: '3 6' };
         }
       });
       if (ajustes.limites) capaLimites.addTo(mapa);
@@ -258,14 +258,27 @@
   /** Rótulos con el nombre de cada sendero: solo con suficiente acercamiento para no tapar el mapa */
   function actualizarRotulos() {
     var z = mapa.getZoom();
+    var cajas = ['.barra', '.botonera', '.acciones-mapa', '#hoja', '#sin-red', '#simulacion'].map(function (sel) {
+      return $(sel).getBoundingClientRect();
+    });
     estado.senderos.forEach(function (s) {
       var ver = z >= s.zoomRotulo && !(s.tipo === 'ramal' && s === estado.activo);
       if (ver && !mapa.hasLayer(s.rotulo)) s.rotulo.addTo(mapa);
       if (!ver && mapa.hasLayer(s.rotulo)) mapa.removeLayer(s.rotulo);
-      var el = s.rotulo.getElement(); if (el) el.classList.toggle('activo', s === estado.activo);
+      var el = s.rotulo.getElement();
+      if (!el) return;
+      el.classList.toggle('activo', s === estado.activo);
+      // Un rótulo parcialmente tapado puede inducir a confundir dos recorridos.
+      var rect = el.querySelector('span').getBoundingClientRect();
+      var tapado = rect.left < 3 || rect.right > window.innerWidth - 3 || rect.top < 3 ||
+        rect.bottom > window.innerHeight - 3 || cajas.some(function (c) {
+          return c.width && c.height && rect.right > c.left && rect.left < c.right &&
+            rect.top < c.bottom && rect.bottom > c.top;
+        });
+      el.style.visibility = tapado ? 'hidden' : '';
     });
   }
-  mapa.on('zoomend', actualizarRotulos);
+  mapa.on('moveend', actualizarRotulos);
 
   function elegir(id) {
     ajustes.seleccion = id; guardarAjustes();
@@ -557,7 +570,7 @@
       var en = N.CRTM05.adelante(pos.lon, pos.lat);
       extra.push('CRTM05: ' + miles(en[0]) + ' E, ' + miles(en[1]) + ' N');
     }
-    if (!s.oficial) extra.push(s.usaElevArchivo ? 'Elevación: del archivo' : 'Elevación: modelo Copernicus');
+    if (!s.oficial) extra.push(s.usaElevArchivo ? 'Elevación del archivo' : (e ? 'Elevación del modelo Copernicus' : 'Sin datos de elevación'));
     $('#h-extra').textContent = extra.join(' · ');
     $('#h-elev-archivo').hidden = s.oficial || !s.def.conElevacion;
     $('#chk-elev-archivo').checked = !!s.usaElevArchivo;
@@ -788,6 +801,7 @@
     $('#h-mas').setAttribute('aria-expanded', String(!compacta));
     $('#hoja').scrollTop = 0;
     ajustarAltoHoja();
+    if (estado.activo) actualizarRotulos();
     if (!compacta && estado.activo) dibujarPerfil();
   }
   $('#h-mas').addEventListener('click', function () {
@@ -964,7 +978,7 @@
         if (!w) return;
         w.addEventListener('statechange', function () {
           if (w.state === 'installed' && navigator.serviceWorker.controller) ofrecer(w);
-          if (w.state === 'installed' && !navigator.serviceWorker.controller) {
+          if (w.state === 'installed' && !navigator.serviceWorker.controller && !estado.simulacion) {
             aviso('Mapa guardado · Listo sin conexión', 3000);
           }
           if (w.state === 'installed' || w.state === 'redundant') {
