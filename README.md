@@ -76,6 +76,11 @@ Las elevaciones son del modelo de superficie (ver nota arriba).
 - La página se sirve primero desde lo guardado (desde 1.1.0), para que abra al instante con señal débil; las versiones nuevas se ofrecen con el aviso «Hay una versión nueva».
 - Los paneles **Capas** y **Fuentes y método** muestran si todo está guardado, cuántas piezas de OpenStreetMap o de la imagen satelital hay guardadas y si el navegador podría borrar lo guardado por falta de espacio. Instalado en la pantalla de inicio, el visor pide almacenamiento persistente.
 
+## Cambios en 1.6.1: rótulos que no se tapan
+
+- El nombre del sendero en el mapa va a mitad del tramo más largo fuera de los desvíos (en Pava-Catarata la mitad del trazado caía dentro del desvío y tapaba «Final del desvío») y se oculta si choca con el nombre de la punta de un desvío.
+- En el perfil, el nombre del desvío va sobre la curva; si ahí tapa el punto de tu ubicación o no cabe, va debajo de la curva o en el borde libre del gráfico.
+
 ## Cambios en 1.6.0: desvíos de ida y vuelta dentro del sendero
 
 - El **desvío al mirador** es parte de **Barajas** y el **desvío** de **Pava-Catarata** es parte de ese sendero. Cada uno se recorre de ida y de vuelta sobre los mismos vértices, insertado en el empalme (`incrustar_ida_y_vuelta` en `tools/depurar_trazados.py`): Barajas pasa de 1 231 a 1 350 m (2 × 59,4 m) y Pava-Catarata de 378 a 489 m (2 × 55,7 m), en CRTM05. Ya no se listan como ramales aparte.

@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var N = window.Nucleo;
-  var VERSION = '1.6.0';
+  var VERSION = '1.6.1';
   var CLAVE_AJUSTES = 'pnlq-visor-ajustes';
   var CLAVE_IMPORTADOS = 'pnlq-visor-importados';
   var CERCA = 25; // m desde el trazado, independiente de la precisión
@@ -293,11 +293,6 @@
     s.toque = L.polyline(lls, { pane: 'senderos', color: '#000', opacity: 0, weight: 22, interactive: true });
     s.toque.on('click', function (ev) { L.DomEvent.stopPropagation(ev); elegir(s.id); });
     s.capa.addTo(mapa); s.toque.addTo(mapa);
-    var medio = puntoMedio(datos.coords);
-    s.rotulo = L.marker([medio[1], medio[0]], { interactive: false, keyboard: false,
-      icon: L.divIcon({ className: 'rotulo-sendero ' + (s.oficial ? (s.tipo === 'ramal' ? 'ramal' : 'oficial') : 'importado'),
-        html: '<span>' + esc(nombreCorto(s)) + '</span>', iconSize: null }) });
-    s.zoomRotulo = datos.longitud < 300 ? 17 : 14;
     // Puntas de los desvíos de ida y vuelta que forman parte del sendero (mirador de Barajas,
     // final del desvío de Pava-Catarata): s sobre la ida, que termina justo en la punta.
     s.hitos = (s.props.hitos || []).map(function (h) {
@@ -311,6 +306,13 @@
       if (!(a < punta)) return null;
       return { nombre: h.nombre, a: a, punta: punta, b: Math.min(datos.longitud, 2 * punta - a), visitado: null };
     }).filter(Boolean);
+    // Rótulo con el nombre a mitad del tramo más largo fuera de los desvíos, para que no tape
+    // el nombre de la punta del desvío (en Pava-Catarata la mitad del trazado cae dentro del desvío).
+    var medio = puntoEnDistancia(datos.coords, centroFueraDeDesvios(datos.longitud, s.desvios));
+    s.rotulo = L.marker([medio[1], medio[0]], { interactive: false, keyboard: false,
+      icon: L.divIcon({ className: 'rotulo-sendero ' + (s.oficial ? (s.tipo === 'ramal' ? 'ramal' : 'oficial') : 'importado'),
+        html: '<span>' + esc(nombreCorto(s)) + '</span>', iconSize: null }) });
+    s.zoomRotulo = datos.longitud < 300 ? 17 : 14;
     s.ultimaS = null;
     estado.senderos.push(s);
     return s;
@@ -325,11 +327,21 @@
   var bordeActivo = L.polyline([], { pane: 'senderos', color: '#fff', weight: 10, opacity: 0.95, interactive: false,
     lineCap: 'round', lineJoin: 'round' });
 
-  /** Punto a mitad de la longitud del trazado */
-  function puntoMedio(c) {
-    var total = 0, i, tramos = [];
-    for (i = 1; i < c.length; i++) { tramos.push(N.distancia(c[i - 1], c[i])); total += tramos[i - 1]; }
-    var falta = total / 2;
+  /** Distancia s (m) del centro del tramo más largo que no está dentro de un desvío [a, b] */
+  function centroFueraDeDesvios(longitud, desvios) {
+    var cortes = desvios.map(function (v) { return [v.a, v.b]; }).sort(function (p, q) { return p[0] - q[0]; });
+    var mejor = [0, longitud], desde = 0;
+    cortes.concat([[longitud, longitud]]).forEach(function (c) {
+      if (c[0] - desde > mejor[1] - mejor[0]) mejor = [desde, c[0]];
+      desde = Math.max(desde, c[1]);
+    });
+    return (mejor[0] + mejor[1]) / 2;
+  }
+  /** Punto del trazado a la distancia «objetivo» (m) desde el inicio */
+  function puntoEnDistancia(c, objetivo) {
+    var i, tramos = [];
+    for (i = 1; i < c.length; i++) tramos.push(N.distancia(c[i - 1], c[i]));
+    var falta = Math.max(0, objetivo);
     for (i = 1; i < c.length; i++) {
       if (falta <= tramos[i - 1] || i === c.length - 1) {
         var k = tramos[i - 1] > 0 ? Math.min(falta / tramos[i - 1], 1) : 0;
@@ -351,6 +363,8 @@
     var cajas = ['.barra', '.botonera', '.acciones-mapa', '#hoja', '#sin-red', '#simulacion'].map(function (sel) {
       return $(sel).getBoundingClientRect();
     });
+    // Nombres de las puntas de los desvíos: el rótulo del sendero no debe taparlos
+    Array.prototype.forEach.call(document.querySelectorAll('.hito span'), function (e) { cajas.push(e.getBoundingClientRect()); });
     estado.senderos.forEach(function (s) {
       var ver = z >= s.zoomRotulo && !(s.tipo === 'ramal' && s === estado.activo);
       if (ver && !mapa.hasLayer(s.rotulo)) s.rotulo.addTo(mapa);
@@ -822,16 +836,27 @@
     }
     h += '<text class="p-eje" x="' + X(L).toFixed(1) + '" y="' + (alto - 5) + '" text-anchor="end">' + N.fmtDist(L) + '</text>';
     h += '<path class="p-area" d="' + area + '"/><path class="p-linea" d="' + camino + '"/>';
+    var pr = estado.proy, pos = estado.posicion;
+    // Punto de la ubicación en el perfil (si se dibuja), para que el nombre del desvío no lo tape
+    var sMarca = ubicacionValida() || (pos && !estado.vencida && pr && pr.dist <= PERFIL_LEJOS) ? pr.s : null;
+    var marca = sMarca === null ? null : { x: X(sMarca), y: Y(N.elevacionEn(d, sMarca)) };
     // Desvíos de ida y vuelta: tramo sombreado y línea punteada en la punta, con su nombre
     s.desvios.forEach(function (v) {
       var xa = X(v.a), xb = X(v.b), xp = X(v.punta), yp = Y(N.elevacionEn(d, v.punta));
       var etq = v.nombre, anchoEtq = etq.length * 6.2 + 4;
       var xe = Math.min(Math.max(xp - anchoEtq / 2, izq), ancho - der - anchoEtq);
+      // Nombre sobre la curva; si no cabe o tapa la ubicación, debajo de la curva o en el borde libre del gráfico
+      var yMin = arr + 9, yMax = alto - aba - 3;
+      var opciones = [yp - 8, yp + 17, yMax, yMin].filter(function (y) { return y >= yMin && y <= yMax; });
+      var tapa = function (y) {
+        return marca && marca.x > xe - 8 && marca.x < xe + anchoEtq + 8 && marca.y > y - 9 - 8 && marca.y < y + 2 + 8;
+      };
+      var ye = opciones.filter(function (y) { return !tapa(y); })[0];
+      if (ye === undefined) ye = opciones.length ? opciones[0] : yMin;
       h += '<rect class="p-desvio" x="' + xa.toFixed(1) + '" y="' + arr + '" width="' + Math.max(1, xb - xa).toFixed(1) + '" height="' + (alto - arr - aba) + '"/>' +
         '<line class="p-hito" x1="' + xp.toFixed(1) + '" x2="' + xp.toFixed(1) + '" y1="' + (yp - 4).toFixed(1) + '" y2="' + (alto - aba) + '"/>' +
-        '<text class="p-hito-t" x="' + xe.toFixed(1) + '" y="' + Math.max(arr + 9, yp - 8).toFixed(1) + '">' + esc(etq) + '</text>';
+        '<text class="p-hito-t" x="' + xe.toFixed(1) + '" y="' + ye.toFixed(1) + '">' + esc(etq) + '</text>';
     });
-    var pr = estado.proy, pos = estado.posicion;
     if (ubicacionValida()) {
       var zp = N.elevacionEn(d, pr.s);
       h += '<line class="p-yo-l" x1="' + X(pr.s).toFixed(1) + '" x2="' + X(pr.s).toFixed(1) + '" y1="' + arr + '" y2="' + (alto - aba) + '"/>' +
