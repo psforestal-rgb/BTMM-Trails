@@ -94,17 +94,17 @@ body.simulando .sin-red { top: calc(var(--sup) + 90px); }
 .lugar.sobre b { color: var(--verde-2); }
 .lugar.fuera b, .lugar.lejos { color: #a35200; }
 
-.tarjetas { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.tarjeta { background: var(--fondo-2); border-radius: var(--radio); padding: 8px 10px 9px; min-width: 0; }
-.t-etq { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--texto-2); line-height: 1.2; }
-.t-etq span:last-child { overflow: hidden; text-overflow: ellipsis; }
-.punto { flex: none; width: 18px; height: 18px; border-radius: 50%; color: #fff; font-size: 11px; font-weight: 700; display: grid; place-items: center; }
+.tarjetas { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.tarjeta { background: var(--fondo-2); border-radius: var(--radio); padding: 5px 8px 6px; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 6px; }
+.t-etq { flex: 1 0 100%; min-width: 0; display: flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 600; color: var(--texto-2); line-height: 1.2; }
+.t-etq span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.punto { flex: none; width: 15px; height: 15px; border-radius: 50%; color: #fff; font-size: 10px; font-weight: 700; display: grid; place-items: center; }
 .punto.i { background: var(--verde-2); }
 .punto.f { background: var(--rojo); }
-.t-dist { font-size: 24px; font-weight: 700; margin-top: 2px; font-variant-numeric: tabular-nums; }
-.t-tiempo { font-size: 15px; font-weight: 600; color: var(--verde); }
-.t-desn { font-size: 12px; color: var(--texto-2); font-variant-numeric: tabular-nums; }
-.t-nota { font-size: 11px; color: var(--texto-2); margin-top: 2px; }
+.t-dist { font-size: 18px; font-weight: 700; margin-top: 1px; font-variant-numeric: tabular-nums; }
+.t-tiempo { font-size: 13px; font-weight: 700; color: var(--verde); }
+.t-desn { flex: 1 0 100%; font-size: 11px; line-height: 1.25; color: var(--texto-2); font-variant-numeric: tabular-nums; }
+.t-nota { flex: 1 0 100%; font-size: 11px; color: var(--texto-2); margin-top: 1px; }
 .t-nota:empty { display: none; }
 .tarjeta.destino { background: #e3f0e4; box-shadow: inset 0 0 0 2px var(--verde-2); }
 .tarjeta.destino .t-nota { color: var(--verde); font-weight: 700; }
@@ -120,15 +120,8 @@ body.simulando .sin-red { top: calc(var(--sup) + 90px); }
 .hoja.compacta .h-resumen, .hoja.compacta .t-nota, .hoja.compacta .h-cuerpo { display: none; }
 .hoja.compacta .gps-estado { margin: 2px 0 0; padding: 3px 8px; font-size: 12px; }
 .hoja.compacta .lugar { margin: 2px 0 4px; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.hoja.compacta .tarjetas { gap: 6px; }
-.hoja.compacta .tarjeta { padding: 5px 8px 6px; display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 6px; }
-.hoja.compacta .t-etq { flex: 1 0 100%; font-size: 11px; gap: 4px; min-width: 0; }
-.hoja.compacta .t-etq span:last-child { white-space: nowrap; }
-.hoja.compacta .punto { width: 15px; height: 15px; font-size: 10px; }
-.hoja.compacta .t-dist { font-size: 18px; margin-top: 1px; }
-.hoja.compacta .t-tiempo { font-size: 13px; }
-.hoja.compacta .t-desn { flex: 1 0 100%; font-size: 11px; line-height: 1.25; }
-.perfil { display: block; width: 100%; height: 120px; margin-top: 10px; touch-action: none; user-select: none; -webkit-user-select: none; }
+
+.perfil { display: block; width: 100%; height: 120px; margin-top: 6px; touch-action: none; user-select: none; -webkit-user-select: none; }
 .p-guia { stroke: #e3e7e2; stroke-width: 1; }
 .p-eje { font-size: 10px; fill: var(--texto-2); }
 .p-area { fill: rgba(46, 125, 50, .18); }

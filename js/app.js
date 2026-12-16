@@ -452,7 +452,9 @@
   function pintarTarjeta(sel, v, nota) {
     var el = $(sel);
     el.querySelector('.t-dist').textContent = N.fmtDist(v.distancia);
-    el.querySelector('.t-tiempo').textContent = v.tiempo === null ? 'tiempo: sin perfil' : '≈ ' + N.fmtTiempo(v.tiempo);
+    // Con caminata rápida o lenta se nombra junto al tiempo, porque en la hoja compacta el selector no se ve
+    var nombreRitmo = ajustes.ritmo === 1.2 ? ' (rápida)' : ajustes.ritmo === 0.6 ? ' (lenta)' : '';
+    el.querySelector('.t-tiempo').textContent = v.tiempo === null ? 'tiempo: sin perfil' : '≈ ' + N.fmtTiempo(v.tiempo) + nombreRitmo;
     el.querySelector('.t-desn').textContent = v.sube === null ? '' : 'sube ' + miles(v.sube) + ' m · baja ' + miles(v.baja) + ' m';
     el.querySelector('.t-nota').textContent = nota || '';
   }
