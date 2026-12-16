@@ -1,3 +1,5 @@
+const assert = require('node:assert/strict');
+const geo = {};
 const { JSDOM, VirtualConsole, ResourceLoader } = require('jsdom');
 class Cargador extends ResourceLoader { fetch(u, o) { const p = require('path').join(process.argv[2], u.replace(/^https:\/\/prueba.test\//, '').replace(/[?].*/, '')); return Promise.resolve(require('fs').readFileSync(p)); } } const fs = require('fs'), path = require('path');
 const raiz = process.argv[2]; const vc = new VirtualConsole(); const err = [];
@@ -5,16 +7,72 @@ vc.on('jsdomError', e => { if (!/getContext/.test(e.message)) err.push(String(e.
 vc.on('error', (...a) => err.push(a.map(x => (x && x.stack) || x).join(' ')));
 const dom = new JSDOM(fs.readFileSync(path.join(raiz, 'index.html'), 'utf8'), { url: 'https://prueba.test/index.html', runScripts: 'dangerously', resources: new Cargador(), pretendToBeVisual: true, virtualConsole: vc,
   beforeParse(w) {
+    w.isSecureContext = true;
+    w.localStorage.setItem('pnlq-visor-ajustes', JSON.stringify({ ritmo: 1, hojaCompacta: true }));
     w.fetch = u => { const p = path.join(raiz, String(u).replace(/^https:\/\/prueba.test\//, '').replace(/[?].*/, '')); try { const b = fs.readFileSync(p); return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(JSON.parse(b)), arrayBuffer: () => Promise.resolve(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength)) }); } catch (e) { return Promise.resolve({ ok: false, status: 404 }); } };
     w.SVGSVGElement.prototype.createSVGRect = () => ({}); w.HTMLCanvasElement.prototype.getContext = function () { return new Proxy({}, { get: (o, k) => (k in o ? o[k] : () => ({ data: [] })), set: (o, k, v) => { o[k] = v; return true; } }); }; w.SVGElement.prototype.getBBox = () => ({ x: 0, y: 0, width: 40, height: 12 });
-    Object.defineProperty(w.navigator, 'geolocation', { value: { watchPosition: () => 1, clearWatch() {}, getCurrentPosition() {} } });
+    Object.defineProperty(w.navigator, 'geolocation', { value: { watchPosition(exito, error) { Object.assign(geo, { exito, error }); return 7; },
+      clearWatch(id) { geo.cancelado = id; } } });
   } });
 const w = dom.window, $ = s => w.document.querySelector(s), t = s => $(s).textContent.replace(/\s+/g, ' ').trim();
 setTimeout(async () => {
   console.log('sin posición → inicio:', t('#h-inicio'), '| fin:', t('#h-fin'), '| lugar:', t('#h-lugar'));
-  $('#b-info').click(); console.log('info visible:', !$('#p-info').hidden, '|', t('#i-senderos').slice(0, 300), '|', t('#i-version'));
+  // Señal simulada sin solicitar ubicación real ni depender del reloj.
+  assert.strictEqual(t('#h-etq-inicio'), 'Ida y vuelta');
+  assert.strictEqual(t('#h-etq-fin'), 'Ida');
+  assert.ok($('#perfil .p-linea') && !$('#perfil .p-yo'));
+  assert.strictEqual(w.VisorPNLQ.ajustes.ritmo, 0);
+  assert.strictEqual(geo.exito, undefined);
+  $('#b-sendero').click();
+  $('#lista-senderos [data-id="Barajas"]').click();
+  const d = w.VisorPNLQ.estado.activo.datos;
+  assert.strictEqual(t('#h-inicio .t-dist'), w.Nucleo.fmtDist(d.longitud * 2));
+  assert.strictEqual(t('#h-inicio .t-tiempo'), '≈ ' + w.Nucleo.fmtTiempo(d.estad.tiempoIda + d.estad.tiempoVuelta));
+  $('#b-ubicacion').click();
+  const inicio = Date.now();
+  let ahora = inicio;
+  w.Date.now = () => ahora;
+  const posicion = (seg, m, precision = 5, dx = 0) => {
+    ahora = inicio + seg * 1000;
+    const f = w.Nucleo.indicePerfil(d, m), i = Math.floor(f), k = f - i;
+    const valor = v => v[i] + (v[i + 1] - v[i]) * k;
+    geo.exito({timestamp: ahora, coords: {latitude: valor(d.perfil.lat), longitude: valor(d.perfil.lon) + dx,
+      accuracy: precision, altitude: null, altitudeAccuracy: null, heading: null, speed: 0.75}});
+  };
+  posicion(0, 500);
+  assert.strictEqual(t('#h-inicio .t-dist'), '500 m');
+  assert.strictEqual(t('#h-etq-fin'), 'Al final');
+  assert.ok($('#perfil .p-yo') && $('.yo-punto'));
+  const previo = t('#h-fin .t-tiempo');
+  for (let seg = 1; seg <= 60; seg++) posicion(seg, 500 + seg * 0.75);
+  assert.match(t('#marcha'), /A tu ritmo/);
+  assert.notStrictEqual(t('#h-fin .t-tiempo'), previo);
+  console.log('GPS de prueba en Barajas:', t('#marcha'), '· al final', previo, '→', t('#h-fin .t-tiempo'));
+  posicion(61, 546, 40);
+  assert.ok(!$('#perfil .p-yo') && !$('#gps-estado').hidden);
+  assert.strictEqual(t('#h-etq-inicio'), 'Ida y vuelta');
+  posicion(62, 547, 5, 0.008);
+  assert.ok(!$('#perfil .p-yo') && /en línea recta/.test(t('#marcha')));
+  posicion(63, 548);
+  assert.ok($('#perfil .p-yo'));
+  ahora += 31000;
+  w.document.dispatchEvent(new w.Event('visibilitychange'));
+  assert.ok(!$('#perfil .p-yo') && !$('.yo-punto'));
+  $('#b-menu').click();
+  $('#b-detener').click();
+  assert.strictEqual(geo.cancelado, 7);
+  posicion(100, 570);
+  assert.ok(!$('#perfil .p-yo') && !$('.yo-punto'));
+  $('#b-ubicacion').click();
+  geo.error({code: 1});
+  assert.match(t('#gps-estado'), /denegada/);
+  assert.strictEqual(w.VisorPNLQ.estado.vigilancia, null);
+  assert.ok(!w.localStorage.getItem('pnlq-visor-ajustes').includes('latitude'));
+  w.Date.now = Date.now;
+  console.log('ok   GPS impreciso, alejado, vencido, detenido y denegado');
+  $('#b-menu').click(); $('#b-info').click(); console.log('info visible:', !$('#p-info').hidden, '|', t('#i-senderos').slice(0, 300), '|', t('#i-version'));
   $('#p-info .cerrar').click(); console.log('info cerrado:', $('#p-info').hidden, 'velo', $('#velo').hidden);
-  $('#b-capas').click(); console.log('capas visible:', !$('#p-capas').hidden, [...w.document.querySelectorAll('#p-capas input')].map(i => i.name + '=' + i.value + (i.checked ? '*' : '')).join(' '));
+  $('#b-menu').click(); $('#b-capas').click(); console.log('capas visible:', !$('#p-capas').hidden, [...w.document.querySelectorAll('#p-capas input')].map(i => i.name + '=' + i.value + (i.checked ? '*' : '')).join(' '));
   $('#p-capas .cerrar').click();
   $('#b-sendero').click(); const bs = [...w.document.querySelectorAll('#p-senderos button:not(.cerrar)')]; console.log('selector:', bs.length);
   bs[4].click(); console.log('elegido:', t('#h-nombre'), '| chip:', t('#b-sendero'), '| panel cerrado:', $('#p-senderos').hidden);
@@ -22,7 +80,7 @@ setTimeout(async () => {
   w.document.querySelector('input[name="ritmo"][value="0.6"]').click(); console.log('ritmo lenta →', t('#h-fin'), '|', t('#ritmo-nota'));
   w.document.querySelector('input[name="ritmo"][value="1.2"]').click(); console.log('ritmo rápida →', t('#h-fin'), '|', t('#ritmo-nota'));
   $('#h-mas').click(); console.log('hoja compacta tras tocar Perfil:', $('#hoja').classList.contains('compacta'), '| botón:', t('#h-mas'));
-  $('#h-asa').click(); console.log('hoja compacta tras tocar el asa:', $('#hoja').classList.contains('compacta'));
+  $('#h-mas').click(); console.log('hoja compacta tras reabrir el perfil:', $('#hoja').classList.contains('compacta'));
   // importar GPX
   const gpx = '<?xml version="1.0"?><gpx version="1.1" creator="x"><trk><name>Prueba GPX</name><trkseg>' +
     [[-83.818, 9.614, 3000], [-83.817, 9.615, 3010], [-83.816, 9.616, 3030], [-83.815, 9.617, 3040]].map(p => `<trkpt lat="${p[1]}" lon="${p[0]}"><ele>${p[2]}</ele></trkpt>`).join('') + '</trkseg></trk></gpx>';
@@ -33,5 +91,5 @@ setTimeout(async () => {
   await new Promise(r => setTimeout(r, 800));
   console.log('importado:', t('#h-nombre'), '|', t('#h-tipo'), '|', t('#h-resumen'), '| aviso:', t('#aviso'), '| guardado:', (w.localStorage.getItem('pnlq-visor-importados') || '').length, 'bytes');
   console.log('chk elev visible:', !$('#h-elev-archivo').hidden, 'borrar visible:', !$('#h-borrar').hidden);
-  console.log('ERRORES:', err.length ? err.join('\n') : 'ninguno'); process.exit(0);
+  console.log('ERRORES:', err.length ? err.join('\n') : 'ninguno'); process.exit(err.length ? 1 : 0);
 }, 3000);

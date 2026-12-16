@@ -187,6 +187,71 @@ prueba('sentidoMarcha: avance, retroceso y quieto', function () {
   assert.strictEqual(N.sentidoMarcha(h3, 30000, 30, 15), null);
 });
 
+function tramoRitmo() {
+  return N.prepararSendero([[-83.80, 9.58], [-83.80, 9.59]], demPlano());
+}
+function lectura(t, s, precision, v) { return { t: t * 1000, s: s, precision: precision || 6, velocidad: v }; }
+
+prueba('ritmo automático: espera tiempo y distancia suficientes, también sin coords.speed', function () {
+  var d = tramoRitmo(), r = N.crearRitmo();
+  for (var i = 0; i < 30; i++) r.agregar(d, lectura(i, 100 + i * 0.6));
+  assert.strictEqual(r.valor().kmh, null);
+  assert.strictEqual(r.valor().factor, 1);
+  r.agregar(d, lectura(30, 118));
+  cerca(r.valor().kmh, 2.16, 1e-6);
+  assert.ok(N.haciaExtremos(d, 118, r.valor().factor).fin.tiempo > N.haciaExtremos(d, 118, 1).fin.tiempo);
+  r.reiniciar();
+  for (i = 0; i <= 14; i++) r.agregar(d, lectura(i, i * 2));
+  assert.strictEqual(r.valor().kmh, null);
+});
+
+prueba('ritmo automático: considera la pendiente y el sentido del tramo ya caminado', function () {
+  var d = tramoRitmo(), ida = N.crearRitmo(), vuelta = N.crearRitmo();
+  for (var i = 0; i <= 90; i++) {
+    ida.agregar(d, lectura(i, 300 + i));
+    vuelta.agregar(d, lectura(i, 390 - i));
+  }
+  cerca(ida.valor().kmh, 3.6, 1e-8);
+  cerca(ida.valor().kmh, vuelta.valor().kmh, 1e-8);
+  assert.ok(ida.valor().factor > vuelta.valor().factor);
+  cerca(ida.valor().factor, (90 / N.velocidadTobler(0.1) + 12) / 102, 0.015);
+});
+
+prueba('ritmo automático: pausa, temblor, mala precisión, salto y hueco no añaden tramos', function () {
+  var d = tramoRitmo(), r = N.crearRitmo();
+  for (var i = 0; i <= 36; i++) r.agregar(d, lectura(i, 100 + i));
+  var previo = r.valor();
+  for (i = 37; i <= 90; i++) r.agregar(d, lectura(i, 136 + i % 6, 8, 0));
+  for (i = 91; i <= 120; i++) r.agregar(d, lectura(i, 136 + i % 2));
+  r.agregar(d, lectura(121, 180, 50));
+  r.agregar(d, lectura(122, 320));
+  r.agregar(d, lectura(123, 680));
+  r.agregar(d, lectura(160, 710));
+  r.agregar(d, lectura(160, 740));
+  assert.deepStrictEqual(previo, r.valor());
+  r.reiniciar();
+  assert.strictEqual(r.valor().kmh, null);
+});
+
+prueba('ritmo automático: se adapta a una marcha posterior y acota la memoria a ocho tramos', function () {
+  var d = tramoRitmo(), r = N.crearRitmo();
+  for (var i = 0; i <= 144; i++) r.agregar(d, lectura(i, 100 + i));
+  cerca(r.valor().kmh, 3.6, 1e-5);
+  for (i = 1; i <= 288; i++) r.agregar(d, lectura(144 + i, 244 + i * 0.5));
+  cerca(r.valor().kmh, 1.8, 1e-5);
+  assert.strictEqual(r.valor().metros, 144);
+});
+
+prueba('sin conexión: misma versión y lista de archivos en el visor y la precarga', function () {
+  var app = fs.readFileSync(path.join(raiz, 'js/app.js'), 'utf8');
+  var sw = fs.readFileSync(path.join(raiz, 'sw.js'), 'utf8');
+  function version(s) { return /var VERSION = '([^']+)'/.exec(s)[1]; }
+  function archivos(s) { return /var (?:CLAVES_OFFLINE|ARCHIVOS) = \[([\s\S]*?)\];/.exec(s)[1].match(/'[^']+'/g); }
+  assert.strictEqual(version(app), version(sw));
+  assert.deepStrictEqual(archivos(app), archivos(sw));
+  archivos(sw).forEach(function (a) { assert.ok(fs.existsSync(path.join(raiz, a.slice(1, -1))), a); });
+});
+
 prueba('datos reales: senderos.geojson contra el catálogo CRTM05 y el DEM', function () {
   var sen = JSON.parse(fs.readFileSync(path.join(raiz, 'data/senderos.geojson'), 'utf8'));
   var meta = JSON.parse(fs.readFileSync(path.join(raiz, 'data/dem.json'), 'utf8'));

@@ -414,6 +414,63 @@
     return null;
   }
 
+  /**
+   * Estima el ritmo sobre el eje del sendero, en ambos sentidos. Compara el
+   * tiempo del modelo para el tramo ya recorrido con el tiempo en movimiento.
+   * Así no se cuenta dos veces la pendiente al estimar lo que falta.
+   * No necesita coords.speed ni suma las oscilaciones de cada lectura GPS.
+   */
+  function crearRitmo() {
+    var origen, anterior, avance, tramos = [];
+    function cortar(p) {
+      origen = anterior = avance = p || null;
+    }
+    function reiniciar() { cortar(); tramos = []; }
+    function valor() {
+      var metros = 0, segundos = 0, modelo = 0;
+      tramos.forEach(function (x) {
+        metros += x.metros; segundos += x.segundos; modelo += x.modelo;
+      });
+      // Una referencia inicial de 12 s amortigua el primer ajuste.
+      return {
+        factor: (modelo + 12) / (segundos + 12),
+        kmh: segundos ? 3.6 * metros / segundos : null,
+        metros: metros, segundos: segundos
+      };
+    }
+    function agregar(d, p) {
+      // p.t en ms, p.s en metros desde el inicio, velocidad en m/s o null.
+      if (!d.conPerfil || !p || !Number.isFinite(p.t) || !Number.isFinite(p.s) ||
+          p.s < 0 || p.s > d.longitud || !(p.precision > 0 && p.precision <= 25) ||
+          (Number.isFinite(p.velocidad) && (p.velocidad < 0.2 || p.velocidad > 3.2))) {
+        cortar(); return;
+      }
+      if (!origen) { cortar(p); return; }
+      var dt = (p.t - anterior.t) / 1000;
+      if (dt <= 0) return;
+      if (dt > 20 || Math.abs(p.s - anterior.s) > dt * 3.2 + Math.max(8, p.precision)) {
+        cortar(p); return;
+      }
+      anterior = p;
+      // Sin dato de velocidad, cortar la ventana si no hay avance sostenido.
+      if (Math.abs(p.s - avance.s) >= 3) avance = p;
+      else if (p.t - avance.t >= 12000) { cortar(p); return; }
+      var segundos = (p.t - origen.t) / 1000, metros = Math.abs(p.s - origen.s);
+      if (segundos > 90) { cortar(p); return; }
+      if (segundos < 15 || metros < Math.max(18, 1.4 * Math.max(p.precision, origen.precision))) return;
+      var tiempo = p.s > origen.s ? d.tAdelante : d.tAtras;
+      var modelo = Math.abs(interp(tiempo, indicePerfil(d, p.s)) - interp(tiempo, indicePerfil(d, origen.s)));
+      if (metros / segundos <= 3.2 && metros / segundos >= 0.2 && modelo > 0) {
+        // Se acotan lecturas atípicas y se conservan solo los ocho tramos recientes.
+        tramos.push({ metros: metros, segundos: segundos,
+          modelo: Math.max(0.22 * segundos, Math.min(1.65 * segundos, modelo)) });
+        if (tramos.length > 8) tramos.shift();
+      }
+      cortar(p);
+    }
+    return { agregar: agregar, valor: valor, cortar: cortar, reiniciar: reiniciar };
+  }
+
   /** Formatos de salida */
   function fmtDist(m) {
     if (m === null || m === undefined || !isFinite(m)) return '—';
@@ -435,6 +492,7 @@
     velocidadTobler: velocidadTobler, mediaMovil: mediaMovil, desnivel: desnivel,
     prepararSendero: prepararSendero, proyectar: proyectar, indicePerfil: indicePerfil,
     elevacionEn: elevacionEn, haciaExtremos: haciaExtremos, unirPartes: unirPartes,
-    lineasGeoJSON: lineasGeoJSON, filtroPosicion: filtroPosicion, sentidoMarcha: sentidoMarcha, fmtDist: fmtDist, fmtTiempo: fmtTiempo, CRTM05: CRTM
+    lineasGeoJSON: lineasGeoJSON, filtroPosicion: filtroPosicion, sentidoMarcha: sentidoMarcha, crearRitmo: crearRitmo,
+    fmtDist: fmtDist, fmtTiempo: fmtTiempo, CRTM05: CRTM
   };
 });

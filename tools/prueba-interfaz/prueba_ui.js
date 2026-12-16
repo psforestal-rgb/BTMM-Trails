@@ -21,6 +21,7 @@ const dom = new JSDOM(fs.readFileSync(path.join(raiz, 'index.html'), 'utf8'), {
       } catch (e) { return Promise.resolve({ ok: false, status: 404 }); }
     };
     w.SVGSVGElement.prototype.createSVGRect = () => ({});
+    w.HTMLCanvasElement.prototype.getContext = function () { return new Proxy({}, { get: (o, k) => (k in o ? o[k] : () => ({ data: [] })), set: (o, k, v) => { o[k] = v; return true; } }); };
     w.SVGElement.prototype.getBBox = () => ({ x: 0, y: 0, width: 40, height: 12 });
     w.matchMedia = () => ({ matches: false, addListener() {}, removeListener() {}, addEventListener() {} });
     Object.defineProperty(w.navigator, 'geolocation', { value: { watchPosition: () => 1, clearWatch() {}, getCurrentPosition() {} } });
@@ -41,9 +42,10 @@ setTimeout(() => {
   console.log('extra:', t('#h-extra'));
   console.log('perfil: elementos', $('#perfil').querySelectorAll('*').length, 'clases', [...new Set([...$('#perfil').querySelectorAll('[class]')].map(e => e.getAttribute('class')))].join(','));
   console.log('lista senderos:', [...w.document.querySelectorAll('#l-senderos button, .lista button')].map(b => b.textContent.replace(/\s+/g, ' ').trim()).join(' || '));
+  $('#b-menu').click(); $('#b-info').click();
   console.log('info senderos:', t('#i-senderos'));
   console.log('versión:', t('#i-version'));
   console.log('capas mapa:', Object.keys(w.VisorPNLQ.mapa._layers).length);
   console.log('ERRORES:', errores.length ? '\n' + errores.join('\n') : 'ninguno');
-  process.exit(0);
+  process.exit(errores.length ? 1 : 0);
 }, Number(process.argv[4] || 4000));

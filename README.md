@@ -12,18 +12,18 @@ Diseñada primero para teléfono (probada a 360 px de ancho). Sin servidor propi
 
 ## Uso
 
-1. Abrí la dirección publicada con conexión una vez. Al terminar de cargar aparece «Listo: el visor y sus datos quedaron guardados…».
-2. Instalala: en Android (Chrome) «Agregar a la pantalla principal» o «Instalar aplicación»; en iPhone (Safari) Compartir → «Agregar a inicio».
-3. En el parque: tocá el botón de ubicación. Con «Automático» se elige el sendero más cercano; también podés elegir uno en el selector de arriba.
-4. Arrastrá el dedo sobre el perfil para ver elevación y distancia de cualquier punto en el mapa.
-5. Abrí «Perfil ▴» en la hoja inferior para ver el perfil y elegir la caminata (rápida, normal o lenta) según el estado del sendero o del grupo. La hoja queda compacta por defecto para que el mapa ocupe casi toda la pantalla.
-6. Podés cargar tu propio trazado (GPX, KML, KMZ o GeoJSON; acepta coordenadas CRTM05 en GeoJSON). Queda solo en ese teléfono y se marca como «tu archivo».
+1. Abrí [el visor](https://psforestal-rgb.github.io/BTMM-Trails/) con conexión. Si aparece «Hay una versión nueva», tocá el aviso. En **Opciones** (arriba a la derecha) comprobá que diga **Listo sin conexión** antes de salir. Usá el fondo de relieve para tener cobertura local.
+2. Podés instalarlo desde el menú del navegador en Android o desde Compartir → Agregar a inicio en iPhone.
+3. Tocá el nombre de arriba para elegir Ojo de Agua, Barajas, su ramal al mirador o Zeledonia. La primera vista muestra la **ida** y el **total de ida y vuelta** por el mismo camino. El ramal se mide desde el cruce con Barajas.
+4. En el parque, tocá **Mi ubicación** y permití la ubicación precisa. Con selección automática se destaca el sendero cercano. Cuando la lectura es adecuada, las tarjetas indican lo que falta hasta cada extremo y el punto azul aparece también en el perfil. Si elegiste un sendero se mantiene esa selección.
+5. Tocá o arrastrá sobre el **perfil altitudinal** para ver la altura y el punto correspondiente del mapa. Con **Perfil** podés plegar o desplegar la gráfica.
+6. El ritmo automático ajusta el tiempo a tu avance. En **Opciones** podés elegir uno de los tres ritmos fijos, detener el GPS, cambiar capas, consultar las fuentes o importar un trazado GPX, KML, KMZ o GeoJSON (admite CRTM05 en GeoJSON). Los archivos importados quedan en ese teléfono.
 
 ### Modo de prueba (sin estar en el parque)
 
-`?simular=<id>` recorre un sendero con una posición simulada. Parámetros opcionales: `velocidad` (m/s, por defecto 1,2) y `desvio` (metros de desplazamiento lateral, para probar «fuera del sendero»).
+`?simular=<id>` recorre un sendero con una posición simulada. Podés ajustar `desde` (metros desde el inicio), `velocidad` (m/s, por defecto 1,2) y `desvio` (metros de desplazamiento lateral, para probar «fuera del sendero»).
 
-Ids (se aceptan también con guiones y sin tildes): `ojo-de-agua`, `barajas`, `barajas-mirador`, `zeledonia`. Ejemplo: `index.html?simular=barajas&velocidad=8`.
+Ids (se aceptan también con guiones y sin tildes): `ojo-de-agua`, `barajas`, `barajas-mirador`, `zeledonia`. [Probar a 500 m del inicio de Barajas](https://psforestal-rgb.github.io/BTMM-Trails/?simular=barajas&desde=500&velocidad=0.9). Esta prueba usa una posición ficticia, sin encender el GPS. Tocá «Simulación · Salir» para volver al visor.
 
 ## Fuentes de datos
 
@@ -41,15 +41,17 @@ No se usan rutas de Wikiloc, AllTrails u otras redes como senderos oficiales.
 - **Proyección:** los senderos en CRTM05 (EPSG:5367) se pasan a WGS84 con PROJ al construir los datos. Para archivos GeoJSON en CRTM05 cargados por la persona, el visor usa su propia Transversa de Mercator (serie de Krüger, k₀ = 0,9999, λ₀ = −84°, FE = 500 000 m; diferencia con PROJ < 1 mm en las pruebas; se ignora el ajuste CR05→WGS84 de 4–20 cm).
 - **Orientación:** el inicio de cada sendero es el extremo más cercano al acceso común (centroide de las entradas del catálogo, CRTM05 520010, 1063047). El ramal al mirador empieza en el empalme con Barajas.
 - **Perfil:** remuestreo cada 10 m sobre el trazado, interpolación bilineal en el DEM, media móvil centrada de 50 m (ventana simétrica que se acorta en los extremos). Ascenso y descenso acumulados con histéresis de 2 m.
-- **Posición sobre el sendero:** proyección ortogonal al segmento más cercano (en un plano local equirrectangular, error < 0,1 % a esta escala). Se considera «sobre el sendero» si la distancia es menor que máx(25 m, precisión del GPS). La distancia lateral no se suma a la distancia a los extremos.
+- **Posición sobre el sendero:** proyección ortogonal al segmento más cercano (en un plano local equirrectangular, error < 0,1 % a esta escala). Se calculan distancias restantes con lecturas de menos de 30 s, precisión de hasta 30 m y posición filtrada a 25 m o menos del trazado. En otro caso se muestra el recorrido completo. La distancia lateral no se suma a la distancia a los extremos.
 - **Filtro de la ubicación (desde 1.1.0):** filtro de Kalman de posición constante en metros locales. La incertidumbre crece con el tiempo según una velocidad de proceso de máx(2,5 m/s, 2 × la velocidad que informa el GPS); cada lectura pesa según su precisión informada. Se ignora una lectura con precisión peor que 60 m y peor que 3 veces la incertidumbre actual (típico de la ubicación por red), y se reinicia el filtro tras 60 s sin lecturas o ante un salto incompatible con ambas incertidumbres. En la prueba sintética (ruido blanco ±15 m, quieto) el error medio baja de 11,3 m a 3,1 m; caminando a 1,2 m/s con lecturas de ±8 m el retraso es de 3,3 m. El ruido real del GPS está correlado en el tiempo, así que la mejora en el campo será menor que en la prueba. `watchPosition` se pide con `maximumAge: 0` (sin posiciones guardadas).
-- **Sentido de la marcha (desde 1.1.0):** si en los últimos 30 s la posición proyectada avanzó al menos 15 m (8 m en ramales de menos de 300 m) hacia un extremo, esa tarjeta se resalta con «Vas hacia acá».
-- **Tiempo:** función de Tobler, v = 6·e^(−3,5·|S + 0,05|) km/h, integrada cada 10 m en el sentido de la marcha. La caminata elegida multiplica la velocidad de cada tramo (y divide el tiempo) por un factor fijo (desde 1.2.0):
+- **Sentido de la marcha (desde 1.1.0):** si en los últimos 30 s la posición proyectada avanzó al menos 15 m (8 m en ramales de menos de 300 m) hacia un extremo, esa tarjeta se resalta en verde.
+- **Tiempo:** función de Tobler, v = 6·e^(−3,5·|S + 0,05|) km/h, integrada cada 10 m en el sentido de la marcha. El tiempo de ida y vuelta suma los dos sentidos antes de redondear.
+  - **Automático** (predeterminado desde la versión 1.3). Se compara el tiempo de referencia del tramo recorrido con la duración en movimiento, en el sentido observado. Se exigen al menos 15 segundos, 18 m y 1,4 veces la incertidumbre de los extremos, con precisión de hasta 25 m. El factor se estima con hasta ocho tramos y una referencia de 12 s al ritmo inicial para suavizar la transición. Se corta la medición ante pausas detectadas, saltos o interrupciones de la señal. El ritmo se reinicia al cambiar de sendero o detener el GPS. El cálculo se hace en el teléfono.
+  - Los tres modos manuales multiplican la velocidad de cada tramo por un factor fijo.
   - **Rápida:** × 1,2, 6 km/h en llano. Factor elegido para este visor; no viene de Tobler.
   - **Normal:** × 1, la función de Tobler tal cual, 5 km/h en llano.
   - **Lenta:** × 0,6, 3 km/h en llano. Es el factor que Tobler (1993) propuso para caminar fuera de camino; sirve con barro, raíces, lluvia o grupos.
   
-  Ninguna incluye pausas. Los factores de versiones anteriores (0,85, 0,7, 0,5) guardados en el teléfono pasan a «Normal».
+  El tiempo restante supone una caminata sin paradas. Al actualizar desde 1.2 se conservan las elecciones lenta y rápida. La configuración normal anterior pasa a automática.
 
 Resultados con la caminata normal (datos actuales; rápida = tiempo ÷ 1,2, lenta = tiempo ÷ 0,6):
 
@@ -67,6 +69,13 @@ Las elevaciones son del modelo de superficie (ver nota arriba).
 - El service worker precarga la aplicación y todos los datos (senderos, modelo de elevación, relieve, curvas y límites).
 - La página se sirve primero desde lo guardado (desde 1.1.0), para que abra al instante con señal débil; las versiones nuevas se ofrecen con el aviso «Hay una versión nueva».
 - Los paneles **Capas** y **Fuentes y método** muestran si todo está guardado, cuántas piezas de OpenStreetMap o de la imagen satelital hay guardadas y si el navegador podría borrar lo guardado por falta de espacio. Instalado en la pantalla de inicio, el visor pide almacenamiento persistente.
+
+## Cambios en 1.3.0
+
+- Mapa y perfil visibles al abrir, tarjetas de ida y total antes de caminar y distancias a ambos extremos con GPS.
+- Estimación adaptable a la pendiente y al avance. Controles secundarios reunidos en Opciones.
+- Avisos de posición imprecisa o antigua y comprobación de todos los recursos de la aplicación para uso sin conexión.
+- Se conservan los trazados, el modelo de superficie, las capas y el almacenamiento de archivos de la versión anterior.
 
 ## Cambios en 1.2.0 y 1.2.1
 
