@@ -26,8 +26,14 @@ setTimeout(async () => {
   $('#b-sendero').click();
   $('#lista-senderos [data-id="Barajas"]').click();
   const d = w.VisorPNLQ.estado.activo.datos;
-  assert.strictEqual(t('#h-inicio .t-dist'), w.Nucleo.fmtDist(d.longitud * 2));
-  assert.strictEqual(t('#h-inicio .t-tiempo'), '≈ ' + w.Nucleo.fmtTiempo(d.estad.tiempoIda + d.estad.tiempoVuelta));
+  // Sin ubicación: la ida lleva el desvío al mirador de ida y vuelta; la ida y vuelta lo cuenta una sola vez
+  const desvios = w.VisorPNLQ.estado.activo.desvios, rc = w.Nucleo.recorridoCompleto(d, desvios);
+  assert.strictEqual(desvios.length, 1);
+  assert.strictEqual(t('#h-fin .t-dist'), w.Nucleo.fmtDist(d.longitud));
+  assert.strictEqual(t('#h-inicio .t-dist'), w.Nucleo.fmtDist(2 * d.longitud - (desvios[0].b - desvios[0].a)));
+  assert.strictEqual(t('#h-inicio .t-tiempo'), '≈ ' + w.Nucleo.fmtTiempo(rc.idaYVuelta.tiempo));
+  assert.ok(rc.idaYVuelta.tiempo < d.estad.tiempoIda + d.estad.tiempoVuelta);
+  assert.strictEqual(t('#perfil .p-hito-t'), 'Mirador');
   $('#b-ubicacion').click();
   const inicio = Date.now();
   let ahora = inicio;
@@ -90,6 +96,31 @@ setTimeout(async () => {
   for (let seg = 116; seg <= 120; seg++) posicion(seg, 553);
   assert.ok($('#fuera-sendero').hidden); // regreso a 20 m o menos: se oculta solo
   console.log('ok   perfil fuera del sendero, punto pegado y aviso de salida con Cerrar');
+  // Caminata por el desvío al mirador (de ida hasta la punta y de vuelta): sin saltos entre ida y vuelta,
+  // y las distancias a los extremos no repiten el desvío después de visitarlo
+  const v = desvios[0], L = d.longitud;
+  const leer = sel => { const x = t(sel).replace(/\s/g, ''); return /km$/.test(x) ? parseFloat(x.replace(',', '.')) * 1000 : parseFloat(x.replace('.', '')); };
+  let seg = 121, sAnt = null, peorSalto = 0;
+  // Primero quieto al empezar, para que el filtro de posición deje atrás la lectura anterior (a 400 m)
+  for (; seg < 151; seg++) posicion(seg, v.a - 60);
+  const control = {};
+  for (let m = Math.round(v.a - 60); m <= Math.round(v.b + 40); m += 1.5, seg++) {
+    posicion(seg, m);
+    // En la punta la ida y la vuelta son el mismo lugar (s espejo 2·punta − s)
+    const salto = Math.min(Math.abs(E.proy.s - sAnt), Math.abs(2 * v.punta - E.proy.s - sAnt));
+    if (sAnt !== null && salto > peorSalto) { peorSalto = salto; if (salto > 6) console.log('salto en', m, sAnt, E.proy.s); }
+    sAnt = E.proy.s;
+    for (const k of [v.punta - 20, v.punta + 20, v.b + 30]) if (!control[k] && m >= k) control[k] = { m, s: E.proy.s, ini: leer('#h-inicio .t-dist'), fin: leer('#h-fin .t-dist') };
+  }
+  assert.ok(peorSalto <= 6, 'salto de s entre lecturas: ' + peorSalto.toFixed(1) + ' m');
+  assert.ok(v.visitado, 'mirador visitado');
+  const ida = control[v.punta - 20], vuelta = control[v.punta + 20], despues = control[v.b + 30];
+  const cerca = (x, y, msg) => assert.ok(Math.abs(x - y) <= 12, msg + ': ' + x + ' vs ' + y);
+  cerca(ida.ini, ida.m, 'ida, al inicio'); cerca(ida.fin, L - ida.m, 'ida, al final con la visita al mirador');
+  cerca(vuelta.ini, 2 * v.punta - vuelta.m, 'vuelta, al inicio sin repetir el desvío'); cerca(vuelta.fin, L - vuelta.m, 'vuelta, al final');
+  cerca(despues.ini, despues.m - (v.b - v.a), 'después del desvío, al inicio sin él'); cerca(despues.fin, L - despues.m, 'después, al final');
+  assert.ok($('#fuera-sendero').hidden, 'sin aviso de salida en el desvío');
+  console.log('ok   desvío al mirador: ida', JSON.stringify(ida), 'vuelta', JSON.stringify(vuelta), 'después', JSON.stringify(despues));
   ahora += 31000;
   w.document.dispatchEvent(new w.Event('visibilitychange'));
   assert.ok(!$('#perfil .p-yo') && !$('.yo-punto'));
@@ -110,7 +141,7 @@ setTimeout(async () => {
   $('#b-menu').click(); $('#b-capas').click(); console.log('capas visible:', !$('#p-capas').hidden, [...w.document.querySelectorAll('#p-capas input')].map(i => i.name + '=' + i.value + (i.checked ? '*' : '')).join(' '));
   $('#p-capas .cerrar').click();
   $('#b-sendero').click(); const bs = [...w.document.querySelectorAll('#p-senderos button:not(.cerrar)')]; console.log('selector:', bs.length);
-  bs[4].click(); console.log('elegido:', t('#h-nombre'), '| chip:', t('#b-sendero'), '| panel cerrado:', $('#p-senderos').hidden);
+  bs[bs.length - 1].click(); console.log('elegido:', t('#h-nombre'), '| chip:', t('#b-sendero'), '| panel cerrado:', $('#p-senderos').hidden);
   console.log('hoja compacta al abrir:', $('#hoja').classList.contains('compacta'), '| botón:', t('#h-mas'));
   w.document.querySelector('input[name="ritmo"][value="0.6"]').click(); console.log('ritmo lenta →', t('#h-fin'), '|', t('#ritmo-nota'));
   w.document.querySelector('input[name="ritmo"][value="1.2"]').click(); console.log('ritmo rápida →', t('#h-fin'), '|', t('#ritmo-nota'));

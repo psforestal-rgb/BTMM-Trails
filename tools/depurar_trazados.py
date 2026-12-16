@@ -73,6 +73,44 @@ def empalmar(linea, destino, extremo):
     return linea, round(d, 1)
 
 
+def incrustar_ida_y_vuelta(linea, ramal):
+    """Inserta en `linea` el `ramal` (que empieza sobre ella) de ida y de vuelta.
+
+    El ramal se recorre hasta su final y se regresa por los mismos vértices en orden inverso, de
+    modo que la vuelta coincide exactamente con la ida. Devuelve la línea nueva y el hito de la
+    punta del ramal (x, y en CRTM05 y su distancia desde el inicio, s_m)."""
+    linea = np.asarray(linea, float)
+    ramal = np.asarray(ramal, float)
+    q = ramal[0]
+    mejor = None
+    for i in range(len(linea) - 1):
+        a, b = linea[i], linea[i + 1]
+        v = b - a
+        l2 = float(v @ v)
+        t = 0.0 if l2 == 0 else min(1.0, max(0.0, float((q - a) @ v) / l2))
+        d = float(np.hypot(*(a + t * v - q)))
+        if mejor is None or d < mejor[0]:
+            mejor = (d, i, t)
+    d, i, t = mejor
+    if d > 0.05:
+        raise SystemExit(f"El ramal empieza a {d:.2f} m de la línea: hay que empalmarlo antes")
+    antes = linea[:i + 1]
+    despues = linea[i + 1:]
+    # el empalme como vértice propio (salvo que coincida con un vértice existente)
+    if math.dist(antes[-1], q) < 0.01:
+        antes = antes[:-1]
+    if math.dist(despues[0], q) < 0.01:
+        despues = despues[1:]
+    ida = ramal                    # empalme → punta
+    vuelta = ramal[-2::-1]         # punta → empalme, mismos vértices
+    nueva = np.vstack([antes, ida, vuelta, despues])
+    s_punta = tz.longitud(np.vstack([antes, ida]))
+    punta = ramal[-1]
+    return nueva, {"x": round(float(punta[0]), 2), "y": round(float(punta[1]), 2),
+                   "s_m": round(float(s_punta), 1), "ida_m": round(tz.longitud(ramal), 1), "vuelta": True,
+                   "empalme": [round(float(q[0]), 2), round(float(q[1]), 2)]}
+
+
 def terminar(p, sigma):
     p = tz.suavizar(p, sigma=sigma, paso=1.0, fijar_extremos=True)
     p = tz.quitar_cruces(p, max_lazo=60.0)
@@ -107,12 +145,8 @@ def leer_shp(ruta):
 # Textos cortos de los ramales para la interfaz (botón del encabezado, aviso de salida y
 # tarjeta del extremo final).
 RAMAL_TEXTOS = {
-    "Barajas_mirador": {"nombre_corto": "Ramal al mirador", "en_frase": "del ramal al mirador",
-                        "etq_fin": "Al mirador"},
     "Mirador_Catarata": {"nombre_corto": "Mirador de la Catarata", "en_frase": "del ramal al mirador de la catarata",
                          "etq_fin": "Al mirador"},
-    "Pava_Catarata_desvio": {"nombre_corto": "Desvío de Pava-Catarata", "en_frase": "del desvío de Pava-Catarata",
-                             "etq_fin": "Al final"},
 }
 
 
@@ -196,6 +230,10 @@ def tapanti(carpeta):
     tronco, e5 = empalmar(tronco, principal, "inicio")
     desvio = terminar(desvio, SIGMA_PROMEDIADO)
     desvio, e6 = empalmar(desvio, tronco, "inicio")
+    # El desvío es parte de Pava-Catarata: se recorre de ida y de vuelta por la misma línea, así
+    # las distancias y tiempos a inicio y fin incluyen esa visita.
+    pava, hito_desvio = incrustar_ida_y_vuelta(tronco, desvio)
+    hito_desvio["nombre"] = "Final del desvío"
 
     met_prom = ("Tramos encadenados; paradas, idas y vueltas cortas y rizos quitados; pasadas "
                 "repetidas promediadas (mediana sobre la normal); suavizado gaussiano σ = 2 m.")
@@ -214,13 +252,12 @@ def tapanti(carpeta):
               "Final (mismo empalme)", oro, fuente=fuente, metodo=met_una, pasadas=1,
               longitud_cruda_m=crudo("S. Oropendola"), archivo_original="S. Oropendola.shp", empalmes_m=[e3, e4]),
         ficha("Pava_Catarata", "Pava-Catarata", "sendero", None, "Inicio (empalme con Principal)", "Final",
-              tronco, fuente=fuente, metodo=met_prom + " Ida y vuelta en la misma grabación.", pasadas=2,
+              pava, fuente=fuente + " Incluye el desvío de ida y de vuelta por la misma línea.",
+              metodo=met_prom + " Ida y vuelta en la misma grabación; el desvío se separó del tronco y se "
+              "promedió con sus dos pasadas.", pasadas=2,
               longitud_cruda_m=crudo("S. Pava-Catarata"), archivo_original="S. Pava-Catarata.shp",
-              empalmes_m=[e5]),
-        ficha("Pava_Catarata_desvio", "Pava-Catarata · desvío", "ramal", "Pava_Catarata",
-              "Empalme con Pava-Catarata", "Final del desvío", desvio, fuente=fuente,
-              metodo=met_prom + " Desvío de ida y vuelta separado del tronco en la misma grabación.", pasadas=2,
-              archivo_original="S. Pava-Catarata.shp", empalmes_m=[e6]),
+              empalmes_m=[e5, e6], longitud_sin_desvio_m=round(tz.longitud(tronco), 1),
+              desvio={"longitud_m": round(tz.longitud(desvio), 1)}, hitos=[hito_desvio]),
         ficha("Mirador_Catarata", "Mirador de la Catarata", "ramal", "Principal", "Empalme con Principal",
               "Mirador", mirador, fuente=fuente, metodo="Tramo corto al final del Principal; sin suavizado apreciable.",
               pasadas=1, longitud_cruda_m=crudo("S. Mirador de la Catarata"),
@@ -325,22 +362,36 @@ def quetzales(ruta_base, ruta_gpx):
                   f"caminatas del {min(fechas)} al {max(fechas)}).")
     meta = {"Ojo de Agua": ("Ojo de Agua", "sendero", None, "Inicio (acceso)", "Final"),
             "Barajas": ("Barajas", "sendero", None, "Inicio (acceso)", "Final"),
-            "Barajas_mirador": ("Barajas · desvío al mirador", "ramal", "Barajas", "Empalme con Barajas", "Mirador"),
             "Zeledonia": ("Zeledonia", "sendero", None, "Inicio (acceso)", "Final")}
     senderos = []
-    for k in ["Ojo de Agua", "Barajas", "Barajas_mirador", "Zeledonia"]:
+    for k in ["Ojo de Agua", "Barajas", "Zeledonia"]:
         nombre, tipo, padre, ini, fin = meta[k]
         pts = nuevos[k]
-        # orientar del extremo más cercano al acceso hacia el otro (los ramales ya van del empalme al final)
+        # orientar del extremo más cercano al acceso hacia el otro
         acc = (520010.0, 1063047.0)
         if tipo == "sendero" and math.dist(pts[-1], acc) < math.dist(pts[0], acc):
             pts = pts[::-1]
         i = info[k]
+        extra = {}
+        fuente = fuente_cat + (" " + fuente_gpx if i["cambio"] else " Sin recorridos del GPS sobre este sendero: se conserva tal cual.")
+        if k == "Barajas":
+            # El desvío al mirador es parte de Barajas: se recorre de ida y de vuelta por la misma
+            # línea, así las distancias y tiempos a inicio y fin incluyen la visita al mirador.
+            m = info["Barajas_mirador"]
+            pts, hito = incrustar_ida_y_vuelta(pts, nuevos["Barajas_mirador"])
+            hito["nombre"] = "Mirador"
+            extra = {"longitud_sin_mirador_m": round(tz.longitud(nuevos["Barajas"]), 1),
+                     "mirador": {"longitud_m": round(tz.longitud(nuevos["Barajas_mirador"]), 1),
+                                 "longitud_catalogo_m": base["Barajas_mirador"].get("total_m"),
+                                 "longitud_anterior_m": round(tz.longitud(viejos["Barajas_mirador"]), 1),
+                                 "gps": m},
+                     "hitos": [hito]}
+            fuente += (" Incluye el desvío al mirador de ida y de vuelta (trazado del mismo catálogo, "
+                       "sin recorridos del GPS: se conserva tal cual).")
         senderos.append(ficha(
-            k, nombre, tipo, padre, ini, fin, pts,
-            fuente=fuente_cat + (" " + fuente_gpx if i["cambio"] else " Sin recorridos del GPS sobre este sendero: se conserva tal cual."),
+            k, nombre, tipo, padre, ini, fin, pts, fuente=fuente,
             longitud_catalogo_m=base[k].get("total_m"), longitud_anterior_m=round(tz.longitud(viejos[k]), 1),
-            gps=i))
+            gps=i, **extra))
     return {"parque": "quetzales", "crs": "EPSG:5367", "acceso_crtm05": [520010.0, 1063047.0],
             "pasadas_gps": len(pasadas), "fechas_gps": sorted(fechas), "empalmes_m": emp, "senderos": senderos}
 

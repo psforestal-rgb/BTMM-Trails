@@ -2,12 +2,13 @@
 (function () {
   'use strict';
   var N = window.Nucleo;
-  var VERSION = '1.5.0';
+  var VERSION = '1.6.0';
   var CLAVE_AJUSTES = 'pnlq-visor-ajustes';
   var CLAVE_IMPORTADOS = 'pnlq-visor-importados';
   var CERCA = 25; // m desde el trazado, independiente de la precisión
   var EDAD_MAX = 30000; // ms antes de quitar la posición del perfil
   var PRECISION_BAJA = 30; // m: por encima se avisa que la ubicación es poco precisa
+  var DESVIO_VIGENTE = 4 * 3600000; // ms: un desvío visitado deja de contarse hacia los extremos durante 4 h
   var ANCHO_LATERAL = 760;
   var REGRESO = 20; // m: a esta distancia o menos vuelve a contar como sobre el sendero (histéresis del aviso)
   var ESPERA_AVISO = 10000; // ms seguidos a más de CERCA antes de avisar que saliste del sendero
@@ -69,9 +70,10 @@
         'las curvas cerradas, se centra en la mediana de las pasadas donde hay varias y se suaviza con un filtro gaussiano ' +
         'de 2 m. El desvío al mirador y Zeledonia siguen como en el catálogo porque el GPS no los recorrió. Los puntos del ' +
         'GPS quedaron separados entre unos 20 y 70 m, así que una curva más corta que eso puede no verse y la distancia ' +
-        'puede quedar algo corta.',
+        'puede quedar algo corta. Barajas incluye el desvío al mirador de ida y de vuelta sobre la misma línea, así que ' +
+        'su largo cuenta la visita al mirador.',
       inicio: 'El inicio de cada sendero es el extremo más cercano al acceso común (centroide de las entradas marcadas ' +
-        'en ese catálogo). En el ramal al mirador, el inicio es el empalme con Barajas.' },
+        'en ese catálogo).' },
     tapanti: { nombre: 'PN Tapantí', centro: [9.747, -83.780],
       ext: { oeste: -83.805, este: -83.755, sur: 9.715, norte: 9.780 },
       trazados: 'Los senderos vienen de recorridos de GPS Garmin grabados el 17 de agosto de 2022 (archivo «senderos», ' +
@@ -79,12 +81,12 @@
         'vueltas cortas y los rizos del GPS. Donde el mismo tramo se grabó más de una vez (Principal y Pava-Catarata) se ' +
         'tomó la mediana de las pasadas. Después se suavizó con un filtro gaussiano de 2 a 2,5 m, que conserva las ' +
         'curvas cerradas. Árboles Caídos y Oropéndola tienen una sola pasada y conservan parte del temblor del GPS. En ' +
-        'tramos rectos el GPS grabó pocos puntos, por eso hay vértices muy separados. El archivo no distingue los dos ' +
-        'brazos del final de Pava-Catarata: «desvío» es un nombre provisional para el más corto.',
+        'tramos rectos el GPS grabó pocos puntos, por eso hay vértices muy separados. Pava-Catarata incluye su desvío ' +
+        'de 56 m de ida y de vuelta sobre la misma línea, así que su largo cuenta llegar al final del desvío.',
       inicio: 'Principal empieza en la entrada del parque (extremo norte) y termina en el mirador de la catarata. ' +
         'Árboles Caídos, Oropéndola y Pava-Catarata empiezan en su empalme con Principal: Árboles Caídos vuelve a ' +
-        'Principal más al sur y Oropéndola es un circuito que vuelve al mismo empalme. Los ramales (Mirador de la ' +
-        'Catarata y el desvío de Pava-Catarata) empiezan en su empalme.' }
+        'Principal más al sur y Oropéndola es un circuito que vuelve al mismo empalme. El ramal Mirador de la Catarata ' +
+        'empieza en su empalme.' }
   };
   var parque = (function () {
     var p = null;
@@ -296,6 +298,20 @@
       icon: L.divIcon({ className: 'rotulo-sendero ' + (s.oficial ? (s.tipo === 'ramal' ? 'ramal' : 'oficial') : 'importado'),
         html: '<span>' + esc(nombreCorto(s)) + '</span>', iconSize: null }) });
     s.zoomRotulo = datos.longitud < 300 ? 17 : 14;
+    // Puntas de los desvíos de ida y vuelta que forman parte del sendero (mirador de Barajas,
+    // final del desvío de Pava-Catarata): s sobre la ida, que termina justo en la punta.
+    s.hitos = (s.props.hitos || []).map(function (h) {
+      return { nombre: h.nombre, lon: h.lon, lat: h.lat, vuelta: !!h.vuelta, s: N.proyectar(datos, h.lon, h.lat).s };
+    });
+    // Cada desvío como tramo [a, b] de s: a en el empalme a la ida, punta y b = regreso al empalme.
+    // visitado: última hora en que se lo dio por visitado (N.seguirDesvios); deja de contarse hacia los extremos.
+    s.desvios = (s.props.hitos || []).map(function (h, i) {
+      if (!h.vuelta || !h.empalme) return null;
+      var punta = s.hitos[i].s, a = N.proyectar(datos, h.empalme[0], h.empalme[1]).s;
+      if (!(a < punta)) return null;
+      return { nombre: h.nombre, a: a, punta: punta, b: Math.min(datos.longitud, 2 * punta - a), visitado: null };
+    }).filter(Boolean);
+    s.ultimaS = null;
     estado.senderos.push(s);
     return s;
   }
@@ -324,7 +340,7 @@
     return c[0];
   }
   function nombreCorto(s) {
-    // «Barajas · desvío al mirador» → «Desvío al mirador»: el sendero principal ya lleva su rótulo
+    // «Sendero · ramal» → «Ramal»: el sendero principal ya lleva su rótulo
     var partes = String(s.nombre).split(' · ');
     var t = partes.length > 1 ? partes[partes.length - 1] : s.nombre;
     return t.charAt(0).toUpperCase() + t.slice(1);
@@ -386,8 +402,13 @@
       .addTo(capaExtremos);
     L.marker([fin[1], fin[0]], { pane: 'posicion', icon: iconoExtremo('F', '#9d2048'), title: rotuloFin(s), keyboard: false })
       .addTo(capaExtremos);
+    s.hitos.forEach(function (h) {
+      L.marker([h.lat, h.lon], { pane: 'posicion', keyboard: false, title: h.nombre + ' (ida y vuelta, ' + N.fmtDist(h.s) + ' desde el inicio)',
+        icon: L.divIcon({ className: 'hito', html: '<i></i><span>' + esc(h.nombre) + '</span>', iconSize: [14, 14], iconAnchor: [7, 7] }) })
+        .addTo(capaExtremos);
+    });
     if (conEncuadre) vista = 'activo';
-    estado.proy = estado.posicion ? N.proyectar(s.datos, estado.posicion.lon, estado.posicion.lat) : null;
+    estado.proy = estado.posicion ? N.proyectar(s.datos, estado.posicion.lon, estado.posicion.lat, sPrevia(s, estado.posicion)) : null;
     pintarHoja();
     pintarSelector();
     actualizarRotulos();
@@ -544,7 +565,7 @@
     if (ajustes.seleccion === 'auto' && !estado.vencida && pos.precision <= PRECISION_BAJA) {
       var mejor = null, actual = null;
       estado.senderos.forEach(function (s) {
-        var pr = N.proyectar(s.datos, pos.lon, pos.lat);
+        var pr = N.proyectar(s.datos, pos.lon, pos.lat, sPrevia(s, pos));
         if (!mejor || pr.dist < mejor.pr.dist) mejor = { s: s, pr: pr };
         if (s === estado.activo) actual = { s: s, pr: pr };
       });
@@ -555,10 +576,13 @@
       if (elegido.s !== estado.activo) activar(elegido.s, false);
       estado.proy = elegido.pr;
     } else if (estado.activo) {
-      estado.proy = N.proyectar(estado.activo.datos, pos.lon, pos.lat);
+      estado.proy = N.proyectar(estado.activo.datos, pos.lon, pos.lat, sPrevia(estado.activo, pos));
     }
     // Las lecturas imprecisas, alejadas o caducadas no generan distancias restantes.
     if (ubicacionValida()) {
+      // En un desvío de ida y vuelta, tras la punta o la media vuelta la posición pasa al tramo de regreso
+      estado.proy.s = N.seguirDesvios(estado.activo.desvios, estado.proy.s, pos.hora);
+      estado.activo.ultimaS = { s: estado.proy.s, t: pos.hora };
       var lectura = { t: pos.hora, s: estado.proy.s, precision: pos.precision, velocidad: pos.velocidad };
       estado.historial.push(lectura);
       while (estado.historial.length && estado.historial[0].t < pos.hora - 60000) estado.historial.shift();
@@ -570,6 +594,20 @@
     pintarMarca();
     vigilarSalida(pos);
     pintarHoja();
+  }
+
+  /**
+   * s de la última lectura válida en este sendero, si es de hace 2 min o menos: permite seguir la ida
+   * y la vuelta de un desvío que el sendero pisa dos veces sin saltar entre ellas.
+   */
+  function sPrevia(s, pos) {
+    var u = s.ultimaS;
+    return u && pos && Math.abs(pos.hora - u.t) <= 120000 ? u.s : null;
+  }
+
+  function desviosVigentes(s) {
+    var ahora = estado.posicion ? estado.posicion.hora : Date.now();
+    return s.desvios.filter(function (v) { return v.visitado && ahora - v.visitado <= DESVIO_VIGENTE; });
   }
 
   /** Punto azul: sobre la línea del sendero (proyección ortogonal) si la lectura es válida y está a CERCA m o menos. */
@@ -602,7 +640,9 @@
     });
     if (!mejor) return;
     // El punto más cercano es el inicio o el final del trazado: la persona está más allá de un extremo (acceso, parqueo)
-    var enExtremo = mejor.pr.s <= 0.5 || mejor.pr.s >= mejor.s.datos.longitud - 0.5;
+    // La punta de un desvío de ida y vuelta (un mirador) cuenta igual que un extremo.
+    var enExtremo = mejor.pr.s <= 0.5 || mejor.pr.s >= mejor.s.datos.longitud - 0.5 ||
+      mejor.s.hitos.some(function (h) { return h.vuelta && Math.abs(mejor.pr.s - h.s) <= 0.5; });
     var juzgable = !estado.vencida && pos.precision <= PRECISION_BAJA && Date.now() - pos.hora < EDAD_MAX + 1000 &&
       (!estado.dem || estado.dem.contiene(pos.lon, pos.lat));
     var r = estado.vigia.actualizar(pos.hora, mejor.pr.dist, juzgable, enExtremo);
@@ -681,7 +721,7 @@
         'A tu ritmo · ' + medido.kmh.toFixed(1).replace('.', ',') + ' km/h';
       $('#h-etq-inicio').textContent = ramal ? 'Al cruce' : 'Al inicio';
       $('#h-etq-fin').textContent = ramal ? (s.props.etq_fin || 'Al final') : 'Al final';
-      valores = N.haciaExtremos(d, pr.s, factor);
+      valores = N.haciaExtremos(d, pr.s, factor, N.omitirDesvios(desviosVigentes(s), pr.s));
       destino = sentidoActual();
     } else {
       var fuera = pos && pos.precision <= PRECISION_BAJA && pr && pr.dist > CERCA;
@@ -692,14 +732,14 @@
       else if (!ajustes.ritmo) nota = 'Tiempo estimado sin paradas';
       $('#h-etq-inicio').textContent = 'Ida y vuelta';
       $('#h-etq-fin').textContent = ramal ? (s.props.etq_fin || 'Ida') : 'Ida';
-      valores = {
-        inicio: { distancia: 2 * d.longitud, tiempo: e ? (e.tiempoIda + e.tiempoVuelta) / factor : null,
-          sube: e && (e.baja + e.sube), baja: e && (e.baja + e.sube) },
-        fin: { distancia: d.longitud, tiempo: e ? e.tiempoIda / factor : null, sube: e && e.sube, baja: e && e.baja }
-      };
+      // Ida de I a F con los desvíos; ida y vuelta con cada desvío una sola vez (el regreso no lo repite)
+      var rc = N.recorridoCompleto(d, s.desvios);
+      var porRitmo = function (x) { return { distancia: x.distancia, tiempo: x.tiempo === null ? null : x.tiempo / factor, sube: x.sube, baja: x.baja }; };
+      valores = { inicio: porRitmo(rc.idaYVuelta), fin: porRitmo(rc.ida) };
     }
     $('#marcha').textContent = nota;
-    if (e) $('#h-resumen').textContent += ' · Regreso ≈ ' + N.fmtTiempo(e.tiempoVuelta / factor);
+    if (e) $('#h-resumen').textContent += ' · Regreso ≈ ' + N.fmtTiempo(N.recorridoCompleto(d, s.desvios).regreso.tiempo / factor) +
+      (s.desvios.length ? ' sin repetir el desvío' : '');
     // En la vista previa se lee ida y luego el recorrido de ida y vuelta. Con GPS el orden sigue al perfil.
     var tarjetas = document.querySelector('.tarjetas');
     tarjetas.classList.toggle('plan', !cerca);
@@ -782,6 +822,15 @@
     }
     h += '<text class="p-eje" x="' + X(L).toFixed(1) + '" y="' + (alto - 5) + '" text-anchor="end">' + N.fmtDist(L) + '</text>';
     h += '<path class="p-area" d="' + area + '"/><path class="p-linea" d="' + camino + '"/>';
+    // Desvíos de ida y vuelta: tramo sombreado y línea punteada en la punta, con su nombre
+    s.desvios.forEach(function (v) {
+      var xa = X(v.a), xb = X(v.b), xp = X(v.punta), yp = Y(N.elevacionEn(d, v.punta));
+      var etq = v.nombre, anchoEtq = etq.length * 6.2 + 4;
+      var xe = Math.min(Math.max(xp - anchoEtq / 2, izq), ancho - der - anchoEtq);
+      h += '<rect class="p-desvio" x="' + xa.toFixed(1) + '" y="' + arr + '" width="' + Math.max(1, xb - xa).toFixed(1) + '" height="' + (alto - arr - aba) + '"/>' +
+        '<line class="p-hito" x1="' + xp.toFixed(1) + '" x2="' + xp.toFixed(1) + '" y1="' + (yp - 4).toFixed(1) + '" y2="' + (alto - aba) + '"/>' +
+        '<text class="p-hito-t" x="' + xe.toFixed(1) + '" y="' + Math.max(arr + 9, yp - 8).toFixed(1) + '">' + esc(etq) + '</text>';
+    });
     var pr = estado.proy, pos = estado.posicion;
     if (ubicacionValida()) {
       var zp = N.elevacionEn(d, pr.s);
@@ -942,9 +991,18 @@
       h += '<li><button data-id="' + esc(x.id) + '" class="' + (ajustes.seleccion === x.id ? 'sel' : '') + '"><b>' + esc(x.nombre) +
         (x.oficial ? '' : ' <span class="etq">importado</span>') + '</b><small>' + N.fmtDist(x.datos.longitud) +
         (e ? ' · ↑ ' + miles(e.sube) + ' m · ↓ ' + miles(e.baja) + ' m · ida ≈ ' + N.fmtTiempo(e.tiempoIda / (ajustes.ritmo || 1)) : '') + '</small>' +
-        (x.tipo === 'ramal' ? '<small class="ramal">Solo desde el cruce con ' + esc(nombrePadre(x)) + '</small>' : '') + '</button></li>';
+        (x.tipo === 'ramal' ? '<small class="ramal">Solo desde el cruce con ' + esc(nombrePadre(x)) + '</small>' : '') +
+        (notaDesvio(x) ? '<small class="ramal">' + esc(notaDesvio(x)) + '</small>' : '') + '</button></li>';
     });
     lista.innerHTML = h;
+  }
+  /** «Incluye ida y vuelta al mirador (119 m)» para los senderos con un desvío incorporado */
+  function notaDesvio(x) {
+    var v = x.desvios || [];
+    if (!v.length) return '';
+    var extra = v.reduce(function (t, k) { return t + k.b - k.a; }, 0);
+    var dest = 'al ' + v[0].nombre.charAt(0).toLowerCase() + v[0].nombre.slice(1);
+    return 'Incluye ida y vuelta ' + dest + ' (' + N.fmtDist(extra) + ')';
   }
   function nombrePadre(x) {
     var p = x.props && x.props.padre && buscar(x.props.padre);
@@ -1078,10 +1136,14 @@
     if (m.limites && m.limites.fuente) $('#i-limites').textContent = m.limites.fuente;
     var tabla = '', sep = 0;
     estado.senderos.filter(function (s) { return s.oficial; }).forEach(function (s) {
-      var e = s.datos.estad, ant = s.props.longitud_anterior_m;
+      var e = s.datos.estad, ant = s.props.longitud_anterior_m, sin = s.props.longitud_sin_desvio_m;
       sep = Math.max(sep, s.props.separacion_max_vertices_m || 0);
+      // Con un desvío de ida y vuelta incorporado, la longitud anterior se compara con el tramo sin él
+      var cmp = sin > 0 ? sin : s.datos.longitud;
       tabla += '<li><b>' + esc(s.nombre) + '</b>: ' + N.fmtDist(s.datos.longitud) +
-        (ant && Math.abs(ant - s.datos.longitud) >= 1 ? ' (antes ' + N.fmtDist(ant) + ')' : '') + ', ' + s.props.vertices +
+        (sin > 0 ? ' con la ida y vuelta del desvío (' + N.fmtDist(sin) + ' sin él' +
+          (ant && Math.abs(ant - cmp) >= 1 ? '; antes ' + N.fmtDist(ant) : '') + ')' :
+          (ant && Math.abs(ant - cmp) >= 1 ? ' (antes ' + N.fmtDist(ant) + ')' : '')) + ', ' + s.props.vertices +
         ' vértices (separación máxima ' + miles(s.props.separacion_max_vertices_m) + ' m)' +
         (e ? ', ' + miles(e.zInicio) + ' → ' + miles(e.zFin) + ' m, ↑' + miles(e.sube) + ' ↓' + miles(e.baja) + ' m' : '') + '.</li>';
     });

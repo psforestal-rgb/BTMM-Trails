@@ -305,8 +305,136 @@ prueba('proyectar en tramos largos: el punto pegado queda sobre el segmento, no 
   assert.ok(a && b);
 });
 
+// Sendero sintético con un desvío de ida y vuelta: norte 150 m, desvío al este 100 m y de regreso
+// por los mismos vértices, y norte otros 150 m (500 m en total). Sobre el plano del 10 % hacia el norte.
+function senderoConDesvio(conDesvio) {
+  var m = N.marcoLocal(-83.80, 9.58);
+  var ll = function (x, y) { return [-83.80 + x / m.kx, 9.58 + y / m.ky]; };
+  var pts = [[0, 0], [0, 75], [0, 150]];
+  if (conDesvio) pts = pts.concat([[25, 150], [50, 150], [75, 150], [100, 150], [75, 150], [50, 150], [25, 150], [0, 150]]);
+  pts = pts.concat([[0, 225], [0, 300]]);
+  return { m: m, ll: ll, s: N.prepararSendero(pts.map(function (q) { return ll(q[0], q[1]); }), demPlano()) };
+}
+// Punto real a lo largo del sendero con desvío para una s dada (metros locales)
+function puntoEn(s) {
+  if (s <= 150) return [0, s];
+  if (s <= 250) return [s - 150, 150];
+  if (s <= 350) return [350 - s, 150];
+  return [0, s - 200];
+}
+
+prueba('proyectar con continuidad: sigue la ida y la vuelta del desvío sin saltar entre ellas', function () {
+  var x = senderoConDesvio(true), s = x.s, ll = x.ll;
+  cerca(s.longitud, 500, 0.1);
+  var p = ll(50, 150.5);
+  cerca(N.proyectar(s, p[0], p[1]).s, 200, 0.1, 'sin s previa, la ida');
+  cerca(N.proyectar(s, p[0], p[1], 190).s, 200, 0.1, 'yendo');
+  cerca(N.proyectar(s, p[0], p[1], 262).s, 300, 0.1, 'volviendo');
+  // Caminata completa (con la punta) con ruido de GPS determinista de ±1 a ±4 m, una lectura cada 1, 2 o 4 m,
+  // y la cuenta de pasadas por el desvío como en el visor: las distancias a ambos extremos se comparan con
+  // las verdaderas. Lejos de la punta y del empalme, el error no pasa de la amplitud del ruido más 1 m;
+  // cerca de la punta (±15 m), de 18 m: allí la ida y la vuelta son el mismo lugar y la media vuelta se
+  // reconoce a 5 m de la punta o tras alejarse 8 m.
+  var verdad = function (v) { return { inicio: v <= 250 ? v : v <= 350 ? 500 - v : v - 200, fin: 500 - v }; };
+  [2, 4, 6, 8].forEach(function (amp) {
+    for (var semilla0 = 1; semilla0 <= 15; semilla0++) [1, 2, 4].forEach(function (paso) {
+      var previa = null, semilla = semilla0 * 7919, desv = [{ a: 150, punta: 250, b: 350, visitado: null }];
+      var azar = function () { semilla = (semilla * 16807) % 2147483647; return semilla / 2147483647 - 0.5; };
+      for (var v = 0; v <= 500; v += paso) {
+        var q = puntoEn(v), g = ll(q[0] + amp * azar(), q[1] + amp * azar());
+        var r = N.proyectar(s, g[0], g[1], previa), sv = N.seguirDesvios(desv, r.s, v);
+        // Sin saltos: el cambio de s entre lecturas no pasa del paso más el ruido (en la punta, ida y vuelta son el mismo lugar)
+        if (previa !== null) assert.ok(Math.min(Math.abs(sv - previa), Math.abs(500 - sv - previa)) <= paso + 1.5 * amp + 2,
+          'salto de s de ' + previa.toFixed(1) + ' a ' + sv.toFixed(1) + ' (a ' + v + ' m, ruido ±' + amp / 2 + ', paso ' + paso + ', semilla ' + semilla0 + ')');
+        var h = N.haciaExtremos(s, sv, 1, N.omitirDesvios(desv, sv)), t = verdad(v);
+        var err = Math.max(Math.abs(h.inicio.distancia - t.inicio), Math.abs(h.fin.distancia - t.fin));
+        var tope = Math.abs(v - 250) <= 15 ? 18 : amp + 1;
+        assert.ok(err <= tope, 'ruido ±' + amp / 2 + ' m, semilla ' + semilla0 + ', paso ' + paso + ' m, a ' + v +
+          ' m: error ' + err.toFixed(1) + ' m (s ' + sv.toFixed(1) + ')');
+        previa = sv;
+      }
+      assert.ok(desv[0].visitado !== null, 'desvío marcado como visitado');
+    });
+  });
+  // Quien sigue de largo por el sendero sin entrar al desvío pasa al tramo de después (s + 200)
+  var previa = null;
+  [140, 146, 150, 154, 158, 166].forEach(function (y) {
+    var g = ll(0, y), r = N.proyectar(s, g[0], g[1], previa);
+    if (y <= 150) cerca(r.s, y, 0.5, 'antes del empalme');
+    if (y >= 158) cerca(r.s, y + 200, 0.5, 'después del empalme');
+    previa = r.s;
+  });
+});
+
+prueba('proyectar con continuidad: en un vértice no se queda pegado al tramo anterior', function () {
+  var m = N.marcoLocal(-83.80, 9.58);
+  var ll = function (x, y) { return [-83.80 + x / m.kx, 9.58 + y / m.ky]; };
+  var s = N.prepararSendero([ll(0, 0), ll(0, 100), ll(100, 100)], null);
+  var g = ll(3, 100), r = N.proyectar(s, g[0], g[1], 100);
+  cerca(r.s, 103, 0.05); cerca(r.dist, 0, 0.05);
+});
+
+prueba('seguirDesvios: visita al llegar a la punta, al cruzarla o al dar media vuelta, y sigue por el regreso', function () {
+  var nuevo = function () { return [{ a: 150, punta: 250, b: 350, visitado: null }]; };
+  var d = nuevo();
+  [140, 160, 200, 240].forEach(function (s, i) { assert.strictEqual(N.seguirDesvios(d, s, i), s); });
+  assert.strictEqual(d[0].visitado, null, 'yendo hacia la punta sin llegar');
+  assert.strictEqual(N.seguirDesvios(d, 246, 9), 254, 'a 4 m de la punta: ya sobre la vuelta');
+  assert.strictEqual(d[0].visitado, 9);
+  assert.strictEqual(N.seguirDesvios(d, 230, 10), 270, 'regreso por la vuelta');
+  assert.strictEqual(N.seguirDesvios(d, 300, 11), 300, 'la continuidad ya lo deja en la vuelta');
+  assert.strictEqual(N.seguirDesvios(d, 360, 12), 360);
+  assert.strictEqual(d[0].pasada, null, 'fuera del desvío se olvida la pasada');
+  d = nuevo();
+  [160, 220, 230, 225].forEach(function (s, i) { N.seguirDesvios(d, s, i); });
+  assert.strictEqual(d[0].visitado, null, 'retroceso de 5 m: ruido');
+  assert.strictEqual(N.seguirDesvios(d, 221, 7), 279, 'media vuelta 9 m antes del punto más avanzado');
+  assert.strictEqual(d[0].visitado, 7);
+  // Desde el fin hacia el inicio: entra por la vuelta y regresa por la ida
+  d = nuevo();
+  [360, 340, 300, 270].forEach(function (s, i) { assert.strictEqual(N.seguirDesvios(d, s, i), s); });
+  assert.strictEqual(d[0].visitado, null);
+  assert.strictEqual(N.seguirDesvios(d, 279, 5), 221, 'media vuelta en sentido contrario');
+  assert.strictEqual(d[0].visitado, 5);
+});
+
+prueba('omitirDesvios y haciaExtremos: con el desvío visitado no se cuenta otra vez hacia ningún extremo', function () {
+  var s = senderoConDesvio(true).s, recto = senderoConDesvio(false).s;
+  var v = [{ a: 150, punta: 250, b: 350, visitado: 1 }];
+  var o = N.omitirDesvios(v, 300);
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(o)), { inicio: [[200, 300]], fin: [] });
+  var r = N.haciaExtremos(s, 300, 1, o);
+  cerca(r.inicio.distancia, 200, 0.01); cerca(r.fin.distancia, 200, 0.01);
+  r = N.haciaExtremos(s, 400, 1, N.omitirDesvios(v, 400));
+  cerca(r.inicio.distancia, 200, 0.01); cerca(r.fin.distancia, 100, 0.01);
+  var ref = N.haciaExtremos(recto, 200, 1);
+  cerca(r.inicio.tiempo, ref.inicio.tiempo, ref.inicio.tiempo * 0.03, 'tiempo al inicio como sin desvío');
+  cerca(r.inicio.baja, ref.inicio.baja, 1.5, 'baja al inicio como sin desvío');
+  // Sin visitar, el desvío sigue contando en el camino al inicio
+  cerca(N.haciaExtremos(s, 400, 1, N.omitirDesvios([{ a: 150, punta: 250, b: 350, visitado: null }], 400)).inicio.distancia, 400, 0.01);
+  // Antes del empalme y ya visitado (segunda pasada): hacia el fin se omite el desvío entero
+  o = N.omitirDesvios(v, 100);
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(o)), { inicio: [], fin: [[150, 350]] });
+  cerca(N.haciaExtremos(s, 100, 1, o).fin.distancia, 200, 0.01);
+});
+
+prueba('recorridoCompleto: la ida lleva el desvío de ida y vuelta, el regreso no lo repite', function () {
+  var s = senderoConDesvio(true).s, recto = senderoConDesvio(false).s;
+  var r = N.recorridoCompleto(s, [{ a: 150, punta: 250, b: 350 }]);
+  cerca(r.ida.distancia, 500, 0.1); cerca(r.regreso.distancia, 300, 0.1); cerca(r.idaYVuelta.distancia, 800, 0.1);
+  cerca(r.ida.tiempo, s.estad.tiempoIda, 1e-9);
+  cerca(r.regreso.tiempo, recto.estad.tiempoVuelta, recto.estad.tiempoVuelta * 0.03);
+  cerca(r.idaYVuelta.tiempo, r.ida.tiempo + r.regreso.tiempo, 1e-9);
+  // Mismo desnivel que el tramo recto (el desvío es llano): sube a la ida y baja al regreso
+  cerca(r.idaYVuelta.sube, recto.estad.sube, 1); cerca(r.idaYVuelta.baja, recto.estad.sube, 1);
+  cerca(r.regreso.baja, recto.estad.sube, 1); cerca(r.regreso.sube, 0, 1);
+  var sin = N.recorridoCompleto(recto, []);
+  cerca(sin.idaYVuelta.distancia, 600, 0.1);
+  cerca(sin.idaYVuelta.tiempo, recto.estad.tiempoIda + recto.estad.tiempoVuelta, 1e-9);
+});
+
 // Datos de cada parque: cantidad de trazados y rango de elevación esperado del DEM sobre ellos
-[['quetzales', 4, 2800, 3200], ['tapanti', 6, 1100, 1800]].forEach(function (caso) {
+[['quetzales', 3, 2800, 3200], ['tapanti', 5, 1100, 1800]].forEach(function (caso) {
   var parque = caso[0];
   prueba('datos reales (' + parque + '): senderos.geojson contra su fuente CRTM05 y el DEM', function () {
     var dir = path.join(raiz, 'data', parque);
@@ -346,6 +474,28 @@ prueba('proyectar en tramos largos: el punto pegado queda sobre el segmento, no 
         min = Math.min(min, Math.hypot(ax + t * bx, ay + t * by));
       }
       assert.ok(min <= 1, f.properties.nombre + ' empieza a ' + min.toFixed(1) + ' m de ' + padre.properties.nombre);
+    });
+    // Desvíos de ida y vuelta: la vuelta pisa exactamente los vértices de la ida, en orden inverso
+    sen.features.forEach(function (f) {
+      (f.properties.hitos || []).filter(function (h) { return h.vuelta; }).forEach(function (h) {
+        var c = f.geometry.coordinates, s = N.prepararSendero(c, dem);
+        var cerc = function (lon, lat) {
+          var mk = N.marcoLocal(lon, lat), bi = -1, bd = Infinity;
+          c.forEach(function (q, i) { var xy = mk.aXY(q[0], q[1]), dd = Math.hypot(xy[0], xy[1]); if (dd < bd) { bd = dd; bi = i; } });
+          assert.ok(bd < 0.05, f.properties.nombre + ': vértice a ' + bd + ' m');
+          return bi;
+        };
+        var ip = cerc(h.lon, h.lat), ie = cerc(h.empalme[0], h.empalme[1]);
+        assert.ok(ie < ip, 'el empalme va antes de la punta');
+        for (var j = 1; j <= ip - ie; j++) assert.deepStrictEqual(c[ip + j], c[ip - j], f.properties.nombre + ' vértice ' + j);
+        var a = N.proyectar(s, h.empalme[0], h.empalme[1]).s, punta = N.proyectar(s, h.lon, h.lat).s;
+        cerca(punta, h.s_m, h.s_m * 0.002, 'punta');
+        cerca(punta - a, h.ida_m, h.ida_m * 0.002 + 0.05, 'largo de la ida');
+        var rc = N.recorridoCompleto(s, [{ a: a, punta: punta, b: 2 * punta - a }]);
+        cerca(rc.regreso.distancia, f.properties.longitud_sin_desvio_m, f.properties.longitud_sin_desvio_m * 0.002, 'regreso sin desvío');
+        console.log('      ' + f.properties.nombre + ': desvío «' + h.nombre + '» ' + N.fmtDist(punta - a) + ' de ida, a ' +
+          N.fmtDist(a) + ' del inicio; ida y vuelta completa ' + N.fmtDist(rc.idaYVuelta.distancia) + ' ≈ ' + N.fmtTiempo(rc.idaYVuelta.tiempo));
+      });
     });
     var lim = JSON.parse(fs.readFileSync(path.join(dir, 'limites.geojson'), 'utf8'));
     assert.strictEqual(lim.features.filter(function (f) { return f.properties.es_parque; }).length, 1);

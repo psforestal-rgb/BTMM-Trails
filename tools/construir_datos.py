@@ -119,6 +119,22 @@ def construir_senderos(ruta, a_wgs):
                   "longitud_anterior_m", "longitud_cruda_m"):
             if t.get(k) is not None:
                 props[k] = t[k]
+        # Desvíos de ida y vuelta incluidos en el sendero: la punta como hito (para dibujarla y
+        # para no avisar de salida del sendero ahí) y el largo sin ellos, como referencia.
+        if t.get("hitos"):
+            props["hitos"] = []
+            for h in t["hitos"]:
+                lon, lat = a_wgs.transform(h["x"], h["y"])
+                hito = {"nombre": h["nombre"], "lon": round(lon, 7), "lat": round(lat, 7),
+                        "s_m": h["s_m"], "vuelta": bool(h.get("vuelta"))}
+                if h.get("empalme"):
+                    elon, elat = a_wgs.transform(*h["empalme"])
+                    hito["empalme"] = [round(elon, 7), round(elat, 7)]
+                    hito["ida_m"] = h["ida_m"]
+                props["hitos"].append(hito)
+        sin = t.get("longitud_sin_mirador_m", t.get("longitud_sin_desvio_m"))
+        if sin is not None:
+            props["longitud_sin_desvio_m"] = sin
         feats.append({"type": "Feature", "properties": props,
                       "geometry": {"type": "LineString", "coordinates": coords}})
     return {"type": "FeatureCollection", "features": feats}, fuente.get("acceso_crtm05")

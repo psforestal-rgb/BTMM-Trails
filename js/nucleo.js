@@ -187,24 +187,46 @@
     };
   }
 
-  /** Proyecta [lon,lat] sobre el sendero: distancia a lo largo (s) y perpendicular. */
-  function proyectar(sendero, lon, lat) {
+  /**
+   * Proyecta [lon,lat] sobre el sendero: distancia a lo largo (s) y perpendicular (dist).
+   *
+   * Sin sPrevio devuelve el punto más cercano de todo el trazado. Con sPrevio (la s de la
+   * lectura anterior en este mismo sendero) resuelve los tramos que el sendero pisa dos veces
+   * —un desvío de ida y vuelta, o dos brazos de una curva cerrada— por continuidad: entre los
+   * tramos a no más de SEGUIR_TOL m del más cercano, elige el de menor costo, que suma el cambio
+   * de s (un retroceso cuenta el triple que un avance) y SEGUIR_PESO veces la distancia a la
+   * línea. Así, en un desvío de ida y vuelta la posición sigue la ida hasta la punta y la vuelta
+   * después, sin saltar de una a otra, y en un vértice no se queda pegada al tramo anterior.
+   */
+  var SEGUIR_TOL = 4, SEGUIR_PESO = 2, SEGUIR_RETROCESO = 3;
+  function proyectar(sendero, lon, lat, sPrevio) {
     var p = sendero.marco.aXY(lon, lat);
-    var mejor = { dist: Infinity };
-    var xy = sendero.xy, acum = sendero.acum;
-    for (var i = 0; i < xy.length - 1; i++) {
+    var xy = sendero.xy, acum = sendero.acum, n = xy.length - 1;
+    var cand = new Array(n), mejor = null;
+    for (var i = 0; i < n; i++) {
       var ax = xy[i][0], ay = xy[i][1];
       var dx = xy[i + 1][0] - ax, dy = xy[i + 1][1] - ay;
       var L2 = dx * dx + dy * dy;
       var t = L2 > 0 ? ((p[0] - ax) * dx + (p[1] - ay) * dy) / L2 : 0;
       if (t < 0) t = 0; else if (t > 1) t = 1;
       var qx = ax + t * dx, qy = ay + t * dy;
-      var dd = Math.hypot(p[0] - qx, p[1] - qy);
-      if (dd < mejor.dist) {
-        mejor = { dist: dd, s: acum[i] + t * Math.sqrt(L2), seg: i, punto: sendero.marco.aLonLat(qx, qy) };
+      cand[i] = { dist: Math.hypot(p[0] - qx, p[1] - qy), s: acum[i] + t * Math.sqrt(L2), seg: i, qx: qx, qy: qy };
+      if (!mejor || cand[i].dist < mejor.dist) mejor = cand[i];
+    }
+    var elegido = mejor;
+    if (typeof sPrevio === 'number' && isFinite(sPrevio)) {
+      var finalistas = cand.filter(function (c) { return c.dist <= mejor.dist + SEGUIR_TOL; });
+      var costo = function (c) {
+        var ds = c.s - sPrevio;
+        return (ds >= 0 ? ds : -SEGUIR_RETROCESO * ds) + SEGUIR_PESO * c.dist;
+      };
+      elegido = finalistas[0];
+      for (var f = 1; f < finalistas.length; f++) {
+        var cf = costo(finalistas[f]), ce = costo(elegido);
+        if (cf < ce - 1e-9 || (Math.abs(cf - ce) <= 1e-9 && finalistas[f].dist < elegido.dist)) elegido = finalistas[f];
       }
     }
-    return mejor;
+    return { dist: elegido.dist, s: elegido.s, seg: elegido.seg, punto: sendero.marco.aLonLat(elegido.qx, elegido.qy) };
   }
 
   /** Índice fraccionario del perfil para la distancia s. */
@@ -234,32 +256,133 @@
   /**
    * Resumen hacia el inicio y hacia el fin desde la distancia s.
    * ritmo: factor sobre la velocidad de Tobler (1,2 rápida, 1 normal = Tobler, 0,6 lenta); el tiempo se divide por él.
+   * omitir (opcional): { inicio: [[a, b], …], fin: [[a, b], …] }, tramos [a, b] de s que no hace falta recorrer
+   * hacia ese extremo porque empiezan y terminan en el mismo lugar: la ida y la vuelta de un desvío ya
+   * visitado. Se descuentan su distancia, su tiempo y su desnivel.
    */
-  function haciaExtremos(sendero, s, ritmo) {
+  function haciaExtremos(sendero, s, ritmo, omitir) {
     ritmo = ritmo > 0 ? ritmo : 1;
     var L = sendero.longitud;
     s = Math.max(0, Math.min(L, s));
+    var oi = tramosValidos(omitir && omitir.inicio, 0, s), of = tramosValidos(omitir && omitir.fin, s, L);
+    var largo = function (ts) { return ts.reduce(function (x, t) { return x + t[1] - t[0]; }, 0); };
     var r = {
       s: s,
-      inicio: { distancia: s, tiempo: null, sube: null, baja: null },
-      fin: { distancia: L - s, tiempo: null, sube: null, baja: null }
+      inicio: { distancia: s - largo(oi), tiempo: null, sube: null, baja: null, omite: oi },
+      fin: { distancia: L - s - largo(of), tiempo: null, sube: null, baja: null, omite: of }
     };
     if (!sendero.conPerfil) return r;
     var f = indicePerfil(sendero, s);
-    var zs = sendero.perfil.zs, n = zs.length;
+    var zs = sendero.perfil.zs, d = sendero.perfil.d, n = zs.length;
     var tA = interp(sendero.tAdelante, f), tB = interp(sendero.tAtras, f);
-    r.fin.tiempo = (sendero.tAdelante[n - 1] - tA) / ritmo;
-    r.inicio.tiempo = tB / ritmo;
+    var tiempoTramo = function (arr, ts) {
+      return ts.reduce(function (x, t) { return x + interp(arr, indicePerfil(sendero, t[1])) - interp(arr, indicePerfil(sendero, t[0])); }, 0);
+    };
+    r.fin.tiempo = (sendero.tAdelante[n - 1] - tA - tiempoTramo(sendero.tAdelante, of)) / ritmo;
+    r.inicio.tiempo = (tB - tiempoTramo(sendero.tAtras, oi)) / ritmo;
     // Desnivel en el sentido de la marcha. Se arma el tramo con el punto actual
     // interpolado para no perder el pedazo hasta el siguiente punto del perfil.
     var zAqui = interp(zs, f);
     var i = Math.floor(f), frac = f - i;
-    var haciaFin = [zAqui].concat(zs.slice(i + 1));
-    var haciaIni = [zAqui].concat(zs.slice(0, frac > 0 ? i + 1 : i).reverse());
+    var fuera = function (ts) { return function (k) { return ts.every(function (t) { return d[k] <= t[0] || d[k] >= t[1]; }); }; };
+    var idxFin = [], idxIni = [], k;
+    for (k = i + 1; k < n; k++) idxFin.push(k);
+    for (k = frac > 0 ? i : i - 1; k >= 0; k--) idxIni.push(k);
+    var haciaFin = [zAqui].concat(idxFin.filter(fuera(of)).map(function (q) { return zs[q]; }));
+    var haciaIni = [zAqui].concat(idxIni.filter(fuera(oi)).map(function (q) { return zs[q]; }));
     var a = desnivel(haciaFin, 0, haciaFin.length - 1);
     var b = desnivel(haciaIni, 0, haciaIni.length - 1);
     r.fin.sube = a.sube; r.fin.baja = a.baja;
     r.inicio.sube = b.sube; r.inicio.baja = b.baja;
+    return r;
+  }
+  /** Tramos recortados a [desde, hasta], sin vacíos, ordenados y sin solaparse (los solapes se unen). */
+  function tramosValidos(ts, desde, hasta) {
+    var v = (ts || []).map(function (t) { return [Math.max(t[0], desde), Math.min(t[1], hasta)]; })
+      .filter(function (t) { return t[1] > t[0]; }).sort(function (x, y) { return x[0] - y[0]; });
+    var u = [];
+    v.forEach(function (t) { var w = u[u.length - 1]; if (w && t[0] <= w[1]) w[1] = Math.max(w[1], t[1]); else u.push(t); });
+    return u;
+  }
+
+  /**
+   * Desvíos de ida y vuelta dentro de un sendero (hitos con vuelta): s del empalme (a), de la punta y
+   * del regreso al empalme (b). En una posición s, la parte del desvío que no hace falta repetir
+   * hacia cada extremo, si ya se visitó la punta:
+   *  - hacia el inicio, desde la vuelta o más allá: de la ida espejo (2·punta − s) a s, o todo [a, b];
+   *  - hacia el fin, desde la ida o antes: de s a la vuelta espejo, o todo [a, b].
+   */
+  function omitirDesvios(desvios, s) {
+    var o = { inicio: [], fin: [] };
+    (desvios || []).forEach(function (v) {
+      if (!v.visitado) return;
+      if (s > v.punta) o.inicio.push(s >= v.b ? [v.a, v.b] : [2 * v.punta - s, s]);
+      if (s < v.punta) o.fin.push(s <= v.a ? [v.a, v.b] : [s, 2 * v.punta - s]);
+    });
+    return o;
+  }
+
+  /**
+   * Lleva la cuenta de cada pasada por un desvío de ida y vuelta [a, b] con punta en «punta» y lo marca
+   * como visitado (v.visitado = hora) cuando la persona llega a la punta (a PUNTA_CERCA m o menos), la
+   * cruza, o da media vuelta antes: se aleja GIRO_DESVIO m o más del punto más avanzado de esa pasada.
+   * Desde ese momento la posición se da sobre el tramo de regreso de esa pasada (la vuelta si entró por
+   * la ida, la ida si entró desde el fin por la vuelta): el mismo lugar, s espejo 2·punta − s. Así s
+   * avanza con el recorrido y no salta de la ida a la vuelta al salir del desvío. La pasada se olvida al
+   * salir de [a, b]. Devuelve la s que corresponde a la lectura.
+   */
+  var GIRO_DESVIO = 8, PUNTA_CERCA = 5;
+  function seguirDesvios(desvios, s, hora) {
+    (desvios || []).forEach(function (v) {
+      if (s <= v.a || s >= v.b) { v.pasada = null; return; }
+      var lado = s < v.punta ? 'ida' : 'vuelta';
+      var p = v.pasada;
+      if (!p) p = v.pasada = { lado: lado, ext: s, listo: false };
+      if (!p.listo) {
+        if (p.lado === 'ida') p.ext = Math.max(p.ext, s); else p.ext = Math.min(p.ext, s);
+        var giro = p.lado === 'ida' ? p.ext - s >= GIRO_DESVIO : s - p.ext >= GIRO_DESVIO;
+        if (giro || lado !== p.lado || Math.abs(s - v.punta) <= PUNTA_CERCA) p.listo = true;
+      }
+      if (p.listo) {
+        v.visitado = hora;
+        if (lado === p.lado) s = 2 * v.punta - s;
+      }
+    });
+    return s;
+  }
+
+  /**
+   * Recorrido completo sin posición: la ida de I a F (el trazado entero, con cada desvío de ida y
+   * vuelta), el regreso de F a I sin repetir los desvíos [a, b] y la suma de ambos (cada desvío una sola
+   * vez). Tiempos sin dividir por el ritmo; sube y baja con el mismo método que el resto (histéresis
+   * sobre el perfil suavizado; el regreso, con las muestras que quedan fuera de los desvíos).
+   */
+  function recorridoCompleto(sendero, desvios) {
+    var L = sendero.longitud;
+    var ts = tramosValidos((desvios || []).map(function (v) { return [v.a, v.b]; }), 0, L);
+    var sinDesvios = ts.reduce(function (x, t) { return x + t[1] - t[0]; }, 0);
+    var r = {
+      ida: { distancia: L, tiempo: null, sube: null, baja: null },
+      regreso: { distancia: L - sinDesvios, tiempo: null, sube: null, baja: null },
+      idaYVuelta: { distancia: 2 * L - sinDesvios, tiempo: null, sube: null, baja: null },
+      omite: ts
+    };
+    if (!sendero.conPerfil) return r;
+    var e = sendero.estad, zs = sendero.perfil.zs, d = sendero.perfil.d, n = zs.length;
+    var tAt = sendero.tAtras;
+    var ahorro = ts.reduce(function (x, t) {
+      return x + interp(tAt, indicePerfil(sendero, t[1])) - interp(tAt, indicePerfil(sendero, t[0]));
+    }, 0);
+    var zRegreso = [];
+    for (var k = n - 1; k >= 0; k--) {
+      if (ts.every(function (t) { return d[k] <= t[0] || d[k] >= t[1]; })) zRegreso.push(zs[k]);
+    }
+    var reg = desnivel(zRegreso, 0, zRegreso.length - 1);
+    r.ida.tiempo = e.tiempoIda; r.ida.sube = e.sube; r.ida.baja = e.baja;
+    r.regreso.tiempo = e.tiempoVuelta - ahorro; r.regreso.sube = reg.sube; r.regreso.baja = reg.baja;
+    // Cada tramo con su propio desnivel, como en la tarjeta de ida (la suma no pierde el remanente bajo el umbral)
+    r.idaYVuelta.tiempo = e.tiempoIda + r.regreso.tiempo;
+    r.idaYVuelta.sube = e.sube + reg.sube; r.idaYVuelta.baja = e.baja + reg.baja;
     return r;
   }
 
@@ -531,7 +654,7 @@
     marcoLocal: marcoLocal, distancia: distancia, crearDEM: crearDEM,
     velocidadTobler: velocidadTobler, mediaMovil: mediaMovil, desnivel: desnivel,
     prepararSendero: prepararSendero, proyectar: proyectar, indicePerfil: indicePerfil,
-    elevacionEn: elevacionEn, haciaExtremos: haciaExtremos, unirPartes: unirPartes,
+    elevacionEn: elevacionEn, haciaExtremos: haciaExtremos, omitirDesvios: omitirDesvios, seguirDesvios: seguirDesvios, recorridoCompleto: recorridoCompleto, unirPartes: unirPartes,
     lineasGeoJSON: lineasGeoJSON, filtroPosicion: filtroPosicion, sentidoMarcha: sentidoMarcha, crearRitmo: crearRitmo, vigiaSendero: vigiaSendero,
     fmtDist: fmtDist, fmtTiempo: fmtTiempo, CRTM05: CRTM
   };

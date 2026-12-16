@@ -33,7 +33,7 @@ const linea = (lon, lat) => [[lon, lat], [lon + 0.002, lat + 0.001], [lon + 0.00
   const E = w.VisorPNLQ.estado;
   assert.strictEqual(w.VisorPNLQ.parque, 'tapanti');
   igual(E.senderos.filter(s => s.oficial).map(s => s.id),
-    ['Principal', 'Arboles_Caidos', 'Oropendola', 'Pava_Catarata', 'Pava_Catarata_desvio', 'Mirador_Catarata']);
+    ['Principal', 'Arboles_Caidos', 'Oropendola', 'Pava_Catarata', 'Mirador_Catarata']);
   igual(E.senderos.filter(s => !s.oficial).map(s => s.id), ['imp-t', 'imp-afuera']);
   assert.strictEqual(w.VisorPNLQ.ajustes.seleccion, 'auto');
   assert.strictEqual(JSON.parse(w.localStorage.getItem('pnlq-visor-ajustes')).parque, 'tapanti');
@@ -48,7 +48,9 @@ const linea = (lon, lat) => [[lon, lat], [lon + 0.002, lat + 0.001], [lon + 0.00
   // Ramal: textos propios
   $('#b-sendero').click();
   assert.match(t('#lista-senderos [data-id="Mirador_Catarata"]'), /Solo desde el cruce con Principal/);
-  assert.match(t('#lista-senderos [data-id="Pava_Catarata_desvio"]'), /Solo desde el cruce con Pava-Catarata/);
+  // El desvío de Pava-Catarata es parte del sendero, de ida y vuelta
+  assert.match(t('#lista-senderos [data-id="Pava_Catarata"]'), /^Pava-Catarata ?489 m .*Incluye ida y vuelta al final del desvío \(111 m\)$/);
+  assert.ok(!/Solo desde el cruce/.test(t('#lista-senderos [data-id="Pava_Catarata"]')));
   $('#lista-senderos [data-id="Mirador_Catarata"]').click();
   assert.strictEqual(t('#b-sendero-txt'), 'Mirador de la Catarata');
   assert.strictEqual(t('#h-etq-fin'), 'Al mirador');
@@ -74,21 +76,28 @@ const linea = (lon, lat) => [[lon, lat], [lon + 0.002, lat + 0.001], [lon + 0.00
   igual(err, []);
   w.close();
 
-  // 2. Sin parámetro: abre el parque guardado; Los Quetzales con sus 4 senderos
+  // 2. Sin parámetro: abre el parque guardado; Los Quetzales con sus 3 senderos (el mirador va dentro de Barajas)
   ({ w, err } = abrir('', guardado, [imp('imp-q', -83.82, 9.60), imp('imp-t', -83.79, 9.75)]));
   await espera(2500);
   $ = s => w.document.querySelector(s); t = s => $(s).textContent.replace(/\s+/g, ' ').trim();
   assert.strictEqual(w.VisorPNLQ.parque, 'quetzales');
-  igual(w.VisorPNLQ.estado.senderos.map(s => s.id), ['Ojo de Agua', 'Barajas', 'Barajas_mirador', 'Zeledonia', 'imp-q']);
+  igual(w.VisorPNLQ.estado.senderos.map(s => s.id), ['Ojo de Agua', 'Barajas', 'Zeledonia', 'imp-q']);
   assert.strictEqual(t('#b-parque-txt'), 'PN Los Quetzales');
   assert.strictEqual(t('#b-otro-parque-txt'), 'Ver PN Tapantí');
   $('#b-sendero').click();
-  $('#lista-senderos [data-id="Barajas_mirador"]').click();
-  assert.strictEqual(t('#b-sendero-txt'), 'Ramal al mirador');
-  assert.match(t('#marcha'), /Empalme con Barajas/);
+  assert.match(t('#lista-senderos [data-id="Barajas"]'), /^Barajas ?1,35 km .*Incluye ida y vuelta al mirador \(119 m\)$/);
+  $('#lista-senderos [data-id="Barajas"]').click();
+  assert.strictEqual(t('#b-sendero-txt'), 'Barajas');
+  // Punta del desvío en el mapa y en el perfil; ida 1,35 km, ida y vuelta sin repetir el mirador
+  igual([...w.document.querySelectorAll('.leaflet-marker-icon.hito')].map(e => e.textContent), ['Mirador']);
+  assert.match(t('#h-fin'), /1,35 km/); assert.match(t('#h-inicio'), /2,58 km/);
+  assert.match(t('#h-resumen'), /sin repetir el desvío/);
+  const B = w.VisorPNLQ.estado.activo;
+  assert.strictEqual(B.desvios.length, 1);
+  assert.ok(Math.abs(B.desvios[0].b - B.desvios[0].a - 119) < 1, 'desvío de 119 m');
   $('#b-menu').click(); $('#b-info').click();
   assert.match(t('#i-trazados'), /GPSMAP 65s/); assert.match(t('#i-limites'), /P28/);
-  assert.match(t('#i-senderos'), /Barajas: 1,23 km \(antes 1,37 km\)/);
+  assert.match(t('#i-senderos'), /Barajas: 1,35 km con la ida y vuelta del desvío \(1,23 km sin él; antes 1,37 km\)/);
   // Botón de Opciones
   $('#b-otro-parque').click();
   assert.strictEqual(JSON.parse(w.localStorage.getItem('pnlq-visor-ajustes')).parque, 'tapanti');

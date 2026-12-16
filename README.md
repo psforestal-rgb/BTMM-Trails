@@ -15,7 +15,7 @@ Diseñada primero para teléfono (probada a 360 px de ancho). Sin servidor propi
 
 1. Abrí [el visor](https://psforestal-rgb.github.io/BTMM-Trails/) con conexión. Si aparece «Hay una versión nueva», tocá el aviso. En **Opciones** (arriba a la derecha) comprobá que diga **Listo sin conexión** antes de salir. Usá el fondo de relieve para tener cobertura local.
 2. Podés instalarlo desde el menú del navegador en Android o desde Compartir → Agregar a inicio en iPhone.
-3. Tocá el nombre de arriba para elegir el **parque** (PN Los Quetzales o PN Tapantí) y el sendero. También podés cambiar de parque con «Ver PN …» en **Opciones**. Si tu ubicación cae en el otro parque, el visor te lo indica una vez. En Los Quetzales: Ojo de Agua, Barajas, su ramal al mirador o Zeledonia. En Tapantí: Principal, Árboles Caídos, Oropéndola, Pava-Catarata, su desvío y el Mirador de la Catarata. La primera vista muestra la **ida** y el **total de ida y vuelta** por el mismo camino. Los ramales se miden desde el cruce con su sendero.
+3. Tocá el nombre de arriba para elegir el **parque** (PN Los Quetzales o PN Tapantí) y el sendero. También podés cambiar de parque con «Ver PN …» en **Opciones**. Si tu ubicación cae en el otro parque, el visor te lo indica una vez. En Los Quetzales: Ojo de Agua, Barajas (con el desvío al mirador) o Zeledonia. En Tapantí: Principal, Árboles Caídos, Oropéndola, Pava-Catarata (con su desvío) y el Mirador de la Catarata. La primera vista muestra la **ida** y el **total de ida y vuelta** por el mismo camino. En Barajas y Pava-Catarata la ida incluye el desvío de ida y vuelta, y el total lo cuenta una sola vez. Los ramales se miden desde el cruce con su sendero.
 4. En el parque, tocá **Mi ubicación** y permití la ubicación precisa. Con selección automática se destaca el sendero cercano. Cuando la lectura es adecuada, las tarjetas indican lo que falta hasta cada extremo y el punto azul aparece también en el perfil. Si elegiste un sendero se mantiene esa selección.
 5. Tocá o arrastrá sobre el **perfil altitudinal** para ver la altura y el punto correspondiente del mapa. Con **Perfil** podés plegar o desplegar la gráfica.
 6. El ritmo automático ajusta el tiempo a tu avance. En **Opciones** podés elegir uno de los tres ritmos fijos, detener el GPS, cambiar capas, consultar las fuentes o importar un trazado GPX, KML, KMZ o GeoJSON (admite CRTM05 en GeoJSON). Los archivos importados quedan en ese teléfono.
@@ -24,7 +24,7 @@ Diseñada primero para teléfono (probada a 360 px de ancho). Sin servidor propi
 
 `?simular=<id>` recorre un sendero con una posición simulada. Podés ajustar `desde` (metros desde el inicio), `velocidad` (m/s, por defecto 1,2) y `desvio` (metros de desplazamiento lateral, para probar «fuera del sendero»).
 
-Ids (se aceptan también con guiones y sin tildes): `ojo-de-agua`, `barajas`, `barajas-mirador`, `zeledonia`. En Tapantí se agrega `parque=tapanti`: `principal`, `arboles-caidos`, `oropendola`, `pava-catarata`, `pava-catarata-desvio`, `mirador-catarata`, por ejemplo `?parque=tapanti&simular=oropendola`. El parque se elige con `?parque=quetzales` o `?parque=tapanti`; sin ese parámetro abre el último que usaste. [Probar a 500 m del inicio de Barajas](https://psforestal-rgb.github.io/BTMM-Trails/?simular=barajas&desde=500&velocidad=0.9). Esta prueba usa una posición ficticia, sin encender el GPS. Tocá «Simulación · Salir» para volver al visor.
+Ids (se aceptan también con guiones y sin tildes): `ojo-de-agua`, `barajas`, `zeledonia`. En Tapantí se agrega `parque=tapanti`: `principal`, `arboles-caidos`, `oropendola`, `pava-catarata`, `mirador-catarata`, por ejemplo `?parque=tapanti&simular=oropendola`. El parque se elige con `?parque=quetzales` o `?parque=tapanti`; sin ese parámetro abre el último que usaste. [Probar a 500 m del inicio de Barajas](https://psforestal-rgb.github.io/BTMM-Trails/?simular=barajas&desde=500&velocidad=0.9). Esta prueba usa una posición ficticia, sin encender el GPS. Tocá «Simulación · Salir» para volver al visor.
 
 ## Fuentes de datos
 
@@ -41,7 +41,7 @@ No se usan rutas de Wikiloc, AllTrails u otras redes como senderos oficiales.
 ## Método
 
 - **Proyección:** los senderos en CRTM05 (EPSG:5367) se pasan a WGS84 con PROJ al construir los datos. Para archivos GeoJSON en CRTM05 cargados por la persona, el visor usa su propia Transversa de Mercator (serie de Krüger, k₀ = 0,9999, λ₀ = −84°, FE = 500 000 m; diferencia con PROJ < 1 mm en las pruebas; se ignora el ajuste CR05→WGS84 de 4–20 cm).
-- **Orientación:** en Los Quetzales, el inicio de cada sendero es el extremo más cercano al acceso común (centroide de las entradas del catálogo, CRTM05 520010, 1063047), y el ramal al mirador empieza en el empalme con Barajas. En Tapantí, Principal empieza en la entrada (extremo norte, CRTM05 523656, 1079264); Árboles Caídos, Oropéndola y Pava-Catarata empiezan en su empalme con Principal, y los ramales en su empalme.
+- **Orientación:** en Los Quetzales, el inicio de cada sendero es el extremo más cercano al acceso común (centroide de las entradas del catálogo, CRTM05 520010, 1063047). En Tapantí, Principal empieza en la entrada (extremo norte, CRTM05 523656, 1079264); Árboles Caídos, Oropéndola y Pava-Catarata empiezan en su empalme con Principal, y el Mirador de la Catarata en su empalme.
 - **Perfil:** remuestreo cada 10 m sobre el trazado, interpolación bilineal en el DEM, media móvil centrada de 50 m (ventana simétrica que se acorta en los extremos). Ascenso y descenso acumulados con histéresis de 2 m.
 - **Posición sobre el sendero:** proyección ortogonal al segmento más cercano (en un plano local equirrectangular, error < 0,1 % a esta escala). Se calculan distancias restantes con lecturas de menos de 30 s, precisión de hasta 30 m y posición filtrada a 25 m o menos del trazado. En otro caso se muestra el recorrido completo. La distancia lateral no se suma a la distancia a los extremos.
 - **Filtro de la ubicación (desde 1.1.0):** filtro de Kalman de posición constante en metros locales. La incertidumbre crece con el tiempo según una velocidad de proceso de máx(2,5 m/s, 2 × la velocidad que informa el GPS); cada lectura pesa según su precisión informada. Se ignora una lectura con precisión peor que 60 m y peor que 3 veces la incertidumbre actual (típico de la ubicación por red), y se reinicia el filtro tras 60 s sin lecturas o ante un salto incompatible con ambas incertidumbres. En la prueba sintética (ruido blanco ±15 m, quieto) el error medio baja de 11,3 m a 3,1 m; caminando a 1,2 m/s con lecturas de ±8 m el retraso es de 3,3 m. El ruido real del GPS está correlado en el tiempo, así que la mejora en el campo será menor que en la prueba. `watchPosition` se pide con `maximumAge: 0` (sin posiciones guardadas).
@@ -55,19 +55,17 @@ No se usan rutas de Wikiloc, AllTrails u otras redes como senderos oficiales.
   
   El tiempo restante supone una caminata sin paradas. Al actualizar desde 1.2 se conservan las elecciones lenta y rápida. La configuración normal anterior pasa a automática.
 
-Resultados con la caminata normal (datos de 1.5.0; rápida = tiempo ÷ 1,2, lenta = tiempo ÷ 0,6):
+Resultados con la caminata normal (datos de 1.6.0; rápida = tiempo ÷ 1,2, lenta = tiempo ÷ 0,6). En Barajas y Pava-Catarata, la longitud, el desnivel y los tiempos incluyen el desvío de ida y vuelta; entre paréntesis, el recorrido completo de ida y vuelta, con el desvío una sola vez:
 
 | Parque | Sendero | Longitud | Inicio → final | Sube / baja | Ida / vuelta |
 |---|---|---|---|---|---|
 | Los Quetzales | Ojo de Agua | 1,56 km | 2984 → 3025 m | 91 / 50 m | 24 / 22 min |
-| Los Quetzales | Barajas | 1,23 km | 2994 → 3043 m | 100 / 51 m | 21 / 20 min |
-| Los Quetzales | Barajas · desvío al mirador | 59 m | 3085 → 3090 m | 5 / 1 m | 1 / 1 min |
+| Los Quetzales | Barajas (con el mirador) | 1,35 km (2,58 km) | 2994 → 3043 m | 106 / 58 m | 23 / 21 min (43 min) |
 | Los Quetzales | Zeledonia | 463 m | 2978 → 2970 m | 13 / 20 m | 7 / 7 min |
 | Tapantí | Principal | 3,68 km | 1275 → 1431 m | 206 / 50 m | 56 / 48 min |
 | Tapantí | Árboles Caídos | 2,13 km | 1294 → 1282 m | 244 / 256 m | 52 / 52 min |
 | Tapantí | Oropéndola | 1,18 km | 1282 → 1282 m | 31 / 31 m | 16 / 15 min |
-| Tapantí | Pava-Catarata | 378 m | 1376 → 1319 m | 0 / 57 m | 6 / 8 min |
-| Tapantí | Pava-Catarata · desvío | 56 m | 1346 → 1338 m | 0 / 8 m | 1 / 1 min |
+| Tapantí | Pava-Catarata (con el desvío) | 489 m (868 m) | 1376 → 1319 m | 3 / 60 m | 7 / 10 min (15 min) |
 | Tapantí | Mirador de la Catarata | 25 m | 1431 → 1438 m | 8 / 0 m | 1 / 1 min |
 
 Las elevaciones son del modelo de superficie (ver nota arriba).
@@ -77,6 +75,16 @@ Las elevaciones son del modelo de superficie (ver nota arriba).
 - El service worker precarga la aplicación y todos los datos (senderos, modelo de elevación, relieve, curvas y límites).
 - La página se sirve primero desde lo guardado (desde 1.1.0), para que abra al instante con señal débil; las versiones nuevas se ofrecen con el aviso «Hay una versión nueva».
 - Los paneles **Capas** y **Fuentes y método** muestran si todo está guardado, cuántas piezas de OpenStreetMap o de la imagen satelital hay guardadas y si el navegador podría borrar lo guardado por falta de espacio. Instalado en la pantalla de inicio, el visor pide almacenamiento persistente.
+
+## Cambios en 1.6.0: desvíos de ida y vuelta dentro del sendero
+
+- El **desvío al mirador** es parte de **Barajas** y el **desvío** de **Pava-Catarata** es parte de ese sendero. Cada uno se recorre de ida y de vuelta sobre los mismos vértices, insertado en el empalme (`incrustar_ida_y_vuelta` en `tools/depurar_trazados.py`): Barajas pasa de 1 231 a 1 350 m (2 × 59,4 m) y Pava-Catarata de 378 a 489 m (2 × 55,7 m), en CRTM05. Ya no se listan como ramales aparte.
+- La punta de cada desvío lleva un punto con su nombre en el mapa («Mirador», «Final del desvío»), y en el perfil el tramo del desvío va sombreado con una línea punteada en la punta. La lista de senderos dice «Incluye ida y vuelta al mirador (119 m)» o «… al final del desvío (111 m)».
+- **Posición en el tramo que el sendero pisa dos veces:** la proyección usa la posición anterior (de hace 2 min o menos) y, entre los tramos a 4 m o menos del más cercano, elige el de menor costo: el avance de s, el triple si es retroceso, más dos veces la distancia a la línea. Así sigue la ida hasta la punta y la vuelta después, y en un vértice no se queda en el tramo anterior.
+- **Visita al desvío:** cuenta como visitado al llegar a 5 m de la punta, al cruzarla, o al dar media vuelta antes (alejarse 8 m del punto más avanzado de esa pasada). Desde entonces la posición sigue por el tramo de regreso, sin saltar de la ida a la vuelta al salir, y el desvío ya no se cuenta en las distancias, tiempos y desniveles hacia ninguno de los dos extremos durante 4 h. Sin visitarlo, el desvío cuenta hacia el final y también hacia el inicio (la visita se cuenta una vez, en la ida o en el regreso).
+- **Sin ubicación:** «Ida» es el sendero entero con el desvío de ida y vuelta; «Ida y vuelta» lo cuenta una sola vez (el regreso no lo repite), y el resumen da el regreso sin repetir el desvío.
+- La punta del desvío cuenta como un extremo para el aviso de salida: quien se para más allá del final del desvío (en el mirador) no recibe el aviso.
+- Pruebas nuevas: continuidad en un desvío sintético con ruido de GPS de ±1 a ±4 m (error de distancia ≤ ruido + 1 m lejos de la punta y ≤ 18 m a 15 m o menos de ella), media vuelta antes de la punta en los dos sentidos, `omitirDesvios`, `recorridoCompleto`, la simetría exacta de los vértices de ida y vuelta en los datos reales y una caminata con GPS de prueba por los dos desvíos en la interfaz (`prueba_desvios.js`).
 
 ## Cambios en 1.5.0: PN Tapantí y trazados corregidos
 
@@ -93,7 +101,7 @@ Herramientas: `tools/depurar_trazados.py` (pasos por sendero) y `tools/trazados.
 - Limpieza de cada grabación: se unen los tramos consecutivos (huecos de hasta 15 m; hasta 35 m al unir las tres pasadas que forman la línea de referencia de Principal); una nube de puntos de parada (6 m, 4 puntos o más) se reemplaza por su centro; se quitan idas y vueltas de menos de 20 m y rizos que se cruzan a sí mismos de menos de 60 m.
 - **Principal** (3,68 km; 8,26 km de grabación cruda en 5 pasadas): las pasadas se promedian con la mediana de sus cruces sobre la normal de una línea de referencia (suavizada 4 m), en cuatro iteraciones con bandas de 20, 14, 10 y 8 m, y solo con cruces casi perpendiculares (|cos| ≥ 0,7). Suavizado gaussiano final de 2 m. En tramos rectos el GPS grabó pocos puntos: hay vértices separados hasta 107 m donde la grabación tampoco tiene puntos intermedios.
 - **Árboles Caídos** (2,13 km) y **Oropéndola** (1,18 km): una sola pasada, suavizado gaussiano de 2,5 m. Conservan parte del temblor del GPS que no se puede promediar. Sus extremos se ajustan a la línea de Principal (0,2 a 4,4 m).
-- **Pava-Catarata** (378 m) y su **desvío** (56 m): ida y vuelta en la misma grabación, promediadas (bandas de 12, 9 y 7 m). El archivo no distingue los dos brazos del final: «desvío» es un nombre provisional para el brazo corto hacia el oeste. Empalmes ajustados 10,3 m y 5,1 m.
+- **Pava-Catarata** (378 m) y su **desvío** (56 m): ida y vuelta en la misma grabación, promediadas (bandas de 12, 9 y 7 m). El archivo no distingue los dos brazos del final: el corto hacia el oeste quedó como «desvío» (desde 1.6.0 es parte de Pava-Catarata). Empalmes ajustados 10,3 m y 5,1 m.
 - **Mirador de la Catarata** (25 m): tramo corto al final de Principal, sin suavizado apreciable.
 - Por qué se conservan las curvas cerradas: el suavizado final (σ de 2 a 2,5 m) solo redondea detalles de pocos metros, y el promedio usa la mediana, que no corta una curva cuando una sola pasada la recorta.
 
@@ -216,6 +224,7 @@ Prueba de la interfaz sin navegador (jsdom; no prueba el diseño visual ni el GP
 cd tools/prueba-interfaz && npm install jsdom@24
 node prueba_paneles.js "$(cd ../.. && pwd)"
 node prueba_ui.js "$(cd ../.. && pwd)" '?simular=barajas&velocidad=40'
-node prueba_ui.js "$(cd ../.. && pwd)" '?parque=tapanti&simular=oropendola&velocidad=40'
+node prueba_ui.js "$(cd ../.. && pwd)" '?parque=tapanti&simular=pava-catarata&velocidad=40'
 node prueba_parques.js "$(cd ../.. && pwd)"
+node prueba_desvios.js "$(cd ../.. && pwd)"
 ```

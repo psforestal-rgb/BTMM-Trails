@@ -579,10 +579,10 @@
    "padre": null,
    "rotulo_inicio": "Inicio (acceso)",
    "rotulo_fin": "Final",
-   "longitud_m": 1231.3,
-   "vertices": 117,
+   "longitud_m": 1350.0,
+   "vertices": 128,
    "separacion_max_vertices_m": 39.9,
-   "fuente": "Catálogo de senderos de la app Mantenimiento de Senderos PNLQ (repositorio psforestal-rgb/BTMM-Senderos, CRTM05). Origen del levantamiento no documentado. Corregido con los recorridos del GPSMAP 65s entregados para este visor (GPX unificado, caminatas del 2026-07-21 al 2026-10-05).",
+   "fuente": "Catálogo de senderos de la app Mantenimiento de Senderos PNLQ (repositorio psforestal-rgb/BTMM-Senderos, CRTM05). Origen del levantamiento no documentado. Corregido con los recorridos del GPSMAP 65s entregados para este visor (GPX unificado, caminatas del 2026-07-21 al 2026-10-05). Incluye el desvío al mirador de ida y de vuelta (trazado del mismo catálogo, sin recorridos del GPS: se conserva tal cual).",
    "longitud_catalogo_m": 1373,
    "longitud_anterior_m": 1372.9,
    "gps": {
@@ -615,6 +615,30 @@
     "desplazamiento_p90_m": 8.4,
     "votos_mediana": 2
    },
+   "longitud_sin_mirador_m": 1231.3,
+   "mirador": {
+    "longitud_m": 59.4,
+    "longitud_catalogo_m": 53,
+    "longitud_anterior_m": 54.1,
+    "gps": {
+     "cambio": false,
+     "cobertura_gps": 0.37
+    }
+   },
+   "hitos": [
+    {
+     "x": 520250.0,
+     "y": 1062312.0,
+     "s_m": 999.6,
+     "ida_m": 59.4,
+     "vuelta": true,
+     "empalme": [
+      520220.61,
+      1062341.52
+     ],
+     "nombre": "Mirador"
+    }
+   ],
    "pts": [
     [
      520068.8,
@@ -969,6 +993,50 @@
      1062339.89
     ],
     [
+     520220.61,
+     1062341.52
+    ],
+    [
+     520223.0,
+     1062333.0
+    ],
+    [
+     520232.0,
+     1062317.0
+    ],
+    [
+     520230.0,
+     1062309.0
+    ],
+    [
+     520236.0,
+     1062304.0
+    ],
+    [
+     520250.0,
+     1062312.0
+    ],
+    [
+     520236.0,
+     1062304.0
+    ],
+    [
+     520230.0,
+     1062309.0
+    ],
+    [
+     520232.0,
+     1062317.0
+    ],
+    [
+     520223.0,
+     1062333.0
+    ],
+    [
+     520220.61,
+     1062341.52
+    ],
+    [
      520203.31,
      1062343.13
     ],
@@ -1083,53 +1151,6 @@
     [
      519961.74,
      1062282.88
-    ]
-   ]
-  },
-  {
-   "id": "Barajas_mirador",
-   "nombre": "Barajas · desvío al mirador",
-   "tipo": "ramal",
-   "padre": "Barajas",
-   "rotulo_inicio": "Empalme con Barajas",
-   "rotulo_fin": "Mirador",
-   "longitud_m": 59.4,
-   "vertices": 6,
-   "separacion_max_vertices_m": 18.4,
-   "nombre_corto": "Ramal al mirador",
-   "en_frase": "del ramal al mirador",
-   "etq_fin": "Al mirador",
-   "fuente": "Catálogo de senderos de la app Mantenimiento de Senderos PNLQ (repositorio psforestal-rgb/BTMM-Senderos, CRTM05). Origen del levantamiento no documentado. Sin recorridos del GPS sobre este sendero: se conserva tal cual.",
-   "longitud_catalogo_m": 53,
-   "longitud_anterior_m": 54.1,
-   "gps": {
-    "cambio": false,
-    "cobertura_gps": 0.37
-   },
-   "pts": [
-    [
-     520220.61,
-     1062341.52
-    ],
-    [
-     520223.0,
-     1062333.0
-    ],
-    [
-     520232.0,
-     1062317.0
-    ],
-    [
-     520230.0,
-     1062309.0
-    ],
-    [
-     520236.0,
-     1062304.0
-    ],
-    [
-     520250.0,
-     1062312.0
     ]
    ]
   },

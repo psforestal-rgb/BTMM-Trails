@@ -2335,16 +2335,35 @@
    "padre": null,
    "rotulo_inicio": "Inicio (empalme con Principal)",
    "rotulo_fin": "Final",
-   "longitud_m": 378.0,
-   "vertices": 50,
+   "longitud_m": 489.4,
+   "vertices": 64,
    "separacion_max_vertices_m": 24.8,
-   "fuente": "Shapefile «senderos» entregado para este visor (dic. 2026): recorridos de GPS Garmin grabados el 17 ago. 2022, CRTM05.",
-   "metodo": "Tramos encadenados; paradas, idas y vueltas cortas y rizos quitados; pasadas repetidas promediadas (mediana sobre la normal); suavizado gaussiano σ = 2 m. Ida y vuelta en la misma grabación.",
+   "fuente": "Shapefile «senderos» entregado para este visor (dic. 2026): recorridos de GPS Garmin grabados el 17 ago. 2022, CRTM05. Incluye el desvío de ida y de vuelta por la misma línea.",
+   "metodo": "Tramos encadenados; paradas, idas y vueltas cortas y rizos quitados; pasadas repetidas promediadas (mediana sobre la normal); suavizado gaussiano σ = 2 m. Ida y vuelta en la misma grabación; el desvío se separó del tronco y se promedió con sus dos pasadas.",
    "pasadas": 2,
    "longitud_cruda_m": 1230.5,
    "archivo_original": "S. Pava-Catarata.shp",
    "empalmes_m": [
-    10.3
+    10.3,
+    5.1
+   ],
+   "longitud_sin_desvio_m": 378.0,
+   "desvio": {
+    "longitud_m": 55.7
+   },
+   "hitos": [
+    {
+     "x": 523969.79,
+     "y": 1076687.45,
+     "s_m": 219.4,
+     "ida_m": 55.7,
+     "vuelta": true,
+     "empalme": [
+      524007.51,
+      1076650.15
+     ],
+     "nombre": "Final del desvío"
+    }
    ],
    "pts": [
     [
@@ -2430,6 +2449,62 @@
     [
      524009.51,
      1076656.05
+    ],
+    [
+     524007.51,
+     1076650.15
+    ],
+    [
+     523999.41,
+     1076653.07
+    ],
+    [
+     523992.44,
+     1076660.22
+    ],
+    [
+     523988.26,
+     1076665.81
+    ],
+    [
+     523980.83,
+     1076680.97
+    ],
+    [
+     523977.85,
+     1076683.37
+    ],
+    [
+     523971.52,
+     1076685.26
+    ],
+    [
+     523969.79,
+     1076687.45
+    ],
+    [
+     523971.52,
+     1076685.26
+    ],
+    [
+     523977.85,
+     1076683.37
+    ],
+    [
+     523980.83,
+     1076680.97
+    ],
+    [
+     523988.26,
+     1076665.81
+    ],
+    [
+     523992.44,
+     1076660.22
+    ],
+    [
+     523999.41,
+     1076653.07
     ],
     [
      524007.51,
@@ -2546,61 +2621,6 @@
     [
      523958.86,
      1076474.97
-    ]
-   ]
-  },
-  {
-   "id": "Pava_Catarata_desvio",
-   "nombre": "Pava-Catarata · desvío",
-   "tipo": "ramal",
-   "padre": "Pava_Catarata",
-   "rotulo_inicio": "Empalme con Pava-Catarata",
-   "rotulo_fin": "Final del desvío",
-   "longitud_m": 55.7,
-   "vertices": 8,
-   "separacion_max_vertices_m": 16.9,
-   "nombre_corto": "Desvío de Pava-Catarata",
-   "en_frase": "del desvío de Pava-Catarata",
-   "etq_fin": "Al final",
-   "fuente": "Shapefile «senderos» entregado para este visor (dic. 2026): recorridos de GPS Garmin grabados el 17 ago. 2022, CRTM05.",
-   "metodo": "Tramos encadenados; paradas, idas y vueltas cortas y rizos quitados; pasadas repetidas promediadas (mediana sobre la normal); suavizado gaussiano σ = 2 m. Desvío de ida y vuelta separado del tronco en la misma grabación.",
-   "pasadas": 2,
-   "archivo_original": "S. Pava-Catarata.shp",
-   "empalmes_m": [
-    5.1
-   ],
-   "pts": [
-    [
-     524007.51,
-     1076650.15
-    ],
-    [
-     523999.41,
-     1076653.07
-    ],
-    [
-     523992.44,
-     1076660.22
-    ],
-    [
-     523988.26,
-     1076665.81
-    ],
-    [
-     523980.83,
-     1076680.97
-    ],
-    [
-     523977.85,
-     1076683.37
-    ],
-    [
-     523971.52,
-     1076685.26
-    ],
-    [
-     523969.79,
-     1076687.45
     ]
    ]
   },
