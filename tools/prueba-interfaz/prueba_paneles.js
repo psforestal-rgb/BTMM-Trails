@@ -49,12 +49,47 @@ setTimeout(async () => {
   assert.notStrictEqual(t('#h-fin .t-tiempo'), previo);
   console.log('GPS de prueba en Barajas:', t('#marcha'), '· al final', previo, '→', t('#h-fin .t-tiempo'));
   posicion(61, 546, 40);
-  assert.ok(!$('#perfil .p-yo') && !$('#gps-estado').hidden);
+  // GPS impreciso: el perfil marca el punto más cercano con un círculo hueco punteado, no el punto lleno
+  assert.ok($('#perfil .p-yo.dudosa') && !$('#perfil .p-yo:not(.dudosa):not(.fuera)') && !$('#gps-estado').hidden);
+  assert.match(t('#perfil .p-yo-t'), /GPS ±40 m/);
   assert.strictEqual(t('#h-etq-inicio'), 'Ida y vuelta');
   posicion(62, 547, 5, 0.008);
-  assert.ok(!$('#perfil .p-yo') && /en línea recta/.test(t('#marcha')));
+  assert.ok(!$('#perfil .p-yo') && /en línea recta/.test(t('#marcha'))); // a más de 500 m no se marca en el perfil
+  assert.ok($('#fuera-sendero').hidden); // salto de una sola lectura: no avisa
   posicion(63, 548);
-  assert.ok($('#perfil .p-yo'));
+  assert.ok($('#perfil .p-yo') && $('#fuera-sendero').hidden);
+  // Punto pegado: a ~11 m del trazado el punto azul queda sobre la línea
+  const E = w.VisorPNLQ.estado;
+  posicion(64, 549, 5, 0.0001);
+  assert.ok(E.proy.dist > 5 && E.proy.dist <= 25, 'dist ' + E.proy.dist);
+  assert.strictEqual(JSON.stringify(E.marca), JSON.stringify([E.proy.punto[1], E.proy.punto[0]]));
+  assert.ok($('.yo.adherido'));
+  $('#b-menu').click(); $('#chk-adherir').click();
+  assert.strictEqual(JSON.stringify(E.marca), JSON.stringify([E.posicion.lat, E.posicion.lon]));
+  $('#chk-adherir').click(); $('#p-menu .cerrar').click();
+  // Salida del sendero (~45 m al este): perfil con punto hueco y aviso solo tras 10 s seguidos
+  // El filtro de posición acerca la lectura en pocos segundos: se cuenta desde la primera estimación a más de 25 m
+  let salida = null;
+  for (let seg = 65; seg <= 79; seg++) {
+    posicion(seg, 550, 5, 0.0004);
+    if (salida === null && E.proy.dist > 25) salida = seg;
+    if (salida !== null && seg < salida + 10) assert.ok($('#fuera-sendero').hidden, 'aviso antes de 10 s: ' + seg);
+  }
+  assert.ok(salida !== null && salida <= 69, 'salida ' + salida);
+  assert.ok($('#perfil .p-yo.fuera') && /Estás a \d+ m/.test(t('#perfil .p-yo-t')));
+  assert.ok(!$('#fuera-sendero').hidden);
+  assert.match(t('#fs-texto'), /Está prohibido salir de los senderos/);
+  $('#fs-cerrar').click();
+  assert.ok($('#fuera-sendero').hidden);
+  for (let seg = 80; seg <= 90; seg++) posicion(seg, 550, 5, 0.0004);
+  assert.ok($('#fuera-sendero').hidden); // cerrado: no vuelve mientras siga fuera
+  for (let seg = 91; seg <= 95; seg++) posicion(seg, 551);
+  assert.ok(E.proy.dist <= 20, 'regreso ' + E.proy.dist);
+  for (let seg = 96; seg <= 115; seg++) posicion(seg, 552, 5, 0.0004);
+  assert.ok(!$('#fuera-sendero').hidden); // salida nueva tras volver: aparece de nuevo
+  for (let seg = 116; seg <= 120; seg++) posicion(seg, 553);
+  assert.ok($('#fuera-sendero').hidden); // regreso a 20 m o menos: se oculta solo
+  console.log('ok   perfil fuera del sendero, punto pegado y aviso de salida con Cerrar');
   ahora += 31000;
   w.document.dispatchEvent(new w.Event('visibilitychange'));
   assert.ok(!$('#perfil .p-yo') && !$('.yo-punto'));

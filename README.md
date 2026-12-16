@@ -70,6 +70,26 @@ Las elevaciones son del modelo de superficie (ver nota arriba).
 - La página se sirve primero desde lo guardado (desde 1.1.0), para que abra al instante con señal débil; las versiones nuevas se ofrecen con el aviso «Hay una versión nueva».
 - Los paneles **Capas** y **Fuentes y método** muestran si todo está guardado, cuántas piezas de OpenStreetMap o de la imagen satelital hay guardadas y si el navegador podría borrar lo guardado por falta de espacio. Instalado en la pantalla de inicio, el visor pide almacenamiento persistente.
 
+## Cambios en 1.4.0
+
+- **Ubicación en el perfil siempre visible.** Sobre el sendero, punto azul lleno como antes. A más de 25 m del trazado o con precisión peor que ±30 m, el perfil marca con un círculo hueco el punto del sendero más cercano, con la razón: «Estás a 40 m» (naranja) o «GPS ±45 m» (azul punteado). Hasta 500 m del trazado; más lejos no se marca.
+- **Punto pegado a la línea del sendero** (Opciones → «Pegar mi punto a la línea del sendero», activado de inicio). Si la lectura es reciente (≤ 30 s), tiene ±30 m o mejor y queda a 25 m o menos del trazado, el punto azul se dibuja en la proyección ortogonal sobre el segmento más cercano. La lectura del GPS se sigue viendo como un punto hueco unido por una línea punteada, y el círculo de precisión queda alrededor de ella. El seguimiento del mapa centra el punto pegado. Las distancias y tiempos ya se calculaban desde esa proyección; no cambian.
+- **Aviso de salida del sendero** con botón «Cerrar». Reglas:
+  - Distancia al sendero oficial más cercano (no solo al elegido), en línea recta desde la posición filtrada.
+  - Aparece tras 10 s seguidos a más de 25 m, con lecturas de ±30 m o mejor. Un pico de menos de 10 s no avisa.
+  - Solo después de haber estado a 20 m o menos de un sendero, para no avisar mientras alguien llega desde el parqueo o la carretera.
+  - No avisa si el punto más cercano es el inicio o el final de un trazado (la persona está más allá del extremo: acceso, parqueo, fin del ramal).
+  - Se oculta solo al volver a 20 m o menos (histéresis de 5 m contra el parpadeo). «Cerrar» lo oculta hasta que se vuelva al sendero; una salida nueva lo muestra otra vez.
+  - Con una lectura imprecisa o antigua no se decide nada: no se arma, no se cuenta tiempo y no se oculta por regreso.
+  - El texto de distancia se reescribe solo cuando cambia 5 m o más, para que los lectores de pantalla no lo repitan a cada lectura.
+- La simulación acepta `desvio` perpendicular al trazado (positivo a la izquierda en el sentido del perfil) y `rampa=<s>`, que lleva el desvío de 0 al valor indicado y de vuelta en ciclos de 2 × rampa, para probar salida y regreso. Ejemplo: `?simular=barajas&desde=400&velocidad=1.2&desvio=45&rampa=40`.
+
+### Límites del método
+
+- Entre vértices el trazado es una recta; hay tramos de hasta 139 m entre vértices. La proyección sobre el segmento es exacta respecto de esa recta, pero en una curva real que el trazado no recoge, el punto pegado y la distancia del aviso pueden diferir algunos metros del camino.
+- Con precisión de ±30 m, una distancia de 25 m está dentro del error del GPS. Por eso el aviso espera 10 s seguidos y se apaga a 20 m. Bajo dosel denso puede haber avisos sin haber salido o demoras para avisar.
+- El texto del aviso no cita una norma concreta. Si el parque quiere citar el reglamento o la ley, hay que reemplazar la frase en `js/app.js` (función `pintarAdvertencia`).
+
 ## Cambios en 1.3.0 y 1.3.1
 
 - El límite del parque se dibuja con una línea violeta discontinua. Se ocultan los nombres parcialmente cubiertos por controles y se permite que los créditos del mapa ocupen dos líneas.

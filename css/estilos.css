@@ -97,6 +97,11 @@ body.simulando .sin-red{left:auto;right:var(--der)}
 .p-linea{fill:none;stroke:#24774d;stroke-width:2.3;stroke-linejoin:round;stroke-linecap:round}
 .p-yo-l{stroke:var(--azul);stroke-width:1.8;stroke-dasharray:3 3}
 .p-yo{fill:var(--azul);stroke:#fff;stroke-width:2.2}
+.p-yo.fuera,.p-yo.dudosa{fill:#fff;stroke-width:2.6}
+.p-yo.fuera{stroke:#c0471a}.p-yo-l.fuera{stroke:#c0471a}
+.p-yo.dudosa{stroke:var(--azul);stroke-dasharray:3 2}.p-yo-l.dudosa{opacity:.6}
+.p-yo-t{font-size:11px;font-weight:700;paint-order:stroke;stroke:#fff;stroke-width:3px;stroke-linejoin:round}
+.p-yo-t.fuera{fill:#a33a12}.p-yo-t.dudosa{fill:#1a4f9c}
 .p-cur-l{stroke:#7448a5;stroke-width:1.7}
 .p-cur{fill:#7448a5;stroke:#fff;stroke-width:1.5}
 .p-cur-fondo{fill:#1b3029}
@@ -170,6 +175,21 @@ body.simulando .sin-red{left:auto;right:var(--der)}
   position: fixed; z-index: 1700; left: 12px; right: 12px; top: calc(var(--sup) + 78px);
   background: #263238; color: #fff; padding: 12px 14px; border-radius: 12px; font-size: 14px; box-shadow: var(--sombra);
 }
+.fuera-sendero {
+  position: fixed; z-index: 1250; left: 12px; right: 12px; top: calc(var(--sup) + 72px);
+  display: flex; gap: 10px; align-items: flex-start;
+  background: #b3261e; color: #fff; padding: 11px 12px 11px 14px; border-radius: 12px; box-shadow: var(--sombra);
+  font-size: 14px; line-height: 1.35;
+}
+.fuera-sendero .fs-texto { flex: 1; min-width: 0; }
+.fuera-sendero strong { display: block; font-size: 15px; margin-bottom: 2px; }
+.fuera-sendero p { margin: 0 0 4px; }
+.fuera-sendero small { display: block; font-size: 12px; opacity: .9; }
+.fs-cerrar {
+  flex: none; min-height: 44px; padding: 0 14px; border: 2px solid #fff; border-radius: 10px;
+  background: transparent; color: #fff; font: inherit; font-weight: 700; cursor: pointer;
+}
+.fs-cerrar:focus-visible { outline: 3px solid #ffd54f; outline-offset: 2px; }
 .actualizar {
   position: fixed; z-index: 1700; left: 12px; right: 12px; top: calc(var(--sup) + 78px); border: 0;
   background: var(--azul); color: #fff; padding: 12px 14px; border-radius: 12px; font-size: 14px; font-weight: 600; box-shadow: var(--sombra);
@@ -185,6 +205,7 @@ body.simulando .sin-red{left:auto;right:var(--der)}
   position: absolute; left: 13px; top: 13px; width: 18px; height: 18px; border-radius: 50%;
   background: var(--azul); border: 3px solid #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, .25), 0 1px 5px rgba(0, 0, 0, .4);
 }
+.yo.adherido .yo-punto { box-shadow: 0 0 0 1px rgba(0, 0, 0, .25), 0 0 0 5px rgba(26, 115, 232, .25), 0 1px 5px rgba(0, 0, 0, .4); }
 .yo-rumbo {
   display: none; position: absolute; left: 0; top: 0; width: 44px; height: 44px; transform-origin: 22px 22px;
 }
@@ -213,6 +234,7 @@ body.simulando .sin-red{left:auto;right:var(--der)}
 .lista small{line-height:1.4}
 .lista small.ramal{font-size:12px;color:#794310}
 .aviso,.actualizar{max-width:520px;width:calc(100% - 24px);text-align:center}
+@media (min-width:760px){.fuera-sendero{left:auto;right:12px;width:420px}}
 .actualizar{font-weight:700;min-height:48px}
 @media (max-width:355px){
   .tarjetas{gap:7px}.tarjeta{padding:8px 9px}

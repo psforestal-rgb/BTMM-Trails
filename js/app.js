@@ -2,20 +2,23 @@
 (function () {
   'use strict';
   var N = window.Nucleo;
-  var VERSION = '1.3.1';
+  var VERSION = '1.4.0';
   var CLAVE_AJUSTES = 'pnlq-visor-ajustes';
   var CLAVE_IMPORTADOS = 'pnlq-visor-importados';
   var CERCA = 25; // m desde el trazado, independiente de la precisión
   var EDAD_MAX = 30000; // ms antes de quitar la posición del perfil
   var PRECISION_BAJA = 30; // m: por encima se avisa que la ubicación es poco precisa
   var ANCHO_LATERAL = 760;
+  var REGRESO = 20; // m: a esta distancia o menos vuelve a contar como sobre el sendero (histéresis del aviso)
+  var ESPERA_AVISO = 10000; // ms seguidos a más de CERCA antes de avisar que saliste del sendero
+  var PERFIL_LEJOS = 500; // m: hasta esta distancia se marca en el perfil el punto del sendero más cercano
 
   var $ = function (s) { return document.querySelector(s); };
   function esc(t) { return String(t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function miles(n) { return Math.round(n).toLocaleString('es-CR'); }
 
   // ── Estado ──────────────────────────────────────────────────────────────
-  var ajustes = Object.assign({ base: 'relieve', curvas: true, limites: true, seleccion: 'auto' },
+  var ajustes = Object.assign({ base: 'relieve', curvas: true, limites: true, seleccion: 'auto', adherir: true },
     leerJSON(CLAVE_AJUSTES) || {});
   var RITMOS = {
     '0': 'Con GPS, el tiempo se adapta a tu avance y a la pendiente. Las pausas detectadas se excluyen.',
@@ -46,7 +49,10 @@
     historial: [],         // [{t, s}] avance sobre el sendero activo, para saber hacia dónde se camina
     descartadas: 0,
     situacion: null,
-    vencida: false
+    vencida: false,
+    marca: null,           // [lat, lon] donde se dibuja el punto azul (pegado al sendero o la posición filtrada)
+    vigia: N.vigiaSendero({ umbral: CERCA, regreso: REGRESO, espera: ESPERA_AVISO }),
+    avisoDist: null        // última distancia escrita en el aviso de fuera del sendero
   };
 
   function leerJSON(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
@@ -119,7 +125,7 @@
     if (vista === 'todos') encuadrar(grupo.getBounds(), 16);
     else if (vista === 'activo') encuadrarActivo();
     else if (vista === 'gps' && estado.posicion && !estado.vencida) {
-      centrarEn([estado.posicion.lat, estado.posicion.lon], undefined, false);
+      centrarEn(estado.marca || [estado.posicion.lat, estado.posicion.lon], undefined, false);
     }
   }
   if (window.ResizeObserver) new ResizeObserver(ajustarAltoHoja).observe($('#hoja'));
@@ -333,6 +339,9 @@
   // zIndexOffset: el punto azul queda siempre sobre las marcas I y F (Leaflet ordena los marcadores por latitud)
   var puntoPos = L.marker([0, 0], { pane: 'posicion', interactive: false, keyboard: false, zIndexOffset: 1000,
     icon: L.divIcon({ className: 'yo', html: '<span class="yo-rumbo"></span><span class="yo-punto"></span>', iconSize: [44, 44], iconAnchor: [22, 22] }) });
+  // Con el punto pegado al sendero, la lectura del GPS se sigue mostrando: un punto hueco unido por una línea punteada
+  var puntoGPS = L.circleMarker([0, 0], { pane: 'posicion', radius: 4, color: '#1a73e8', weight: 2, fillColor: '#fff', fillOpacity: 1, interactive: false });
+  var enlaceGPS = L.polyline([[0, 0], [0, 0]], { pane: 'posicion', color: '#1a73e8', weight: 1.5, opacity: 0.85, dashArray: '3 4', interactive: false });
 
   function detenerGPS() {
     sesionGPS++;
@@ -345,6 +354,9 @@
     capaPos.clearLayers();
     estado.filtro.reiniciar();
     ritmoMedido.reiniciar();
+    estado.vigia.reiniciar();
+    estado.marca = null;
+    pintarAdvertencia(null);
     ponerSeguimiento(false);
     ajustes.gpsActivo = false;
     guardarAjustes();
@@ -385,6 +397,8 @@
     estado.historial = [];
     ritmoMedido.cortar();
     estado.filtro.reiniciar();
+    estado.marca = null;
+    pintarAdvertencia(null); // sin lectura vigente no se afirma una distancia; reaparece con la próxima lectura si seguís fuera
     avisoGPS(texto, 'espera');
     pintarHoja();
   }
@@ -436,12 +450,13 @@
     }
     if (!capaPos.hasLayer(puntoPos)) { capaPos.addLayer(circuloPrec); capaPos.addLayer(puntoPos); }
     actualizarPosicionEnSendero(false);
+    var centro = estado.marca || ll;
     if (estado.siguiendo && estado.dem.contiene(f.lon, f.lat) && c.accuracy <= PRECISION_BAJA) {
-      centrarEn(ll, primera ? Math.max(mapa.getZoom(), 16) : undefined, !primera);
+      centrarEn(centro, primera ? Math.max(mapa.getZoom(), 16) : undefined, !primera);
     } else if (estado.siguiendo && !estado.dem.contiene(f.lon, f.lat) && estado.activo.oficial) {
       ponerSeguimiento(false);
     } else if (estado.siguiendo && !estado.activo.oficial && c.accuracy <= PRECISION_BAJA) {
-      centrarEn(ll, undefined, true);
+      centrarEn(centro, undefined, true);
     }
   }
 
@@ -475,8 +490,67 @@
       estado.historial = [];
       ritmoMedido.cortar();
     }
+    pintarMarca();
+    vigilarSalida(pos);
     pintarHoja();
   }
+
+  /** Punto azul: sobre la línea del sendero (proyección ortogonal) si la lectura es válida y está a CERCA m o menos. */
+  function pintarMarca() {
+    var pos = estado.posicion;
+    if (!pos || estado.vencida) return;
+    var gps = [pos.lat, pos.lon], marca = gps;
+    var adherido = !!(ajustes.adherir && ubicacionValida() && estado.proy.punto);
+    if (adherido) marca = [estado.proy.punto[1], estado.proy.punto[0]];
+    estado.marca = marca;
+    puntoPos.setLatLng(marca);
+    var el = puntoPos.getElement();
+    if (el) el.classList.toggle('adherido', adherido);
+    if (adherido && estado.proy.dist >= 2) {
+      puntoGPS.setLatLng(gps); enlaceGPS.setLatLngs([gps, marca]);
+      if (!capaPos.hasLayer(enlaceGPS)) { capaPos.addLayer(enlaceGPS); capaPos.addLayer(puntoGPS); }
+    } else {
+      capaPos.removeLayer(enlaceGPS); capaPos.removeLayer(puntoGPS);
+    }
+  }
+
+  /** Aviso de salida: distancia al sendero oficial más cercano (no solo al elegido), con la lectura filtrada. */
+  function vigilarSalida(pos) {
+    var lista = estado.senderos.filter(function (s) { return s.oficial; });
+    if (!lista.length) lista = estado.senderos;
+    var mejor = null;
+    lista.forEach(function (s) {
+      var pr = N.proyectar(s.datos, pos.lon, pos.lat);
+      if (!mejor || pr.dist < mejor.pr.dist) mejor = { s: s, pr: pr };
+    });
+    if (!mejor) return;
+    // El punto más cercano es el inicio o el final del trazado: la persona está más allá de un extremo (acceso, parqueo)
+    var enExtremo = mejor.pr.s <= 0.5 || mejor.pr.s >= mejor.s.datos.longitud - 0.5;
+    var juzgable = !estado.vencida && pos.precision <= PRECISION_BAJA && Date.now() - pos.hora < EDAD_MAX + 1000 &&
+      (!estado.dem || estado.dem.contiene(pos.lon, pos.lat));
+    var r = estado.vigia.actualizar(pos.hora, mejor.pr.dist, juzgable, enExtremo);
+    if (!r.mostrar) pintarAdvertencia(null);
+    // Con una lectura imprecisa el aviso que ya estaba se mantiene tal cual: no prueba que volviste ni da una distancia confiable
+    else if (juzgable) pintarAdvertencia({ dist: mejor.pr.dist, s: mejor.s, precision: pos.precision });
+  }
+
+  function pintarAdvertencia(a) {
+    var el = $('#fuera-sendero');
+    if (!a) { el.hidden = true; estado.avisoDist = null; return; }
+    // El texto se reescribe solo si la distancia cambió 5 m o más: el aviso no se vuelve a anunciar con cada lectura
+    if (el.hidden || estado.avisoDist === null || Math.abs(a.dist - estado.avisoDist) >= 5) {
+      estado.avisoDist = a.dist;
+      var nombre = a.s.tipo === 'ramal' ? 'del ramal al mirador' : 'del sendero ' + a.s.nombre;
+      $('#fs-texto').textContent = 'Estás a ' + miles(a.dist) + ' m ' + nombre + '. Está prohibido salir de los senderos del parque. Regresá a la línea marcada en el mapa.';
+      $('#fs-gps').textContent = 'Distancia en línea recta desde tu posición estimada (GPS ±' + miles(a.precision) + ' m).';
+    }
+    el.hidden = false;
+  }
+  $('#fs-cerrar').addEventListener('click', function () {
+    estado.vigia.cerrar();
+    pintarAdvertencia(null);
+  });
+
   function ubicacionValida() {
     return !!(estado.posicion && !estado.vencida && estado.posicion.precision <= PRECISION_BAJA &&
       estado.proy && estado.proy.dist <= CERCA);
@@ -560,7 +634,9 @@
       'Aquí ≈ ' + miles(N.elevacionEn(d, pr.s)) + ' m' :
       '↑ ' + miles(e.sube) + ' m   ↓ ' + miles(e.baja) + ' m';
     $('#perfil').setAttribute('aria-label', 'Perfil altitudinal de ' + s.nombre + '. ' +
-      (cerca ? 'Tu posición a ' + N.fmtDist(pr.s) + ' del inicio. ' : '') + ficha.textContent);
+      (cerca ? 'Tu posición a ' + N.fmtDist(pr.s) + ' del inicio. ' :
+        (pos && pr && pr.dist <= PERFIL_LEJOS ? 'Estás a ' + miles(pr.dist) + ' m del trazado; el punto más cercano está a ' + N.fmtDist(pr.s) + ' del inicio. ' : '')) +
+      ficha.textContent);
 
     var extra = [];
     if (pos) {
@@ -623,11 +699,23 @@
     }
     h += '<text class="p-eje" x="' + X(L).toFixed(1) + '" y="' + (alto - 5) + '" text-anchor="end">' + N.fmtDist(L) + '</text>';
     h += '<path class="p-area" d="' + area + '"/><path class="p-linea" d="' + camino + '"/>';
-    var pr = estado.proy;
+    var pr = estado.proy, pos = estado.posicion;
     if (ubicacionValida()) {
       var zp = N.elevacionEn(d, pr.s);
       h += '<line class="p-yo-l" x1="' + X(pr.s).toFixed(1) + '" x2="' + X(pr.s).toFixed(1) + '" y1="' + arr + '" y2="' + (alto - aba) + '"/>' +
         '<circle class="p-yo" cx="' + X(pr.s).toFixed(1) + '" cy="' + Y(zp).toFixed(1) + '" r="6"/>';
+    } else if (pos && !estado.vencida && pr && pr.dist <= PERFIL_LEJOS) {
+      // Fuera del sendero o con GPS impreciso: se marca el punto del sendero más cercano, hueco y con la razón
+      var zq = N.elevacionEn(d, pr.s), xq = X(pr.s), yq = Y(zq);
+      var dudosa = pos.precision > PRECISION_BAJA;
+      var clase = dudosa ? 'dudosa' : 'fuera';
+      var etq = dudosa ? 'GPS ±' + miles(pos.precision) + ' m' : 'Estás a ' + miles(pr.dist) + ' m';
+      var anchoEtq = etq.length * 6.2 + 4;
+      var xe = Math.min(Math.max(xq - anchoEtq / 2, izq), ancho - der - anchoEtq);
+      var ye = yq - 11 < arr + 8 ? yq + 19 : yq - 11;
+      h += '<line class="p-yo-l ' + clase + '" x1="' + xq.toFixed(1) + '" x2="' + xq.toFixed(1) + '" y1="' + arr + '" y2="' + (alto - aba) + '"/>' +
+        '<circle class="p-yo ' + clase + '" cx="' + xq.toFixed(1) + '" cy="' + yq.toFixed(1) + '" r="6"/>' +
+        '<text class="p-yo-t ' + clase + '" x="' + xe.toFixed(1) + '" y="' + ye.toFixed(1) + '">' + etq + '</text>';
     }
     h += '<g id="p-cursor" style="display:none"><line class="p-cur-l" y1="' + arr + '" y2="' + (alto - aba) + '"/><circle class="p-cur" r="4"/>' +
       '<rect class="p-cur-fondo" rx="4" height="18"/><text class="p-cur-t" y="0"></text></g>';
@@ -712,7 +800,7 @@
         aviso('Tu posición queda fuera del mapa local del parque.');
         return;
       }
-      if (pos.precision <= PRECISION_BAJA) centrarEn([pos.lat, pos.lon], Math.max(mapa.getZoom(), 16), true);
+      if (pos.precision <= PRECISION_BAJA) centrarEn(estado.marca || [pos.lat, pos.lon], Math.max(mapa.getZoom(), 16), true);
     }
     ponerSeguimiento(true);
   });
@@ -771,6 +859,14 @@
 
   document.querySelectorAll('input[name="base"]').forEach(function (i) {
     i.addEventListener('change', function () { if (i.checked) ponerBase(i.value); });
+  });
+  $('#chk-adherir').checked = ajustes.adherir;
+  $('#chk-adherir').addEventListener('change', function (ev) {
+    ajustes.adherir = ev.target.checked; guardarAjustes();
+    if (estado.posicion && !estado.vencida) {
+      pintarMarca();
+      if (estado.siguiendo && estado.marca) centrarEn(estado.marca, undefined, true);
+    }
   });
   $('#chk-curvas').checked = ajustes.curvas;
   $('#chk-limites').checked = ajustes.limites;
@@ -942,6 +1038,8 @@
     var v = Math.max(0.1, Math.min(100, parseFloat(q.get('velocidad')) || 1.2));
     var desde = Math.max(0, Math.min(s.datos.longitud, parseFloat(q.get('desde')) || 0));
     var desvio = Math.min(10000, Math.max(-10000, parseFloat(q.get('desvio')) || 0));
+    // rampa (s): el desvío crece y vuelve a cero en ciclos de 2 × rampa, para probar la salida del sendero y el regreso
+    var rampa = Math.max(0, Math.min(3600, parseFloat(q.get('rampa')) || 0));
     estado.simulacion = { s: s, inicio: Date.now(), v: v, seleccionPrevia: ajustes.seleccion };
     ajustes.ritmo = 0; ajustes.hojaCompacta = false; compactarHoja(false);
     document.querySelector('input[name=ritmo][value="0"]').checked = true; pintarRitmo();
@@ -959,7 +1057,13 @@
       var f = N.indicePerfil(s.datos, m), i = Math.floor(f), k = f - i, P = s.datos.perfil;
       var lon = i >= P.lon.length - 1 ? P.lon[i] : P.lon[i] * (1 - k) + P.lon[i + 1] * k;
       var lat = i >= P.lat.length - 1 ? P.lat[i] : P.lat[i] * (1 - k) + P.lat[i + 1] * k;
-      if (desvio) { var mk = N.marcoLocal(lon, lat); lon += desvio / mk.kx; }
+      if (desvio) {
+        // Desplazamiento perpendicular al trazado (a la izquierda en el sentido del perfil si desvio > 0)
+        var j = Math.min(i, P.lon.length - 2), mk = N.marcoLocal(lon, lat);
+        var dx = (P.lon[j + 1] - P.lon[j]) * mk.kx, dy = (P.lat[j + 1] - P.lat[j]) * mk.ky, n = Math.hypot(dx, dy) || 1;
+        var cuanto = rampa ? desvio * (0.5 - 0.5 * Math.cos(Math.PI * t / rampa)) : desvio;
+        lon += -dy / n * cuanto / mk.kx; lat += dx / n * cuanto / mk.ky;
+      }
       nuevaPosicion({ timestamp: Date.now(), coords: { latitude: lat, longitude: lon, accuracy: 8, altitude: null,
         altitudeAccuracy: null, heading: null, speed: v } });
     }

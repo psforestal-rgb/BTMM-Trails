@@ -252,6 +252,59 @@ prueba('sin conexión: misma versión y lista de archivos en el visor y la preca
   archivos(sw).forEach(function (a) { assert.ok(fs.existsSync(path.join(raiz, a.slice(1, -1))), a); });
 });
 
+prueba('vigiaSendero: avisa tras 10 s a más de 25 m, solo después de haber estado en el sendero', function () {
+  var v = N.vigiaSendero();
+  // Sin haber estado sobre el sendero (p. ej. en el parqueo) no avisa
+  for (var t = 0; t <= 30000; t += 1000) assert.strictEqual(v.actualizar(t, 60, true, false).mostrar, false);
+  // Llega al sendero: se arma
+  assert.strictEqual(v.actualizar(31000, 5, true, false).armado, true);
+  // Se aleja a 30 m: espera 10 s antes de avisar
+  assert.strictEqual(v.actualizar(32000, 30, true, false).mostrar, false);
+  assert.strictEqual(v.actualizar(41000, 31, true, false).mostrar, false);
+  assert.strictEqual(v.actualizar(42000, 32, true, false).mostrar, true);
+  // Lecturas imprecisas no cambian la situación
+  assert.strictEqual(v.actualizar(43000, 5, false, false).mostrar, true);
+  // Entre 20 y 25 m sigue el aviso (histéresis)
+  assert.strictEqual(v.actualizar(44000, 23, true, false).mostrar, true);
+  // Vuelve a 20 m o menos: se quita solo
+  assert.strictEqual(v.actualizar(45000, 18, true, false).mostrar, false);
+});
+
+prueba('vigiaSendero: cerrar oculta hasta volver; salida por un extremo y alejamientos breves no avisan', function () {
+  var v = N.vigiaSendero();
+  v.actualizar(0, 3, true, false);
+  for (var t = 1000; t <= 12000; t += 1000) v.actualizar(t, 40, true, false);
+  assert.strictEqual(v.estado().mostrar, true);
+  assert.strictEqual(v.cerrar().mostrar, false);
+  assert.strictEqual(v.actualizar(30000, 80, true, false).mostrar, false, 'cerrado no reaparece');
+  v.actualizar(31000, 10, true, false);
+  for (t = 32000; t <= 43000; t += 1000) v.actualizar(t, 40, true, false);
+  assert.strictEqual(v.estado().mostrar, true, 'reaparece al salir de nuevo');
+  // Pico de 9 s fuera y regreso: no avisa
+  var w = N.vigiaSendero();
+  w.actualizar(0, 2, true, false);
+  for (t = 1000; t <= 9000; t += 1000) assert.strictEqual(w.actualizar(t, 35, true, false).mostrar, false);
+  w.actualizar(10000, 22, true, false);
+  assert.strictEqual(w.actualizar(11000, 35, true, false).mostrar, false, 'el conteo empieza de nuevo');
+  // Más allá del final del trazado (acceso): se desarma y no avisa
+  var x = N.vigiaSendero();
+  x.actualizar(0, 2, true, false);
+  for (t = 1000; t <= 20000; t += 1000) assert.strictEqual(x.actualizar(t, 50, true, true).mostrar, false);
+  assert.strictEqual(x.estado().armado, false);
+});
+
+prueba('proyectar en tramos largos: el punto pegado queda sobre el segmento, no en un vértice', function () {
+  // Segmento de 139 m (la separación máxima de los trazados): punto a 15 m del medio
+  var m = N.marcoLocal(-83.8, 9.6);
+  var a = m.aLonLat(0, 0), b = m.aLonLat(139, 0), p = m.aLonLat(70, 15);
+  var s = { marco: m, xy: [[0, 0], [139, 0]], acum: [0, 139] };
+  var r = N.proyectar(s, p[0], p[1]);
+  cerca(r.dist, 15, 0.01); cerca(r.s, 70, 0.01);
+  var q = m.aXY(r.punto[0], r.punto[1]);
+  cerca(q[0], 70, 0.01); cerca(q[1], 0, 0.01);
+  assert.ok(a && b);
+});
+
 prueba('datos reales: senderos.geojson contra el catálogo CRTM05 y el DEM', function () {
   var sen = JSON.parse(fs.readFileSync(path.join(raiz, 'data/senderos.geojson'), 'utf8'));
   var meta = JSON.parse(fs.readFileSync(path.join(raiz, 'data/dem.json'), 'utf8'));

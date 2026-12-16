@@ -138,6 +138,7 @@
   </fieldset>
   <fieldset class="opciones">
     <legend>Sobre el mapa</legend>
+    <label><input id="chk-adherir" type="checkbox"> Pegar mi punto a la línea del sendero <small>Solo a 25 m o menos y con GPS de ±30 m o mejor</small></label>
     <label><input id="chk-curvas" type="checkbox"> Curvas de nivel cada 20 m <small>Maestras cada 100 m</small></label>
     <label><input id="chk-limites" type="checkbox"> Límites de áreas silvestres protegidas <small>Línea discontinua · SINAC 2023</small></label>
   </fieldset>
@@ -160,6 +161,7 @@
     <h3>Distancias</h3>
     <p>Antes de activar el GPS, se muestran la ida y el total de ida y vuelta por el mismo trazado. Las distancias a los extremos se miden siguiendo el sendero, desde el punto más cercano a vos. Cada trazado es independiente. El ramal al mirador empieza en el cruce con Barajas y sus 54 m se cuentan solo desde allí.</p>
     <p>El punto azul muestra la ubicación estimada. Si la lectura tiene más de 30 segundos, su precisión supera 30 m o estás a más de 25 m del trazado, se vuelve a mostrar el recorrido completo. Los umbrales son orientativos. Seguí la señalización del parque.</p>
+    <p>En el perfil, el punto azul lleno marca tu posición sobre el sendero. Si estás a más de 25 m del trazado o la precisión supera ±30 m, el perfil marca con un círculo hueco el punto del sendero más cercano y la razón («Estás a 40 m» o «GPS ±45 m»), hasta 500 m de distancia.</p>
     <h3>Tiempos estimados</h3>
     <p>El ritmo automático comienza con la función de caminata de Tobler (1993). Se estima cada tramo en ambos sentidos según su pendiente. Tras al menos 15 segundos y 18 metros de avance con buena señal, se compara ese tiempo de referencia con lo que tardaste. Con menos precisión se necesita más recorrido. Se suaviza el ajuste usando hasta ocho tramos recientes.</p>
     <p>Las pausas detectadas no se usan para calcular el ritmo. El tiempo restante supone que seguís caminando sin paradas. Los ritmos manuales lento, normal y rápido aplican factores de 0,6, 1 y 1,2 a la velocidad de referencia.</p>
@@ -167,6 +169,8 @@
     <p>Relieve y curvas de nivel generados del mismo modelo Copernicus (curvas cada 20 m sobre el modelo suavizado). Límites: SINAC, Áreas Silvestres Protegidas versión 2023 (PN Los Quetzales, código P28). Podés comprobar qué quedó guardado en Opciones. OpenStreetMap y la imagen de Esri necesitan conexión. Sin ella solo se ven las zonas que ya se miraron antes.</p>
     <h3>Ubicación</h3>
     <p>Se usa el GPS del teléfono con alta precisión y sin lecturas guardadas. Cada lectura pasa por un filtro que pesa según la precisión que informa el teléfono: una de ±5 m mueve el punto casi por completo y una de ±40 m solo un poco, lo que reduce el temblor cuando estás quieto con un retraso de pocos metros al caminar (el filtro suaviza menos cuando el GPS informa más velocidad). Una lectura mucho peor que la estimación reciente (por ejemplo, ubicación por red de ±500 m) se ignora. Bajo dosel denso la precisión suele empeorar a 10–30 m o más; el círculo azul muestra la precisión de la última lectura, y por encima de ±30 m aparece un aviso.</p>
+    <p>Con «Pegar mi punto a la línea del sendero» (activado de inicio, en Opciones), si la lectura es reciente, tiene ±30 m o mejor y queda a 25 m o menos del trazado, el punto azul se dibuja en el punto más cercano de la línea. Un punto hueco unido por una línea punteada muestra dónde ubicó el GPS. El círculo de precisión sigue alrededor de la lectura del GPS. Entre dos vértices del trazado la línea es recta, y hay tramos de hasta 139 m entre vértices, así que en curvas cerradas el punto pegado puede quedar algunos metros fuera del camino real.</p>
+    <p>Aviso de salida: aparece si estás a más de 25 m de todos los senderos oficiales durante al menos 10 segundos seguidos, con lecturas de ±30 m o mejor, después de haber estado a 20 m o menos de un sendero. No aparece antes de llegar al sendero ni más allá de su inicio o su final (accesos y parqueos). Se oculta solo al volver a 20 m o menos. «Cerrar» lo oculta hasta que vuelvas al sendero; si salís de nuevo, aparece otra vez. Con precisión de ±30 m la distancia puede tener un error parecido, por eso se espera a que la salida se mantenga.</p>
     <p>Cuando avanzás al menos 15 m en el mismo sentido durante 30 s, la tarjeta del extremo hacia el que vas se resalta en verde. El visor calcula tu avance en el teléfono y no guarda tu historial de posiciones. Los mapas externos solicitan imágenes de la zona visible cuando hay conexión.</p>
     <h3>Sin conexión</h3>
     <p id="i-sin-conexion" class="offline"></p>
@@ -175,6 +179,14 @@
   </div>
 </div>
 
+<div id="fuera-sendero" class="fuera-sendero" role="alert" hidden>
+  <div class="fs-texto">
+    <strong>Fuera del sendero</strong>
+    <p id="fs-texto"></p>
+    <small id="fs-gps"></small>
+  </div>
+  <button id="fs-cerrar" class="fs-cerrar" type="button">Cerrar</button>
+</div>
 <div id="aviso" class="aviso" role="status" hidden></div>
 <button id="actualizar" class="actualizar" hidden>Hay una versión nueva. Tocá para actualizar.</button>
 

@@ -486,13 +486,53 @@
     return h + ' h ' + (m < 10 ? '0' : '') + m + ' min';
   }
 
+  /**
+   * Vigía de salida del sendero. Decide cuándo mostrar el aviso de «fuera del sendero».
+   * opciones: umbral (m, por defecto 25), regreso (m, 20; histéresis), espera (ms, 10 000).
+   * actualizar(t, d, juzgable, enExtremo):
+   *   t: hora de la lectura (ms); d: distancia (m) de la posición filtrada al sendero oficial más cercano;
+   *   juzgable: la lectura es reciente y su precisión permite juzgar (si es false no cambia nada);
+   *   enExtremo: el punto más cercano es un extremo del trazado (la persona salió por el inicio o el final: acceso, parqueo).
+   * Se arma al estar a regreso m o menos de un sendero; avisa si, armado, pasa más de umbral m durante espera ms.
+   * cerrar() oculta el aviso hasta volver al sendero. reiniciar() olvida todo (al detener el GPS).
+   * Devuelve { mostrar: bool, fuera: bool, armado: bool }.
+   */
+  function vigiaSendero(opciones) {
+    opciones = opciones || {};
+    var umbral = opciones.umbral || 25, regreso = opciones.regreso || 20, espera = opciones.espera === undefined ? 10000 : opciones.espera;
+    var armado = false, desde = null, mostrar = false, cerrado = false, fuera = false;
+    function estadoActual() { return { mostrar: mostrar, fuera: fuera, armado: armado }; }
+    function actualizar(t, d, juzgable, enExtremo) {
+      if (!juzgable || !isFinite(d)) return estadoActual();
+      if (enExtremo && d > regreso) {
+        // Más allá del inicio o del final del trazado: salida normal por un acceso; no se avisa
+        armado = false; desde = null; mostrar = false; cerrado = false; fuera = false;
+      } else if (d <= regreso) {
+        armado = true; desde = null; mostrar = false; cerrado = false; fuera = false;
+      } else if (d > umbral) {
+        fuera = true;
+        if (armado) {
+          if (desde === null) desde = t;
+          if (!cerrado && t - desde >= espera) mostrar = true;
+        }
+      } else {
+        // Entre regreso y umbral: sin cambio de situación (histéresis); un alejamiento breve no cuenta
+        desde = null;
+      }
+      return estadoActual();
+    }
+    function cerrar() { if (mostrar) { mostrar = false; cerrado = true; } return estadoActual(); }
+    function reiniciar() { armado = false; desde = null; mostrar = false; cerrado = false; fuera = false; }
+    return { actualizar: actualizar, cerrar: cerrar, reiniciar: reiniciar, estado: estadoActual };
+  }
+
   return {
     PASO_PERFIL: PASO_PERFIL, VENTANA_SUAVIZADO: VENTANA_SUAVIZADO, UMBRAL_DESNIVEL: UMBRAL_DESNIVEL,
     marcoLocal: marcoLocal, distancia: distancia, crearDEM: crearDEM,
     velocidadTobler: velocidadTobler, mediaMovil: mediaMovil, desnivel: desnivel,
     prepararSendero: prepararSendero, proyectar: proyectar, indicePerfil: indicePerfil,
     elevacionEn: elevacionEn, haciaExtremos: haciaExtremos, unirPartes: unirPartes,
-    lineasGeoJSON: lineasGeoJSON, filtroPosicion: filtroPosicion, sentidoMarcha: sentidoMarcha, crearRitmo: crearRitmo,
+    lineasGeoJSON: lineasGeoJSON, filtroPosicion: filtroPosicion, sentidoMarcha: sentidoMarcha, crearRitmo: crearRitmo, vigiaSendero: vigiaSendero,
     fmtDist: fmtDist, fmtTiempo: fmtTiempo, CRTM05: CRTM
   };
 });
