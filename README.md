@@ -55,7 +55,7 @@ No se usan rutas de Wikiloc, AllTrails u otras redes como senderos oficiales.
   
   El tiempo restante supone una caminata sin paradas. Al actualizar desde 1.2 se conservan las elecciones lenta y rápida. La configuración normal anterior pasa a automática.
 
-Resultados con la caminata normal (datos de 1.6.0; rápida = tiempo ÷ 1,2, lenta = tiempo ÷ 0,6). En Barajas y Pava-Catarata, la longitud, el desnivel y los tiempos incluyen el desvío de ida y vuelta; entre paréntesis, el recorrido completo de ida y vuelta, con el desvío una sola vez:
+Resultados con la caminata normal (datos de 1.6.0; Oropéndola, de 1.6.3; rápida = tiempo ÷ 1,2, lenta = tiempo ÷ 0,6). En Barajas y Pava-Catarata, la longitud, el desnivel y los tiempos incluyen el desvío de ida y vuelta; entre paréntesis, el recorrido completo de ida y vuelta, con el desvío una sola vez:
 
 | Parque | Sendero | Longitud | Inicio → final | Sube / baja | Ida / vuelta |
 |---|---|---|---|---|---|
@@ -64,7 +64,7 @@ Resultados con la caminata normal (datos de 1.6.0; rápida = tiempo ÷ 1,2, lent
 | Los Quetzales | Zeledonia | 463 m | 2978 → 2970 m | 13 / 20 m | 7 / 7 min |
 | Tapantí | Principal | 3,68 km | 1275 → 1431 m | 206 / 50 m | 56 / 48 min |
 | Tapantí | Árboles Caídos | 2,13 km | 1294 → 1282 m | 244 / 256 m | 52 / 52 min |
-| Tapantí | Oropéndola | 1,18 km | 1282 → 1282 m | 31 / 31 m | 16 / 15 min |
+| Tapantí | Oropéndola | 1,15 km | 1282 → 1282 m | 31 / 31 m | 15 / 15 min |
 | Tapantí | Pava-Catarata (con el desvío) | 489 m (868 m) | 1376 → 1319 m | 3 / 60 m | 7 / 10 min (15 min) |
 | Tapantí | Mirador de la Catarata | 25 m | 1431 → 1438 m | 8 / 0 m | 1 / 1 min |
 
@@ -75,6 +75,15 @@ Las elevaciones son del modelo de superficie (ver nota arriba).
 - El service worker precarga la aplicación y todos los datos (senderos, modelo de elevación, relieve, curvas y límites).
 - La página se sirve primero desde lo guardado (desde 1.1.0), para que abra al instante con señal débil; las versiones nuevas se ofrecen con el aviso «Hay una versión nueva».
 - Los paneles **Capas** y **Fuentes y método** muestran si todo está guardado, cuántas piezas de OpenStreetMap o de la imagen satelital hay guardadas y si el navegador podría borrar lo guardado por falta de espacio. Instalado en la pantalla de inicio, el visor pide almacenamiento persistente.
+
+## Cambios en 1.6.3: Oropéndola sin cruces
+
+Oropéndola son dos vueltas, una del lado de la calle y otra junto al río, unidas por un tramo de 68 m que se caminó de ida y de vuelta en la misma grabación. En el shapefile, las dos pasadas de ese tramo comparten sus dos extremos (CRTM05 523788,0 1078089,3 y 523743,5 1078135,8) y entre ellos se separan hasta 13,6 m, con un pico de 13 m en la ida. Suavizadas por separado, la línea se cruzaba a sí misma 4 veces.
+
+- Las dos pasadas del tramo se promedian en una sola línea central (bandas de 12, 9 y 7 m, |cos| ≥ 0,7, suavizado de 2 m) y la vuelta recorre esos mismos vértices en orden inverso (`unificar_tramo_doble` en `tools/depurar_trazados.py`). El resto se suaviza como antes (2,5 m), por partes, con los extremos fijos en los del tramo.
+- Oropéndola pasa de 1 175 a 1 153 m (sale el pico y el temblor entre pasadas) y ya no se cruza. Inicio y final siguen en el mismo empalme con Principal (1282 m); sube y baja 31 m; 15 min de ida con la caminata normal.
+- No es un desvío: el tramo no se puede omitir para completar el circuito, así que no se sombrea en el perfil ni se descuenta del regreso. La posición sigue la ida y la vuelta del tramo por continuidad, igual que en una curva cerrada.
+- Comparación: OpenStreetMap dibuja la vuelta del lado de la calle (coincide a pocos metros) y el comienzo del tramo doble; no tiene la vuelta del río. No se copió geometría de OpenStreetMap ni de servicios de usuarios (komoot, AllTrails).
 
 ## Cambios en 1.6.1 y 1.6.2: rótulos que no se tapan
 
@@ -105,7 +114,7 @@ Herramientas: `tools/depurar_trazados.py` (pasos por sendero) y `tools/trazados.
 
 - Limpieza de cada grabación: se unen los tramos consecutivos (huecos de hasta 15 m; hasta 35 m al unir las tres pasadas que forman la línea de referencia de Principal); una nube de puntos de parada (6 m, 4 puntos o más) se reemplaza por su centro; se quitan idas y vueltas de menos de 20 m y rizos que se cruzan a sí mismos de menos de 60 m.
 - **Principal** (3,68 km; 8,26 km de grabación cruda en 5 pasadas): las pasadas se promedian con la mediana de sus cruces sobre la normal de una línea de referencia (suavizada 4 m), en cuatro iteraciones con bandas de 20, 14, 10 y 8 m, y solo con cruces casi perpendiculares (|cos| ≥ 0,7). Suavizado gaussiano final de 2 m. En tramos rectos el GPS grabó pocos puntos: hay vértices separados hasta 107 m donde la grabación tampoco tiene puntos intermedios.
-- **Árboles Caídos** (2,13 km) y **Oropéndola** (1,18 km): una sola pasada, suavizado gaussiano de 2,5 m. Conservan parte del temblor del GPS que no se puede promediar. Sus extremos se ajustan a la línea de Principal (0,2 a 4,4 m).
+- **Árboles Caídos** (2,13 km) y **Oropéndola** (1,18 km en 1.5.0; 1,15 km desde 1.6.3): una sola pasada, suavizado gaussiano de 2,5 m. Conservan parte del temblor del GPS que no se puede promediar. Sus extremos se ajustan a la línea de Principal (0,2 a 4,4 m).
 - **Pava-Catarata** (378 m) y su **desvío** (56 m): ida y vuelta en la misma grabación, promediadas (bandas de 12, 9 y 7 m). El archivo no distingue los dos brazos del final: el corto hacia el oeste quedó como «desvío» (desde 1.6.0 es parte de Pava-Catarata). Empalmes ajustados 10,3 m y 5,1 m.
 - **Mirador de la Catarata** (25 m): tramo corto al final de Principal, sin suavizado apreciable.
 - Por qué se conservan las curvas cerradas: el suavizado final (σ de 2 a 2,5 m) solo redondea detalles de pocos metros, y el promedio usa la mediana, que no corta una curva cuando una sola pasada la recorta.

@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var N = window.Nucleo;
-  var VERSION = '1.6.2';
+  var VERSION = '1.6.3';
   var CLAVE_AJUSTES = 'pnlq-visor-ajustes';
   var CLAVE_IMPORTADOS = 'pnlq-visor-importados';
   var CERCA = 25; // m desde el trazado, independiente de la precisión
@@ -80,7 +80,9 @@
         'CRTM05), convertidos a WGS84. Se unieron los tramos de cada grabación y se quitaron las paradas, las idas y ' +
         'vueltas cortas y los rizos del GPS. Donde el mismo tramo se grabó más de una vez (Principal y Pava-Catarata) se ' +
         'tomó la mediana de las pasadas. Después se suavizó con un filtro gaussiano de 2 a 2,5 m, que conserva las ' +
-        'curvas cerradas. Árboles Caídos y Oropéndola tienen una sola pasada y conservan parte del temblor del GPS. En ' +
+        'curvas cerradas. Árboles Caídos y Oropéndola tienen una sola pasada y conservan parte del temblor del GPS. El ' +
+        'tramo de 68 m que une las dos vueltas de Oropéndola se caminó de ida y de vuelta: se promedió en una sola línea ' +
+        'que se recorre dos veces. En ' +
         'tramos rectos el GPS grabó pocos puntos, por eso hay vértices muy separados. Pava-Catarata incluye su desvío ' +
         'de 56 m de ida y de vuelta sobre la misma línea, así que su largo cuenta llegar al final del desvío.',
       inicio: 'Principal empieza en la entrada del parque (extremo norte) y termina en el mirador de la catarata. ' +

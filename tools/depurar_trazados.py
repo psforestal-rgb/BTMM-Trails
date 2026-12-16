@@ -111,6 +111,58 @@ def incrustar_ida_y_vuelta(linea, ramal):
                    "empalme": [round(float(q[0]), 2), round(float(q[1]), 2)]}
 
 
+def unificar_tramo_doble(linea, p_ini, p_fin, sigma, tol=3.0):
+    """Une en una sola línea un tramo intermedio que la grabación pisó dos veces en sentido contrario.
+
+    `linea` pasa por `p_ini` y luego por `p_fin` (la ida del tramo), sigue por otro camino y vuelve
+    a pasar por `p_fin` y luego por `p_ini` (la vuelta). Los dos puntos son vértices que ambas
+    pasadas comparten en el archivo original. Las dos pasadas del tramo se promedian en una sola
+    línea central; la ida usa esa línea y la vuelta los mismos vértices en orden inverso, así la
+    vuelta coincide exactamente con la ida y la línea no se cruza. Lo que queda antes, entre y
+    después del tramo se suaviza por separado con los extremos fijos en los del tramo.
+    Devuelve la línea nueva y un resumen (largo del tramo, separación máxima entre pasadas)."""
+    linea = np.asarray(linea, float)
+    d_ini = np.hypot(*(linea - np.asarray(p_ini, float)).T)
+    d_fin = np.hypot(*(linea - np.asarray(p_fin, float)).T)
+
+    def visitas(d):
+        """Una visita por cada grupo de vértices seguidos a `tol` m o menos: el más cercano."""
+        grupos, g = [], []
+        for i in np.flatnonzero(d <= tol):
+            if g and i - g[-1] > 2:
+                grupos.append(g)
+                g = []
+            g.append(int(i))
+        if g:
+            grupos.append(g)
+        return [min(g, key=lambda k: d[k]) for g in grupos]
+
+    vi, vf = visitas(d_ini), visitas(d_fin)
+    if len(vi) != 2 or len(vf) != 2:
+        raise SystemExit(f"Tramo doble: se esperaban dos pasadas por cada extremo, hay {len(vi)} y {len(vf)}")
+    i1, i4 = vi
+    i2, i3 = vf
+    if not i1 < i2 < i3 < i4:
+        raise SystemExit("Tramo doble: las pasadas no van ida (inicio → fin) y vuelta (fin → inicio)")
+    ida = linea[i1:i2 + 1]
+    vuelta = linea[i3:i4 + 1][::-1]          # en el sentido de la ida
+    sep = max(max(LineString(vuelta).distance(Point(p)) for p in ida),
+              max(LineString(ida).distance(Point(p)) for p in vuelta))
+    ref = tz.suavizar(np.vstack([ida[:1], vuelta[1:-1], ida[-1:]]), sigma=3.0)
+    tramo, _ = tz.curva_media(ref, [ida, vuelta], anchos=(12, 9, 7), paso=2.0, cos_min=0.7)
+    tramo = np.asarray(tramo, float).copy()
+    tramo[0], tramo[-1] = linea[i1], linea[i2]   # los vértices compartidos quedan como empalmes
+    tramo = terminar(tramo, SIGMA_PROMEDIADO)
+    antes = terminar(linea[:i1 + 1], sigma)
+    medio = terminar(linea[i2:i3 + 1], sigma)
+    despues = terminar(linea[i4:], sigma)
+    antes[-1], medio[0], medio[-1], despues[0] = tramo[0], tramo[-1], tramo[-1], tramo[0]
+    nueva = np.vstack([antes, tramo[1:], medio[1:], tramo[-2::-1], despues[1:]])
+    s0 = tz.longitud(antes)
+    return nueva, {"longitud_m": round(tz.longitud(tramo), 1), "separacion_max_pasadas_m": round(float(sep), 1),
+                   "ida_s_m": [round(s0, 1), round(s0 + tz.longitud(tramo), 1)]}
+
+
 def terminar(p, sigma):
     p = tz.suavizar(p, sigma=sigma, paso=1.0, fijar_extremos=True)
     p = tz.quitar_cruces(p, max_lazo=60.0)
@@ -205,7 +257,10 @@ def tapanti(carpeta):
     b = buscar([limpiar(p) for p in oro], (523870.0, 1078090.4), tol=3)
     c = buscar([limpiar(p) for p in oro], (523849.4, 1078096.3), tol=3)
     oro = limpiar(unir(a, b, c, salto=15.0))
-    oro = terminar(oro, SIGMA_UNA_PASADA)
+    # Dos vueltas unidas por un tramo que se caminó de ida y de vuelta. En el archivo las dos pasadas
+    # de ese tramo comparten sus dos extremos y entre ellos se separan hasta ~10 m; suavizadas por
+    # separado se cruzaban. Se promedian en una sola línea que se recorre de ida y de vuelta.
+    oro, oro_doble = unificar_tramo_doble(oro, (523788.0, 1078089.3), (523743.5, 1078135.8), SIGMA_UNA_PASADA)
     oro, e3 = empalmar(oro, principal, "inicio")
     oro, e4 = empalmar(oro, principal, "fin")
 
@@ -249,8 +304,12 @@ def tapanti(carpeta):
               longitud_cruda_m=crudo("S. Arboles Caidos"), archivo_original="S. Arboles Caidos.shp",
               empalmes_m=[e1, e2]),
         ficha("Oropendola", "Oropéndola", "sendero", None, "Inicio (empalme con Principal)",
-              "Final (mismo empalme)", oro, fuente=fuente, metodo=met_una, pasadas=1,
-              longitud_cruda_m=crudo("S. Oropendola"), archivo_original="S. Oropendola.shp", empalmes_m=[e3, e4]),
+              "Final (mismo empalme)", oro, fuente=fuente,
+              metodo=met_una + " El tramo que une las dos vueltas se caminó de ida y de vuelta: sus dos "
+              "pasadas se promediaron (bandas de 12, 9 y 7 m) en una sola línea, que la vuelta recorre por "
+              "los mismos vértices en orden inverso.", pasadas=1,
+              longitud_cruda_m=crudo("S. Oropendola"), archivo_original="S. Oropendola.shp", empalmes_m=[e3, e4],
+              tramo_doble=oro_doble),
         ficha("Pava_Catarata", "Pava-Catarata", "sendero", None, "Inicio (empalme con Principal)", "Final",
               pava, fuente=fuente + " Incluye el desvío de ida y de vuelta por la misma línea.",
               metodo=met_prom + " Ida y vuelta en la misma grabación; el desvío se separó del tronco y se "
