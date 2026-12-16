@@ -305,23 +305,50 @@ prueba('proyectar en tramos largos: el punto pegado queda sobre el segmento, no 
   assert.ok(a && b);
 });
 
-prueba('datos reales: senderos.geojson contra el catálogo CRTM05 y el DEM', function () {
-  var sen = JSON.parse(fs.readFileSync(path.join(raiz, 'data/senderos.geojson'), 'utf8'));
-  var meta = JSON.parse(fs.readFileSync(path.join(raiz, 'data/dem.json'), 'utf8'));
-  var buf = fs.readFileSync(path.join(raiz, 'data/dem.bin'));
-  var datos = new Uint16Array(buf.buffer, buf.byteOffset, buf.length / 2);
-  var dem = N.crearDEM(datos, meta);
-  assert.strictEqual(sen.features.length, 4);
-  sen.features.forEach(function (f) {
-    var s = N.prepararSendero(f.geometry.coordinates, dem);
-    var p = f.properties;
-    // longitud geodésica vs. planar CRTM05 (factor de escala ~0,9999 cerca del meridiano −84)
-    cerca(s.longitud, p.longitud_m, p.longitud_m * 0.002, p.nombre + ' longitud');
-    assert.ok(s.conPerfil, p.nombre + ' sin perfil');
-    assert.ok(s.estad.zMin > 2800 && s.estad.zMax < 3200, p.nombre + ' elevaciones fuera de lo esperado');
-    console.log('      ' + p.nombre + ': ' + N.fmtDist(s.longitud) + ', ' + Math.round(s.estad.zInicio) + '→' +
-      Math.round(s.estad.zFin) + ' m, ↑' + Math.round(s.estad.sube) + ' ↓' + Math.round(s.estad.baja) +
-      ' m, ida ' + N.fmtTiempo(s.estad.tiempoIda) + ', vuelta ' + N.fmtTiempo(s.estad.tiempoVuelta));
+// Datos de cada parque: cantidad de trazados y rango de elevación esperado del DEM sobre ellos
+[['quetzales', 4, 2800, 3200], ['tapanti', 6, 1100, 1800]].forEach(function (caso) {
+  var parque = caso[0];
+  prueba('datos reales (' + parque + '): senderos.geojson contra su fuente CRTM05 y el DEM', function () {
+    var dir = path.join(raiz, 'data', parque);
+    var sen = JSON.parse(fs.readFileSync(path.join(dir, 'senderos.geojson'), 'utf8'));
+    var fuente = JSON.parse(fs.readFileSync(path.join(raiz, 'fuentes', parque, 'senderos.json'), 'utf8'));
+    var meta = JSON.parse(fs.readFileSync(path.join(dir, 'dem.json'), 'utf8'));
+    var buf = fs.readFileSync(path.join(dir, 'dem.bin'));
+    var datos = new Uint16Array(buf.buffer, buf.byteOffset, buf.length / 2);
+    var dem = N.crearDEM(datos, meta);
+    assert.strictEqual(sen.features.length, caso[1]);
+    assert.strictEqual(fuente.senderos.length, caso[1]);
+    var porId = {};
+    sen.features.forEach(function (f, k) {
+      var s = N.prepararSendero(f.geometry.coordinates, dem);
+      var p = f.properties;
+      porId[p.id] = f;
+      assert.strictEqual(p.id, fuente.senderos[k].id);
+      assert.strictEqual(f.geometry.coordinates.length, fuente.senderos[k].pts.length);
+      // longitud geodésica vs. planar CRTM05 (factor de escala ~0,9999 cerca del meridiano −84)
+      cerca(s.longitud, p.longitud_m, p.longitud_m * 0.002, p.nombre + ' longitud');
+      assert.ok(s.conPerfil, p.nombre + ' sin perfil');
+      assert.ok(s.estad.zMin > caso[2] && s.estad.zMax < caso[3], p.nombre + ' elevaciones fuera de lo esperado: ' +
+        Math.round(s.estad.zMin) + '–' + Math.round(s.estad.zMax));
+      console.log('      ' + p.nombre + ': ' + N.fmtDist(s.longitud) + ', ' + Math.round(s.estad.zInicio) + '→' +
+        Math.round(s.estad.zFin) + ' m, ↑' + Math.round(s.estad.sube) + ' ↓' + Math.round(s.estad.baja) +
+        ' m, ida ' + N.fmtTiempo(s.estad.tiempoIda) + ', vuelta ' + N.fmtTiempo(s.estad.tiempoVuelta));
+    });
+    // Cada ramal arranca sobre la línea de su sendero (empalme a 1 m o menos)
+    sen.features.filter(function (f) { return f.properties.tipo === 'ramal'; }).forEach(function (f) {
+      var padre = porId[f.properties.padre];
+      assert.ok(padre, f.properties.nombre + ' sin sendero padre');
+      var c0 = f.geometry.coordinates[0], mk = N.marcoLocal(c0[0], c0[1]), min = Infinity;
+      var P = padre.geometry.coordinates.map(function (c) { return mk.aXY(c[0], c[1]); });
+      for (var i = 0; i < P.length - 1; i++) {
+        var ax = P[i][0], ay = P[i][1], bx = P[i + 1][0] - ax, by = P[i + 1][1] - ay, L2 = bx * bx + by * by;
+        var t = L2 ? Math.max(0, Math.min(1, -(ax * bx + ay * by) / L2)) : 0;
+        min = Math.min(min, Math.hypot(ax + t * bx, ay + t * by));
+      }
+      assert.ok(min <= 1, f.properties.nombre + ' empieza a ' + min.toFixed(1) + ' m de ' + padre.properties.nombre);
+    });
+    var lim = JSON.parse(fs.readFileSync(path.join(dir, 'limites.geojson'), 'utf8'));
+    assert.strictEqual(lim.features.filter(function (f) { return f.properties.es_parque; }).length, 1);
   });
 });
 

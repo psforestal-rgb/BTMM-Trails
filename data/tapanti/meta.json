@@ -1,0 +1,45 @@
+{
+ "parque": "tapanti",
+ "nombre": "PN Tapantí",
+ "construido": "2026-12-16T15:44:42Z",
+ "senderos": {
+  "archivo": "fuentes/tapanti/senderos.json",
+  "crs_origen": "EPSG:5367 (CR05/CRTM05)",
+  "acceso_crtm05": [
+   523655.94,
+   1079263.61
+  ]
+ },
+ "limites": {
+  "fuente": "SINAC, Áreas Silvestres Protegidas v2023 (agosto 2023); PN Tapantí-Macizo de la Muerte, código P24, versión de geometría 2019-11-19-001"
+ },
+ "dem": {
+  "fuente": "Copernicus GLO-30 DSM (ESA / Airbus), 1 segundo de arco, altura sobre EGM2008",
+  "tesela": "cop30_N09_W084.tif",
+  "recorte": {
+   "oeste": -83.805,
+   "este": -83.755,
+   "sur": 9.715,
+   "norte": 9.78
+  },
+  "filas": 236,
+  "columnas": 183,
+  "min_m": 991.6729125976562,
+  "max_m": 2215.893798828125
+ },
+ "curvas": {
+  "intervalo_m": 20.0,
+  "maestras_m": 100.0,
+  "niveles": 60,
+  "suavizado": "gaussiano binomial 5×5 (σ≈1 píxel)"
+ },
+ "relieve": {
+  "sur": 9.714687496604013,
+  "oeste": -83.8053125,
+  "norte": 9.780034718818916,
+  "este": -83.75468749999999,
+  "ancho_px": 729,
+  "alto_px": 941,
+  "proyeccion": "Web Mercator (EPSG:3857) por filas"
+ }
+}

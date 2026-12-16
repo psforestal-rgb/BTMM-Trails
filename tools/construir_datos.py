@@ -1,17 +1,19 @@
 #!/usr/bin/env python3
-"""Construye los datos del visor de senderos del PN Los Quetzales.
+"""Construye los datos de un parque para el visor de senderos (PN Los Quetzales, PN Tapantí).
 
 Entradas (rutas como argumentos, nada se descarga aquí):
-  --senderos   JSON con los trazados en CRTM05 (EPSG:5367), formato TRAIL_DATA de
-               BTMM-Senderos: {nombre: {pts:[{x,y}], dist:[...], total_m, jun_idx?}}
+  --parque     quetzales | tapanti (extensión del recorte y código del límite en PARQUES)
+  --senderos   fuentes/<parque>/senderos.json, salida de tools/depurar_trazados.py:
+               trazados en CRTM05 (EPSG:5367) ya depurados y orientados de inicio a fin
   --asp        GeoJSON de Áreas Silvestres Protegidas del SINAC (v2023, EPSG:4326)
-  --dem        Teselas Copernicus GLO-30 (GeoTIFF COG, PixelIsPoint, 1"), p. ej.
-               Copernicus_DSM_COG_10_N09_00_W084_00_DEM.tif
-  --salida     Carpeta data/ del visor
+  --dem        Tesela Copernicus GLO-30 (GeoTIFF COG, PixelIsPoint, 1"), p. ej.
+               Copernicus_DSM_COG_10_N09_00_W084_00_DEM.tif (cubre los dos parques)
+  --salida     Carpeta data/<parque>/ del visor
 
-Salidas en data/:
-  senderos.geojson   trazados en WGS84, orientados de inicio (entrada) a fin
-  limites.geojson    ASP del SINAC recortadas a la extensión del modelo
+Salidas en data/<parque>/:
+  senderos.geojson   trazados en WGS84, orientados de inicio a fin
+  limites.geojson    bordes de las ASP del SINAC recortados a la extensión; es_parque marca
+                     el del parque
   dem.bin, dem.json  recorte del DEM (Uint16, decímetros) para perfiles en el teléfono
   relieve.jpg/.json  sombreado con tinte hipsométrico, remuestreado a Web Mercator
   curvas.geojson     curvas de nivel cada 20 m (maestras cada 100 m)
@@ -30,20 +32,26 @@ import tifffile
 from PIL import Image
 from pyproj import Transformer
 from shapely.geometry import box, mapping, shape
+from shapely.ops import linemerge
 
-# Punto de acceso común a los senderos (centroide de las entradas marcadas), tomado
-# de BTMM-Senderos (ENTRANCE_REF, CRTM05). El extremo de cada trazado más cercano a
-# este punto es su «inicio»; el otro extremo es su «fin».
-ACCESO_CRTM05 = (520010.0, 1063047.0)
-
-# Ramales: se orientan desde el empalme con el sendero principal hasta su final.
-RAMALES = {
-    "Barajas_mirador": {"nombre": "Barajas · desvío al mirador", "padre": "Barajas",
-                         "inicio": "Empalme con Barajas", "fin": "Mirador"},
+# Configuración por parque. La extensión es el recorte del DEM, del relieve, de las curvas
+# y de los límites (grados WGS84). En Los Quetzales cubre el parque entero más ~1 km; en
+# Tapantí (58 000 ha) cubre solo la zona de los senderos con 2 a 3 km de margen.
+PARQUES = {
+    "quetzales": {
+        "nombre": "PN Los Quetzales",
+        "asp": "P28",
+        "asp_texto": "PN Los Quetzales, código P28, versión de geometría 2019-11-19-001",
+        "ext": {"oeste": -83.882, "este": -83.780, "sur": 9.520, "norte": 9.650},
+    },
+    "tapanti": {
+        "nombre": "PN Tapantí",
+        "asp": "P24",
+        "asp_texto": "PN Tapantí-Macizo de la Muerte, código P24, versión de geometría 2019-11-19-001",
+        "ext": {"oeste": -83.805, "este": -83.755, "sur": 9.715, "norte": 9.780},
+    },
 }
-
-# Extensión del recorte (grados): PN Los Quetzales (SINAC v2023) más ~1 km.
-EXT = {"oeste": -83.882, "este": -83.780, "sur": 9.520, "norte": 9.650}
+EXT = None  # se fija en main() según el parque
 
 INTERVALO_CURVAS = 20.0
 INTERVALO_MAESTRAS = 100.0
@@ -88,46 +96,35 @@ def bilineal(z, lon0, lat0, dlon, dlat, lon, lat):
 
 
 def construir_senderos(ruta, a_wgs):
-    td = json.load(open(ruta, encoding="utf-8"))
+    """Lee fuentes/<parque>/senderos.json (salida de depurar_trazados.py): los trazados ya
+    vienen en CRTM05, depurados y orientados de inicio a fin, con sus rótulos y su fuente."""
+    fuente = json.load(open(ruta, encoding="utf-8"))
     feats = []
-    for clave, t in td.items():
-        pts = [(p["x"], p["y"]) for p in t["pts"]]
-        ramal = RAMALES.get(clave)
-        if not ramal:
-            da = math.dist(pts[0], ACCESO_CRTM05)
-            db = math.dist(pts[-1], ACCESO_CRTM05)
-            if db < da:
-                pts.reverse()
-        # Los ramales ya vienen del empalme hacia el final (verificado: el primer
-        # vértice del mirador coincide con el vértice jun_idx de Barajas).
+    for t in fuente["senderos"]:
+        pts = [tuple(p) for p in t["pts"]]
         tramos = [math.dist(pts[i], pts[i + 1]) for i in range(len(pts) - 1)]
         coords = []
         for x, y in pts:
             lon, lat = a_wgs.transform(x, y)
             coords.append([round(lon, 7), round(lat, 7)])
         props = {
-            "id": clave,
-            "nombre": ramal["nombre"] if ramal else clave,
-            "tipo": "ramal" if ramal else "sendero",
-            "padre": ramal["padre"] if ramal else None,
-            "rotulo_inicio": ramal["inicio"] if ramal else "Inicio (acceso)",
-            "rotulo_fin": ramal["fin"] if ramal else "Final",
+            "id": t["id"], "nombre": t["nombre"], "tipo": t["tipo"], "padre": t.get("padre"),
+            "rotulo_inicio": t["rotulo_inicio"], "rotulo_fin": t["rotulo_fin"],
             "longitud_m": round(sum(tramos), 1),
-            "longitud_catalogo_m": t.get("total_m"),
             "vertices": len(pts),
             "separacion_max_vertices_m": round(max(tramos), 1),
-            "fuente": "Catálogo de senderos de la app Mantenimiento de Senderos PNLQ "
-                      "(repositorio psforestal-rgb/BTMM-Senderos, CRTM05). "
-                      "Origen del levantamiento no documentado en ese repositorio.",
+            "fuente": t["fuente"],
         }
+        for k in ("nombre_corto", "en_frase", "etq_fin", "metodo", "longitud_catalogo_m",
+                  "longitud_anterior_m", "longitud_cruda_m"):
+            if t.get(k) is not None:
+                props[k] = t[k]
         feats.append({"type": "Feature", "properties": props,
                       "geometry": {"type": "LineString", "coordinates": coords}})
-    orden = {"Ojo de Agua": 0, "Barajas": 1, "Barajas_mirador": 2, "Zeledonia": 3}
-    feats.sort(key=lambda f: orden.get(f["properties"]["id"], 99))
-    return {"type": "FeatureCollection", "features": feats}
+    return {"type": "FeatureCollection", "features": feats}, fuente.get("acceso_crtm05")
 
 
-def construir_limites(ruta):
+def construir_limites(ruta, codigo):
     asp = json.load(open(ruta, encoding="utf-8"))
     marco = box(EXT["oeste"], EXT["sur"], EXT["este"], EXT["norte"])
     feats = []
@@ -135,14 +132,17 @@ def construir_limites(ruta):
         g = shape(f["geometry"])
         if not g.intersects(marco):
             continue
-        rec = g.intersection(marco)
+        # Solo el borde del área, recortado: así el corte del recorte no se dibuja como límite
+        rec = g.boundary.intersection(marco)
         if rec.is_empty:
             continue
+        if rec.geom_type not in ("LineString", "MultiLineString"):
+            rec = linemerge([x for x in getattr(rec, "geoms", [rec]) if x.geom_type == "LineString"])
         p = f["properties"]
         feats.append({"type": "Feature", "geometry": mapping(rec), "properties": {
             "codigo": p.get("codigo"), "nombre": f"{p.get('cat_manejo')} {p.get('nombre_asp')}",
             "version": p.get("version"), "area_hecta": p.get("area_hecta"),
-            "es_pnlq": p.get("codigo") == "P28"}})
+            "es_parque": p.get("codigo") == codigo}})
     # redondeo a 7 decimales (~1 cm)
     def red(c):
         if isinstance(c[0], (int, float)):
@@ -262,19 +262,29 @@ def construir_curvas(sub, lon0, lat0, dlon, dlat, salida):
 
 
 def main():
+    global EXT
     ap = argparse.ArgumentParser()
-    ap.add_argument("--senderos", required=True)
+    ap.add_argument("--parque", required=True, choices=sorted(PARQUES))
+    ap.add_argument("--senderos", required=True, help="fuentes/<parque>/senderos.json")
     ap.add_argument("--asp", required=True)
     ap.add_argument("--dem", required=True)
-    ap.add_argument("--salida", required=True)
+    ap.add_argument("--salida", required=True, help="carpeta data/<parque>/ del visor")
     a = ap.parse_args()
+    cfg = PARQUES[a.parque]
+    EXT = cfg["ext"]
     os.makedirs(a.salida, exist_ok=True)
     a_wgs = Transformer.from_crs(5367, 4326, always_xy=True)
 
-    sen = construir_senderos(a.senderos, a_wgs)
+    sen, acceso = construir_senderos(a.senderos, a_wgs)
+    for f in sen["features"]:
+        for lon, lat in f["geometry"]["coordinates"]:
+            if not (EXT["oeste"] < lon < EXT["este"] and EXT["sur"] < lat < EXT["norte"]):
+                raise SystemExit(f"{f['properties']['id']} sale de la extensión del recorte")
     json.dump(sen, open(os.path.join(a.salida, "senderos.geojson"), "w", encoding="utf-8"),
               ensure_ascii=False, separators=(",", ":"))
-    lim = construir_limites(a.asp)
+    lim = construir_limites(a.asp, cfg["asp"])
+    if not any(f["properties"]["es_parque"] for f in lim["features"]):
+        raise SystemExit(f"El límite {cfg['asp']} no entra en el recorte")
     json.dump(lim, open(os.path.join(a.salida, "limites.geojson"), "w", encoding="utf-8"),
               ensure_ascii=False, separators=(",", ":"))
 
@@ -285,14 +295,16 @@ def main():
     ncurvas = construir_curvas(sub, slon0, slat0, dlon, dlat, a.salida)
 
     meta = {
+        "parque": a.parque,
+        "nombre": cfg["nombre"],
         "construido": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-        "senderos": {"archivo": os.path.basename(a.senderos), "crs_origen": "EPSG:5367 (CR05/CRTM05)",
-                     "acceso_crtm05": ACCESO_CRTM05},
-        "limites": {"fuente": "SINAC, Áreas Silvestres Protegidas v2023 (agosto 2023); PNLQ código P28, "
-                              "versión de geometría 2019-11-19-001"},
+        "senderos": {"archivo": f"fuentes/{a.parque}/" + os.path.basename(a.senderos),
+                     "crs_origen": "EPSG:5367 (CR05/CRTM05)", "acceso_crtm05": acceso},
+        "limites": {"fuente": "SINAC, Áreas Silvestres Protegidas v2023 (agosto 2023); " + cfg["asp_texto"]},
         "dem": {"fuente": "Copernicus GLO-30 DSM (ESA / Airbus), 1 segundo de arco, altura sobre EGM2008",
                 "tesela": os.path.basename(a.dem), "recorte": EXT,
-                "filas": mdem["filas"], "columnas": mdem["columnas"]},
+                "filas": mdem["filas"], "columnas": mdem["columnas"],
+                "min_m": mdem["min_m"], "max_m": mdem["max_m"]},
         "curvas": {"intervalo_m": INTERVALO_CURVAS, "maestras_m": INTERVALO_MAESTRAS, "niveles": ncurvas,
                    "suavizado": "gaussiano binomial 5×5 (σ≈1 píxel)"},
         "relieve": rel,

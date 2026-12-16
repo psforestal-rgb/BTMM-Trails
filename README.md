@@ -1,12 +1,13 @@
-# Senderos PN Los Quetzales — visor
+# Senderos PN Los Quetzales y PN Tapantí — visor
 
-Aplicación web instalable (PWA) para ver los senderos del Parque Nacional Los Quetzales en el teléfono, con:
+Aplicación web instalable (PWA) para ver en el teléfono los senderos del Parque Nacional Los Quetzales y del Parque Nacional Tapantí-Macizo de la Muerte (sector Tapantí), con:
 
 - tu ubicación actual en el mapa (GPS del teléfono, con círculo de precisión y rumbo);
 - perfil altitudinal de cada sendero, con tu posición marcada;
 - distancia a lo largo del sendero hasta el inicio y hasta el final;
 - tiempo estimado hacia el inicio o hacia el final, según subas o bajes;
-- funcionamiento sin conexión (los senderos, el relieve, las curvas y los límites quedan guardados al abrirla una vez).
+- funcionamiento sin conexión (los senderos, el relieve, las curvas y los límites de los dos parques quedan guardados al abrirla una vez);
+- cambio de parque, para ver los senderos del otro antes de ir.
 
 Diseñada primero para teléfono (probada a 360 px de ancho). Sin servidor propio: son archivos estáticos para GitHub Pages.
 
@@ -14,7 +15,7 @@ Diseñada primero para teléfono (probada a 360 px de ancho). Sin servidor propi
 
 1. Abrí [el visor](https://psforestal-rgb.github.io/BTMM-Trails/) con conexión. Si aparece «Hay una versión nueva», tocá el aviso. En **Opciones** (arriba a la derecha) comprobá que diga **Listo sin conexión** antes de salir. Usá el fondo de relieve para tener cobertura local.
 2. Podés instalarlo desde el menú del navegador en Android o desde Compartir → Agregar a inicio en iPhone.
-3. Tocá el nombre de arriba para elegir Ojo de Agua, Barajas, su ramal al mirador o Zeledonia. La primera vista muestra la **ida** y el **total de ida y vuelta** por el mismo camino. El ramal se mide desde el cruce con Barajas.
+3. Tocá el nombre de arriba para elegir el **parque** (PN Los Quetzales o PN Tapantí) y el sendero. También podés cambiar de parque con «Ver PN …» en **Opciones**. Si tu ubicación cae en el otro parque, el visor te lo indica una vez. En Los Quetzales: Ojo de Agua, Barajas, su ramal al mirador o Zeledonia. En Tapantí: Principal, Árboles Caídos, Oropéndola, Pava-Catarata, su desvío y el Mirador de la Catarata. La primera vista muestra la **ida** y el **total de ida y vuelta** por el mismo camino. Los ramales se miden desde el cruce con su sendero.
 4. En el parque, tocá **Mi ubicación** y permití la ubicación precisa. Con selección automática se destaca el sendero cercano. Cuando la lectura es adecuada, las tarjetas indican lo que falta hasta cada extremo y el punto azul aparece también en el perfil. Si elegiste un sendero se mantiene esa selección.
 5. Tocá o arrastrá sobre el **perfil altitudinal** para ver la altura y el punto correspondiente del mapa. Con **Perfil** podés plegar o desplegar la gráfica.
 6. El ritmo automático ajusta el tiempo a tu avance. En **Opciones** podés elegir uno de los tres ritmos fijos, detener el GPS, cambiar capas, consultar las fuentes o importar un trazado GPX, KML, KMZ o GeoJSON (admite CRTM05 en GeoJSON). Los archivos importados quedan en ese teléfono.
@@ -23,15 +24,16 @@ Diseñada primero para teléfono (probada a 360 px de ancho). Sin servidor propi
 
 `?simular=<id>` recorre un sendero con una posición simulada. Podés ajustar `desde` (metros desde el inicio), `velocidad` (m/s, por defecto 1,2) y `desvio` (metros de desplazamiento lateral, para probar «fuera del sendero»).
 
-Ids (se aceptan también con guiones y sin tildes): `ojo-de-agua`, `barajas`, `barajas-mirador`, `zeledonia`. [Probar a 500 m del inicio de Barajas](https://psforestal-rgb.github.io/BTMM-Trails/?simular=barajas&desde=500&velocidad=0.9). Esta prueba usa una posición ficticia, sin encender el GPS. Tocá «Simulación · Salir» para volver al visor.
+Ids (se aceptan también con guiones y sin tildes): `ojo-de-agua`, `barajas`, `barajas-mirador`, `zeledonia`. En Tapantí se agrega `parque=tapanti`: `principal`, `arboles-caidos`, `oropendola`, `pava-catarata`, `pava-catarata-desvio`, `mirador-catarata`, por ejemplo `?parque=tapanti&simular=oropendola`. El parque se elige con `?parque=quetzales` o `?parque=tapanti`; sin ese parámetro abre el último que usaste. [Probar a 500 m del inicio de Barajas](https://psforestal-rgb.github.io/BTMM-Trails/?simular=barajas&desde=500&velocidad=0.9). Esta prueba usa una posición ficticia, sin encender el GPS. Tocá «Simulación · Salir» para volver al visor.
 
 ## Fuentes de datos
 
 | Capa | Fuente | Notas |
 |---|---|---|
-| Senderos | Catálogo de la app Mantenimiento de Senderos PNLQ (repositorio BTMM-Senderos, `TRAIL_DATA` en `index.html`), CRTM05 | El repositorio no documenta el método de levantamiento. Vértices separados hasta ~140 m (Ojo de Agua): el trazado es aproximado y en curvas cerradas la distancia puede quedar corta. |
-| Límites | SINAC, Áreas Silvestres Protegidas v2023 (PNLQ = código P28, geometría 2019-11-19-001), vía capa ya descargada y documentada en el repositorio ForestAlert | Se muestran también las ASP vecinas que entran en el recorte. |
-| Elevación | Copernicus GLO-30 DSM (ESA / Airbus), tesela N09 W084, 1″, alturas sobre EGM2008 | Modelo de **superficie**: bajo bosque incluye parte del dosel. Sirve para la forma del perfil y el desnivel relativo; la cota absoluta puede quedar alta. |
+| Senderos, Los Quetzales | Catálogo de la app Mantenimiento de Senderos PNLQ (repositorio BTMM-Senderos, `TRAIL_DATA` en `index.html`), CRTM05. Ojo de Agua y Barajas corregidos en 1.5.0 con un GPX unificado de un Garmin GPSMAP 65s (seis caminatas del 21 jul. al 5 oct. de 2026) | El repositorio del catálogo no documenta el método de levantamiento. Detalle de qué cambió en «Trazados (1.5.0)». |
+| Senderos, Tapantí | Shapefile «senderos» (5 archivos POLYLINEZ, CRTM05): recorridos de GPS Garmin grabados el 17 ago. 2022 | Depurados y suavizados en 1.5.0; ver «Trazados (1.5.0)». |
+| Límites | SINAC, Áreas Silvestres Protegidas v2023 (PN Los Quetzales = código P28; PN Tapantí-Macizo de la Muerte = código P24; geometría 2019-11-19-001), vía capa ya descargada y documentada en el repositorio ForestAlert | Se dibuja solo el borde de cada área, recortado a la extensión de cada parque (el corte del recorte no se dibuja como límite). Se muestran también las ASP vecinas que entran en el recorte. |
+| Elevación | Copernicus GLO-30 DSM (ESA / Airbus), tesela N09 W084 (cubre los dos parques), 1″, alturas sobre EGM2008 | Modelo de **superficie**: bajo bosque incluye parte del dosel. Sirve para la forma del perfil y el desnivel relativo; la cota absoluta puede quedar alta. |
 | Mapa base en línea | OpenStreetMap (teselas estándar) y Esri World Imagery | Solo con conexión; se guardan las teselas ya vistas (máx. 1500). No se descargan zonas completas por las políticas de uso de esos servicios. |
 
 No se usan rutas de Wikiloc, AllTrails u otras redes como senderos oficiales.
@@ -39,7 +41,7 @@ No se usan rutas de Wikiloc, AllTrails u otras redes como senderos oficiales.
 ## Método
 
 - **Proyección:** los senderos en CRTM05 (EPSG:5367) se pasan a WGS84 con PROJ al construir los datos. Para archivos GeoJSON en CRTM05 cargados por la persona, el visor usa su propia Transversa de Mercator (serie de Krüger, k₀ = 0,9999, λ₀ = −84°, FE = 500 000 m; diferencia con PROJ < 1 mm en las pruebas; se ignora el ajuste CR05→WGS84 de 4–20 cm).
-- **Orientación:** el inicio de cada sendero es el extremo más cercano al acceso común (centroide de las entradas del catálogo, CRTM05 520010, 1063047). El ramal al mirador empieza en el empalme con Barajas.
+- **Orientación:** en Los Quetzales, el inicio de cada sendero es el extremo más cercano al acceso común (centroide de las entradas del catálogo, CRTM05 520010, 1063047), y el ramal al mirador empieza en el empalme con Barajas. En Tapantí, Principal empieza en la entrada (extremo norte, CRTM05 523656, 1079264); Árboles Caídos, Oropéndola y Pava-Catarata empiezan en su empalme con Principal, y los ramales en su empalme.
 - **Perfil:** remuestreo cada 10 m sobre el trazado, interpolación bilineal en el DEM, media móvil centrada de 50 m (ventana simétrica que se acorta en los extremos). Ascenso y descenso acumulados con histéresis de 2 m.
 - **Posición sobre el sendero:** proyección ortogonal al segmento más cercano (en un plano local equirrectangular, error < 0,1 % a esta escala). Se calculan distancias restantes con lecturas de menos de 30 s, precisión de hasta 30 m y posición filtrada a 25 m o menos del trazado. En otro caso se muestra el recorrido completo. La distancia lateral no se suma a la distancia a los extremos.
 - **Filtro de la ubicación (desde 1.1.0):** filtro de Kalman de posición constante en metros locales. La incertidumbre crece con el tiempo según una velocidad de proceso de máx(2,5 m/s, 2 × la velocidad que informa el GPS); cada lectura pesa según su precisión informada. Se ignora una lectura con precisión peor que 60 m y peor que 3 veces la incertidumbre actual (típico de la ubicación por red), y se reinicia el filtro tras 60 s sin lecturas o ante un salto incompatible con ambas incertidumbres. En la prueba sintética (ruido blanco ±15 m, quieto) el error medio baja de 11,3 m a 3,1 m; caminando a 1,2 m/s con lecturas de ±8 m el retraso es de 3,3 m. El ruido real del GPS está correlado en el tiempo, así que la mejora en el campo será menor que en la prueba. `watchPosition` se pide con `maximumAge: 0` (sin posiciones guardadas).
@@ -53,14 +55,20 @@ No se usan rutas de Wikiloc, AllTrails u otras redes como senderos oficiales.
   
   El tiempo restante supone una caminata sin paradas. Al actualizar desde 1.2 se conservan las elecciones lenta y rápida. La configuración normal anterior pasa a automática.
 
-Resultados con la caminata normal (datos actuales; rápida = tiempo ÷ 1,2, lenta = tiempo ÷ 0,6):
+Resultados con la caminata normal (datos de 1.5.0; rápida = tiempo ÷ 1,2, lenta = tiempo ÷ 0,6):
 
-| Sendero | Longitud | Inicio → final | Sube / baja | Ida / vuelta |
-|---|---|---|---|---|
-| Ojo de Agua | 1,50 km | 2982 → 3023 m | 90 / 49 m | 23 / 22 min |
-| Barajas | 1,37 km | 2995 → 3043 m | 100 / 51 m | 23 / 21 min |
-| Barajas · desvío al mirador | 54 m | 3087 → 3090 m | 3 / 0 m | 1 / 1 min |
-| Zeledonia | 463 m | 2978 → 2970 m | 13 / 20 m | 7 / 7 min |
+| Parque | Sendero | Longitud | Inicio → final | Sube / baja | Ida / vuelta |
+|---|---|---|---|---|---|
+| Los Quetzales | Ojo de Agua | 1,56 km | 2984 → 3025 m | 91 / 50 m | 24 / 22 min |
+| Los Quetzales | Barajas | 1,23 km | 2994 → 3043 m | 100 / 51 m | 21 / 20 min |
+| Los Quetzales | Barajas · desvío al mirador | 59 m | 3085 → 3090 m | 5 / 1 m | 1 / 1 min |
+| Los Quetzales | Zeledonia | 463 m | 2978 → 2970 m | 13 / 20 m | 7 / 7 min |
+| Tapantí | Principal | 3,68 km | 1275 → 1431 m | 206 / 50 m | 56 / 48 min |
+| Tapantí | Árboles Caídos | 2,13 km | 1294 → 1282 m | 244 / 256 m | 52 / 52 min |
+| Tapantí | Oropéndola | 1,18 km | 1282 → 1282 m | 31 / 31 m | 16 / 15 min |
+| Tapantí | Pava-Catarata | 378 m | 1376 → 1319 m | 0 / 57 m | 6 / 8 min |
+| Tapantí | Pava-Catarata · desvío | 56 m | 1346 → 1338 m | 0 / 8 m | 1 / 1 min |
+| Tapantí | Mirador de la Catarata | 25 m | 1431 → 1438 m | 8 / 0 m | 1 / 1 min |
 
 Las elevaciones son del modelo de superficie (ver nota arriba).
 
@@ -69,6 +77,33 @@ Las elevaciones son del modelo de superficie (ver nota arriba).
 - El service worker precarga la aplicación y todos los datos (senderos, modelo de elevación, relieve, curvas y límites).
 - La página se sirve primero desde lo guardado (desde 1.1.0), para que abra al instante con señal débil; las versiones nuevas se ofrecen con el aviso «Hay una versión nueva».
 - Los paneles **Capas** y **Fuentes y método** muestran si todo está guardado, cuántas piezas de OpenStreetMap o de la imagen satelital hay guardadas y si el navegador podría borrar lo guardado por falta de espacio. Instalado en la pantalla de inicio, el visor pide almacenamiento persistente.
+
+## Cambios en 1.5.0: PN Tapantí y trazados corregidos
+
+- **PN Tapantí** con la misma estética: relieve sombreado, curvas cada 20 m (maestras cada 100 m) y límite SINAC (P24) en línea violeta discontinua. Recorte de datos: 83,805–83,755 °O, 9,715–9,780 °N (zona de senderos con 2 a 3 km de margen; el parque completo tiene 58 000 ha).
+- **Cambio de parque** desde el panel que abre el nombre de arriba («Parque y sendero») y desde Opciones («Ver PN …»). El cambio recarga el visor con `?parque=…`, vuelve a la selección automática de sendero y funciona sin conexión: los datos de los dos parques se precargan (con la aplicación, unos 2,9 MB en total). Los trazados importados se muestran en el parque donde caen; los que no caen en ninguno, en los dos.
+- Los textos de los ramales (botón de arriba, aviso de salida, tarjeta «Al mirador») salen de los datos de cada ramal, no del código.
+
+### Trazados (1.5.0)
+
+Herramientas: `tools/depurar_trazados.py` (pasos por sendero) y `tools/trazados.py` (operaciones geométricas), en CRTM05. Las entradas crudas (shapefile de Tapantí y GPX) no están en el repositorio porque traen otros recorridos y puntos de trabajo; `fuentes/<parque>/senderos.json` guarda el resultado, con la fuente, el método y las longitudes de cada sendero. Figuras de control con `--figuras`.
+
+**Tapantí** (todos los trazados nuevos, del shapefile de 2022):
+
+- Limpieza de cada grabación: se unen los tramos consecutivos (huecos de hasta 15 m; hasta 35 m al unir las tres pasadas que forman la línea de referencia de Principal); una nube de puntos de parada (6 m, 4 puntos o más) se reemplaza por su centro; se quitan idas y vueltas de menos de 20 m y rizos que se cruzan a sí mismos de menos de 60 m.
+- **Principal** (3,68 km; 8,26 km de grabación cruda en 5 pasadas): las pasadas se promedian con la mediana de sus cruces sobre la normal de una línea de referencia (suavizada 4 m), en cuatro iteraciones con bandas de 20, 14, 10 y 8 m, y solo con cruces casi perpendiculares (|cos| ≥ 0,7). Suavizado gaussiano final de 2 m. En tramos rectos el GPS grabó pocos puntos: hay vértices separados hasta 107 m donde la grabación tampoco tiene puntos intermedios.
+- **Árboles Caídos** (2,13 km) y **Oropéndola** (1,18 km): una sola pasada, suavizado gaussiano de 2,5 m. Conservan parte del temblor del GPS que no se puede promediar. Sus extremos se ajustan a la línea de Principal (0,2 a 4,4 m).
+- **Pava-Catarata** (378 m) y su **desvío** (56 m): ida y vuelta en la misma grabación, promediadas (bandas de 12, 9 y 7 m). El archivo no distingue los dos brazos del final: «desvío» es un nombre provisional para el brazo corto hacia el oeste. Empalmes ajustados 10,3 m y 5,1 m.
+- **Mirador de la Catarata** (25 m): tramo corto al final de Principal, sin suavizado apreciable.
+- Por qué se conservan las curvas cerradas: el suavizado final (σ de 2 a 2,5 m) solo redondea detalles de pocos metros, y el promedio usa la mediana, que no corta una curva cuando una sola pasada la recorta.
+
+**Los Quetzales** (GPX del GPSMAP 65s, caminatas del 21 jul., 29 jul., 19 ago., 16 sep., 24 sep. y 5 oct. de 2026, con sus puntos de paso del mismo día):
+
+- **Ojo de Agua:** reemplazado entero (cobertura del GPS 100 %). Pasa de 1 503 a 1 561 m. El nuevo trazado se aleja del anterior hasta 21 m; el 90 % de sus puntos queda a 7,5 m o menos.
+- **Barajas:** reemplazado salvo sus primeros ~33 m, desde el empalme con Ojo de Agua junto al acceso, que siguen como en el catálogo. Pasa de 1 373 a 1 231 m; se aleja del anterior hasta 13 m (90 % a 8,4 m o menos). Se conserva el zigzag cerrado de la ladera (CRTM05 ~520 260–520 290 E, 1 062 470–1 062 530 N), que el catálogo y los puntos de paso del 5 oct. muestran. En el tramo medio el catálogo tenía zigzags de 10 a 15 m que cuatro caminatas y los puntos de paso no muestran; quedan fuera.
+- **Barajas · desvío al mirador** y **Zeledonia:** sin cambios, porque el GPS no los recorrió (cobertura 37 % y 6 %). El inicio del desvío se movió 6,6 m para quedar sobre el nuevo Barajas, y los extremos de Barajas 1,2 m (junto al acceso) y 6 m (al sur) para quedar sobre Ojo de Agua.
+- Método: los puntos de cada caminata a 25 m o menos del sendero (y más cerca de él que de los otros senderos, para que en un empalme no se mezclen) forman pasadas. En cada tramo de 20 m la línea base sigue la pasada con los puntos más seguidos, y se mantiene en ella mientras la cubre: así entran enteras las curvas cerradas que esa pasada grabó. Luego se centra en la mediana de las pasadas (bandas de 10, 8 y 6 m; solo segmentos de 25 m o menos, porque las cuerdas largas cortan las curvas) y se suaviza 2 m.
+- Límite: en estas caminatas los puntos del GPS quedaron separados entre unos 20 y 70 m. Una curva más corta que esa separación puede no verse, y la longitud puede quedar corta. En Barajas, las mismas caminatas medidas punto a punto suman todavía menos que el trazado nuevo en el mismo tramo, así que su longitud real puede ser algo mayor que 1,23 km.
 
 ## Cambios en 1.4.0 y 1.4.1
 
@@ -88,7 +123,7 @@ Las elevaciones son del modelo de superficie (ver nota arriba).
 
 ### Límites del método
 
-- Entre vértices el trazado es una recta; hay tramos de hasta 139 m entre vértices. La proyección sobre el segmento es exacta respecto de esa recta, pero en una curva real que el trazado no recoge, el punto pegado y la distancia del aviso pueden diferir algunos metros del camino.
+- Entre vértices el trazado es una recta; hay tramos de hasta 139 m entre vértices (desde 1.5.0: hasta 57 m en Los Quetzales y 107 m en Tapantí). La proyección sobre el segmento es exacta respecto de esa recta, pero en una curva real que el trazado no recoge, el punto pegado y la distancia del aviso pueden diferir algunos metros del camino.
 - Con precisión de ±30 m, una distancia de 25 m está dentro del error del GPS. Por eso el aviso espera 10 s seguidos y se apaga a 20 m. Bajo dosel denso puede haber avisos sin haber salido o demoras para avisar.
 - El texto del aviso no cita una norma concreta. Si el parque quiere citar el reglamento o la ley, hay que reemplazar la frase en `js/app.js` (función `pintarAdvertencia`).
 
@@ -124,26 +159,39 @@ index.html, css/, js/          interfaz
 js/nucleo.js                   cálculos (proyección, perfil, tiempos); también corre en Node
 js/importar.js                 lectura de GPX/KML/KMZ/GeoJSON
 sw.js, manifest.webmanifest    PWA y modo sin conexión
-data/                          datos precalculados (no requieren ninguna API en el campo)
-tools/construir_datos.py       genera data/ desde las fuentes
-tools/pruebas_nucleo.js        pruebas de los cálculos
-fuentes/                       trazados de origen (CRTM05)
+data/quetzales/, data/tapanti/ datos precalculados de cada parque (no requieren ninguna API en el campo)
+tools/depurar_trazados.py      depura y suaviza los trazados (Tapantí) y corrige Los Quetzales con el GPX
+tools/trazados.py              operaciones geométricas de la depuración
+tools/construir_datos.py       genera data/<parque>/ desde fuentes/<parque>/senderos.json
+tools/pruebas_nucleo.js        pruebas de los cálculos y de los datos de los dos parques
+fuentes/quetzales/             catálogo CRTM05 original y trazados depurados
+fuentes/tapanti/               trazados depurados (CRTM05)
 vendor/leaflet/                Leaflet 1.9.4 (BSD-2)
 ```
 
 ## Regenerar los datos
 
-Requiere Python 3 con `numpy`, `pyproj`, `tifffile`, `imagecodecs`, `matplotlib`, `shapely` y `Pillow`.
+Requiere Python 3 con `numpy`, `pyproj`, `tifffile`, `imagecodecs`, `matplotlib`, `shapely`, `pyshp` y `Pillow`.
 
 ```
 # DEM: tesela pública de Copernicus GLO-30
 curl -o cop30_N09_W084.tif https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N09_00_W084_00_DEM/Copernicus_DSM_COG_10_N09_00_W084_00_DEM.tif
 
-python3 tools/construir_datos.py \
-  --senderos fuentes/senderos_crtm05_btmm-senderos.json \
-  --asp cr-asp-sinac-2023.geojson \
-  --dem cop30_N09_W084.tif \
-  --salida data
+# 1. Trazados (solo si cambian las entradas crudas, que no están en el repositorio)
+python3 tools/depurar_trazados.py \
+  --tapanti carpeta_del_shapefile_senderos \
+  --quetzales fuentes/quetzales/catalogo_crtm05_btmm-senderos.json \
+  --gpx GPSMAP65s_unificado.gpx \
+  --salida fuentes
+
+# 2. Datos de cada parque
+for p in quetzales tapanti; do
+  python3 tools/construir_datos.py --parque $p \
+    --senderos fuentes/$p/senderos.json \
+    --asp cr-asp-sinac-2023.geojson \
+    --dem cop30_N09_W084.tif \
+    --salida data/$p
+done
 ```
 
 Después de cambiar datos o código, subí `VERSION` en `sw.js` y en `js/app.js` para que los teléfonos reciban la versión nueva (aparece el aviso «Hay una versión nueva»).
@@ -168,4 +216,6 @@ Prueba de la interfaz sin navegador (jsdom; no prueba el diseño visual ni el GP
 cd tools/prueba-interfaz && npm install jsdom@24
 node prueba_paneles.js "$(cd ../.. && pwd)"
 node prueba_ui.js "$(cd ../.. && pwd)" '?simular=barajas&velocidad=40'
+node prueba_ui.js "$(cd ../.. && pwd)" '?parque=tapanti&simular=oropendola&velocidad=40'
+node prueba_parques.js "$(cd ../.. && pwd)"
 ```

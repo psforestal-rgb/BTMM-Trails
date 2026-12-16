@@ -1,7 +1,9 @@
 {
- "construido": "2026-12-16T02:23:08Z",
+ "parque": "quetzales",
+ "nombre": "PN Los Quetzales",
+ "construido": "2026-12-16T15:44:40Z",
  "senderos": {
-  "archivo": "senderos_crtm05_btmm-senderos.json",
+  "archivo": "fuentes/quetzales/senderos.json",
   "crs_origen": "EPSG:5367 (CR05/CRTM05)",
   "acceso_crtm05": [
    520010.0,
@@ -9,7 +11,7 @@
   ]
  },
  "limites": {
-  "fuente": "SINAC, Áreas Silvestres Protegidas v2023 (agosto 2023); PNLQ código P28, versión de geometría 2019-11-19-001"
+  "fuente": "SINAC, Áreas Silvestres Protegidas v2023 (agosto 2023); PN Los Quetzales, código P28, versión de geometría 2019-11-19-001"
  },
  "dem": {
   "fuente": "Copernicus GLO-30 DSM (ESA / Airbus), 1 segundo de arco, altura sobre EGM2008",
@@ -21,7 +23,9 @@
    "norte": 9.65
   },
   "filas": 471,
-  "columnas": 369
+  "columnas": 369,
+  "min_m": 1150.8687744140625,
+  "max_m": 3178.993896484375
  },
  "curvas": {
   "intervalo_m": 20.0,

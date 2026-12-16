@@ -1,8 +1,8 @@
-/* Visor de senderos del PN Los Quetzales — interfaz. Depende de Leaflet, Nucleo e Importar. */
+/* Visor de senderos de los PN Los Quetzales y Tapantí — interfaz. Depende de Leaflet, Nucleo e Importar. */
 (function () {
   'use strict';
   var N = window.Nucleo;
-  var VERSION = '1.4.1';
+  var VERSION = '1.5.0';
   var CLAVE_AJUSTES = 'pnlq-visor-ajustes';
   var CLAVE_IMPORTADOS = 'pnlq-visor-importados';
   var CERCA = 25; // m desde el trazado, independiente de la precisión
@@ -55,6 +55,70 @@
     avisoDist: null        // última distancia escrita en el aviso de fuera del sendero
   };
 
+  // ── Parque ──────────────────────────────────────────────────────────────
+  // Cada parque tiene sus datos en data/<id>/. «ext» es el recorte del relieve y del modelo de
+  // elevación (meta.json de cada parque): decide en qué parque se muestra un trazado importado y
+  // si tu ubicación cae en el otro parque.
+  var PARQUES = {
+    quetzales: { nombre: 'PN Los Quetzales', centro: [9.609, -83.818],
+      ext: { oeste: -83.882, este: -83.780, sur: 9.520, norte: 9.650 },
+      trazados: 'Los senderos vienen del catálogo de la aplicación Mantenimiento de Senderos PNLQ (repositorio ' +
+        'BTMM-Senderos), en CRTM05, convertidos a WGS84. Ese repositorio no documenta cómo se levantaron. En diciembre ' +
+        'de 2026, Ojo de Agua y Barajas se corrigieron con seis caminatas registradas con un GPS Garmin GPSMAP 65s entre ' +
+        'julio y octubre de 2026: en cada tramo el trazado sigue la grabación con los puntos más seguidos, para conservar ' +
+        'las curvas cerradas, se centra en la mediana de las pasadas donde hay varias y se suaviza con un filtro gaussiano ' +
+        'de 2 m. El desvío al mirador y Zeledonia siguen como en el catálogo porque el GPS no los recorrió. Los puntos del ' +
+        'GPS quedaron separados entre unos 20 y 70 m, así que una curva más corta que eso puede no verse y la distancia ' +
+        'puede quedar algo corta.',
+      inicio: 'El inicio de cada sendero es el extremo más cercano al acceso común (centroide de las entradas marcadas ' +
+        'en ese catálogo). En el ramal al mirador, el inicio es el empalme con Barajas.' },
+    tapanti: { nombre: 'PN Tapantí', centro: [9.747, -83.780],
+      ext: { oeste: -83.805, este: -83.755, sur: 9.715, norte: 9.780 },
+      trazados: 'Los senderos vienen de recorridos de GPS Garmin grabados el 17 de agosto de 2022 (archivo «senderos», ' +
+        'CRTM05), convertidos a WGS84. Se unieron los tramos de cada grabación y se quitaron las paradas, las idas y ' +
+        'vueltas cortas y los rizos del GPS. Donde el mismo tramo se grabó más de una vez (Principal y Pava-Catarata) se ' +
+        'tomó la mediana de las pasadas. Después se suavizó con un filtro gaussiano de 2 a 2,5 m, que conserva las ' +
+        'curvas cerradas. Árboles Caídos y Oropéndola tienen una sola pasada y conservan parte del temblor del GPS. En ' +
+        'tramos rectos el GPS grabó pocos puntos, por eso hay vértices muy separados. El archivo no distingue los dos ' +
+        'brazos del final de Pava-Catarata: «desvío» es un nombre provisional para el más corto.',
+      inicio: 'Principal empieza en la entrada del parque (extremo norte) y termina en el mirador de la catarata. ' +
+        'Árboles Caídos, Oropéndola y Pava-Catarata empiezan en su empalme con Principal: Árboles Caídos vuelve a ' +
+        'Principal más al sur y Oropéndola es un circuito que vuelve al mismo empalme. Los ramales (Mirador de la ' +
+        'Catarata y el desvío de Pava-Catarata) empiezan en su empalme.' }
+  };
+  var parque = (function () {
+    var p = null;
+    try { p = new URLSearchParams(location.search).get('parque'); } catch (e) { /* navegador viejo */ }
+    if (!Object.prototype.hasOwnProperty.call(PARQUES, p)) p = null;
+    if (!p) p = Object.prototype.hasOwnProperty.call(PARQUES, ajustes.parque) ? ajustes.parque : 'quetzales';
+    return p;
+  })();
+  var DATOS = 'data/' + parque + '/';
+  // La selección guardada es de un sendero del parque anterior: se vuelve a la automática
+  if (ajustes.parque && ajustes.parque !== parque) ajustes.seleccion = 'auto';
+  ajustes.parque = parque;
+  estado.parque = parque;
+  function parqueEn(lon, lat) {
+    var ids = Object.keys(PARQUES);
+    for (var i = 0; i < ids.length; i++) {
+      var e = PARQUES[ids[i]].ext;
+      if (lon > e.oeste && lon < e.este && lat > e.sur && lat < e.norte) return ids[i];
+    }
+    return null;
+  }
+  /** Parque donde cae un trazado (el de su primer vértice dentro de alguno), o null si queda fuera de los dos */
+  function parqueDeTrazado(coords) {
+    for (var i = 0; i < coords.length; i++) { var p = parqueEn(coords[i][0], coords[i][1]); if (p) return p; }
+    return null;
+  }
+  function cambiarParque(p) {
+    if (!Object.prototype.hasOwnProperty.call(PARQUES, p) || p === parque) return;
+    ajustes.parque = p; ajustes.seleccion = 'auto';
+    // En simulación no se guardan ajustes: el parque viaja en la dirección
+    guardarAjustes();
+    location.replace(location.pathname + '?parque=' + p);
+  }
+
   function leerJSON(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
   function guardarAjustes() {
     // En simulación la selección del sendero simulado no se guarda: se conserva la que había
@@ -67,7 +131,7 @@
   var mapa = L.map('mapa', { zoomControl: false, attributionControl: true, minZoom: 11, maxZoom: 19, preferCanvas: false,
     tap: false, zoomSnap: 0.5 });
   // Vista provisional sobre el parque mientras cargan los datos (el mapa necesita una vista para dibujar capas)
-  mapa.setView([9.56, -83.81], 13);
+  mapa.setView(PARQUES[parque].centro, 13);
   mapa.attributionControl.setPrefix('<a href="https://leafletjs.com" target="_blank" rel="noopener">Leaflet</a>');
   L.control.scale({ imperial: false, position: 'bottomleft' }).addTo(mapa);
   var lienzo = L.canvas({ padding: 0.3 });
@@ -148,13 +212,13 @@
   }
 
   Promise.all([
-    obtener('data/senderos.geojson'), obtener('data/dem.json'), obtener('data/dem.bin', 'bin'),
-    obtener('data/relieve.json'), obtener('data/meta.json')
+    obtener(DATOS + 'senderos.geojson'), obtener(DATOS + 'dem.json'), obtener(DATOS + 'dem.bin', 'bin'),
+    obtener(DATOS + 'relieve.json'), obtener(DATOS + 'meta.json')
   ]).then(function (r) {
     estado.dem = N.crearDEM(new Uint16Array(r[2]), r[1]);
     estado.meta = r[4];
     var rel = r[3];
-    bases.relieve = L.imageOverlay('data/relieve.jpg', [[rel.sur, rel.oeste], [rel.norte, rel.este]],
+    bases.relieve = L.imageOverlay(DATOS + 'relieve.jpg', [[rel.sur, rel.oeste], [rel.norte, rel.este]],
       { pane: 'relieve', className: 'relieve-pnlq', attribution: 'Relieve: Copernicus GLO-30 (© DLR, © Airbus, ESA)', interactive: false });
     ponerBase(ajustes.base);
     r[0].features.forEach(function (f) {
@@ -162,7 +226,8 @@
         props: f.properties, coords: f.geometry.coordinates });
     });
     (leerJSON(CLAVE_IMPORTADOS) || []).forEach(function (imp) {
-      try { agregarSendero(imp); } catch (e) { console.warn('Trazado importado inválido', e); }
+      // Un trazado importado se muestra en el parque donde cae; si no cae en ninguno, en los dos
+      try { var p = parqueDeTrazado(imp.coords); if (p && p !== parque) return; agregarSendero(imp); } catch (e) { console.warn('Trazado importado inválido', e); }
     });
     grupo = L.featureGroup(estado.senderos.filter(function (s) { return s.oficial; }).map(function (s) { return s.capa; }));
     var elegido = buscar(ajustes.seleccion);
@@ -183,17 +248,17 @@
   });
 
   function cargarCapasSecundarias() {
-    obtener('data/limites.geojson').then(function (g) {
+    obtener(DATOS + 'limites.geojson').then(function (g) {
       capaLimites = L.geoJSON(g, {
         renderer: lienzo, interactive: false,
         style: function (f) {
-          return f.properties.es_pnlq ? { color: '#675377', weight: 2, opacity: 0.82, fill: false, dashArray: '9 6' }
+          return f.properties.es_parque ? { color: '#675377', weight: 2, opacity: 0.82, fill: false, dashArray: '9 6' }
             : { color: '#656454', weight: 1.3, opacity: 0.68, fill: false, dashArray: '3 6' };
         }
       });
       if (ajustes.limites) capaLimites.addTo(mapa);
     }).catch(function (e) { console.warn(e); });
-    obtener('data/curvas.geojson').then(function (g) {
+    obtener(DATOS + 'curvas.geojson').then(function (g) {
       capaCurvas = L.geoJSON(g, {
         pane: 'curvas', renderer: L.canvas({ pane: 'curvas', padding: 0.3 }), interactive: false,
         style: function (f) {
@@ -434,6 +499,15 @@
     }
     var primera = !estado.posicion;
     estado.vencida = false;
+    // Una vez por sesión: si la ubicación cae en el otro parque, se indica cómo cambiar
+    if (!estado.simulacion && !estado.avisoParque && c.accuracy <= 500) {
+      var pq = parqueEn(f.lon, f.lat);
+      if (pq && pq !== parque) {
+        estado.avisoParque = true;
+        aviso('Tu ubicación está en el ' + PARQUES[pq].nombre + '. Para ver sus senderos, tocá el nombre del parque ' +
+          'arriba o «Ver ' + PARQUES[pq].nombre + '» en Opciones.', 12000);
+      }
+    }
     estado.posicion = { lon: f.lon, lat: f.lat, precision: c.accuracy, sigma: f.sigma, altitud: c.altitude,
       precAlt: c.altitudeAccuracy, rumbo: c.heading, velocidad: c.speed, hora: hora };
     clearTimeout(vencimiento);
@@ -543,7 +617,7 @@
     // El texto se reescribe solo si la distancia cambió 5 m o más: el aviso no se vuelve a anunciar con cada lectura
     if (el.hidden || estado.avisoDist === null || Math.abs(a.dist - estado.avisoDist) >= 5) {
       estado.avisoDist = a.dist;
-      var nombre = a.s.tipo === 'ramal' ? 'del ramal al mirador' : 'del sendero ' + a.s.nombre;
+      var nombre = a.s.tipo === 'ramal' ? (a.s.props.en_frase || 'del ramal ' + a.s.nombre) : 'del sendero ' + a.s.nombre;
       $('#fs-texto').textContent = 'Estás a ' + miles(a.dist) + ' m ' + nombre + '. Está prohibido salir de los senderos del parque. Regresá a la línea marcada en el mapa.';
       $('#fs-gps').textContent = 'En línea recta desde tu posición estimada · GPS ±' + miles(a.precision) + ' m';
     }
@@ -606,7 +680,7 @@
         medido.kmh === null ? 'Midiendo tu ritmo…' :
         'A tu ritmo · ' + medido.kmh.toFixed(1).replace('.', ',') + ' km/h';
       $('#h-etq-inicio').textContent = ramal ? 'Al cruce' : 'Al inicio';
-      $('#h-etq-fin').textContent = ramal ? 'Al mirador' : 'Al final';
+      $('#h-etq-fin').textContent = ramal ? (s.props.etq_fin || 'Al final') : 'Al final';
       valores = N.haciaExtremos(d, pr.s, factor);
       destino = sentidoActual();
     } else {
@@ -614,10 +688,10 @@
       lugar.className = fuera ? 'lugar fuera' : 'lugar';
       lugar.textContent = ramal ? 'Ramal desde el cruce' : 'Recorrido completo';
       if (fuera) nota = 'A ' + N.fmtDist(pr.dist) + ' del ' + (ramal ? 'ramal' : 'sendero') + ' en línea recta';
-      else if (ramal) nota = 'Empalme con Barajas';
+      else if (ramal) nota = s.props.rotulo_inicio || 'Desde el empalme';
       else if (!ajustes.ritmo) nota = 'Tiempo estimado sin paradas';
       $('#h-etq-inicio').textContent = 'Ida y vuelta';
-      $('#h-etq-fin').textContent = ramal ? 'Al mirador' : 'Ida';
+      $('#h-etq-fin').textContent = ramal ? (s.props.etq_fin || 'Ida') : 'Ida';
       valores = {
         inicio: { distancia: 2 * d.longitud, tiempo: e ? (e.tiempoIda + e.tiempoVuelta) / factor : null,
           sube: e && (e.baja + e.sube), baja: e && (e.baja + e.sube) },
@@ -841,6 +915,16 @@
   document.querySelectorAll('.panel .cerrar').forEach(function (b) { b.addEventListener('click', cerrarPaneles); });
   document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cerrarPaneles(); });
   $('#m-version').textContent = 'v' + VERSION;
+  // ── Cambio de parque ────────────────────────────────────────────────────
+  var otroParque = parque === 'quetzales' ? 'tapanti' : 'quetzales';
+  $('#b-parque-txt').textContent = PARQUES[parque].nombre;
+  document.title = 'Senderos · ' + PARQUES[parque].nombre;
+  $('#b-otro-parque-txt').textContent = 'Ver ' + PARQUES[otroParque].nombre;
+  $('#b-otro-parque').addEventListener('click', function () { cambiarParque(otroParque); });
+  document.querySelectorAll('input[name="parque"]').forEach(function (i) {
+    i.checked = i.value === parque;
+    i.addEventListener('change', function () { if (i.checked) cambiarParque(i.value); });
+  });
   $('#b-menu').addEventListener('click', function () { pintarSinConexion('#m-sin-conexion'); abrirPanel('#p-menu'); });
   $('#b-sendero').addEventListener('click', function () { pintarSelector(); abrirPanel('#p-senderos'); });
   $('#b-capas').addEventListener('click', function () { pintarSinConexion('#c-sin-conexion'); abrirPanel('#p-capas'); });
@@ -848,8 +932,8 @@
 
   function pintarSelector() {
     var s = estado.activo;
-    $('#b-sendero-txt').textContent = s ? (s.tipo === 'ramal' ? 'Ramal al mirador' : s.nombre) : 'Elegir sendero';
-    $('#b-sendero').setAttribute('aria-label', 'Elegir sendero. ' + (s ? s.nombre : '') +
+    $('#b-sendero-txt').textContent = s ? (s.tipo === 'ramal' ? (s.props.nombre_corto || s.nombre) : s.nombre) : 'Elegir sendero';
+    $('#b-sendero').setAttribute('aria-label', PARQUES[parque].nombre + '. Elegir parque y sendero. ' + (s ? s.nombre : '') +
       (ajustes.seleccion === 'auto' ? '. Selección automática' : ''));
     var lista = $('#lista-senderos');
     var h = '<li><button data-id="auto" class="' + (ajustes.seleccion === 'auto' ? 'sel' : '') + '"><b>Automático</b><small>El sendero más cercano a tu ubicación</small></button></li>';
@@ -858,9 +942,13 @@
       h += '<li><button data-id="' + esc(x.id) + '" class="' + (ajustes.seleccion === x.id ? 'sel' : '') + '"><b>' + esc(x.nombre) +
         (x.oficial ? '' : ' <span class="etq">importado</span>') + '</b><small>' + N.fmtDist(x.datos.longitud) +
         (e ? ' · ↑ ' + miles(e.sube) + ' m · ↓ ' + miles(e.baja) + ' m · ida ≈ ' + N.fmtTiempo(e.tiempoIda / (ajustes.ritmo || 1)) : '') + '</small>' +
-        (x.tipo === 'ramal' ? '<small class="ramal">Solo desde el cruce con Barajas</small>' : '') + '</button></li>';
+        (x.tipo === 'ramal' ? '<small class="ramal">Solo desde el cruce con ' + esc(nombrePadre(x)) + '</small>' : '') + '</button></li>';
     });
     lista.innerHTML = h;
+  }
+  function nombrePadre(x) {
+    var p = x.props && x.props.padre && buscar(x.props.padre);
+    return p ? p.nombre : 'su sendero';
   }
   $('#lista-senderos').addEventListener('click', function (ev) {
     var b = ev.target.closest('button[data-id]'); if (b) elegir(b.getAttribute('data-id'));
@@ -937,7 +1025,9 @@
       catch (e) { aviso('El trazado se muestra, pero no se pudo guardar en el teléfono (almacenamiento lleno).'); }
       elegir(nuevos[0].id);
       var fuera = nuevos.filter(function (s) { return !s.datos.conPerfil; }).length;
+      var pImp = parqueDeTrazado(nuevos[0].def.coords);
       aviso('Cargué ' + nuevos.length + (nuevos.length === 1 ? ' trazado' : ' trazados') + ' de ' + f.name + '.' +
+        (pImp && pImp !== parque ? ' Queda en el ' + PARQUES[pImp].nombre + ' y se mostrará con sus senderos.' : '') +
         (r.avisos.length ? ' ' + r.avisos.join(' ') : '') +
         (fuera ? ' ' + fuera + ' sin perfil porque salen del modelo de elevación y no traen elevación propia.' : ''));
     }).catch(function (e) { aviso('No pude leer el archivo: ' + e.message); });
@@ -982,14 +1072,21 @@
   function pintarInfo() {
     var m = estado.meta || {};
     $('#i-version').textContent = 'Versión ' + VERSION + (m.construido ? ' · datos generados ' + new Date(m.construido).toLocaleDateString('es-CR', { timeZone: 'America/Costa_Rica' }) : '');
-    var tabla = '';
+    var P = PARQUES[parque];
+    $('#i-trazados').textContent = P.nombre + '. ' + P.trazados;
+    $('#i-inicio').textContent = P.inicio;
+    if (m.limites && m.limites.fuente) $('#i-limites').textContent = m.limites.fuente;
+    var tabla = '', sep = 0;
     estado.senderos.filter(function (s) { return s.oficial; }).forEach(function (s) {
-      var e = s.datos.estad;
-      tabla += '<li><b>' + esc(s.nombre) + '</b>: ' + N.fmtDist(s.datos.longitud) + ', ' + s.props.vertices +
+      var e = s.datos.estad, ant = s.props.longitud_anterior_m;
+      sep = Math.max(sep, s.props.separacion_max_vertices_m || 0);
+      tabla += '<li><b>' + esc(s.nombre) + '</b>: ' + N.fmtDist(s.datos.longitud) +
+        (ant && Math.abs(ant - s.datos.longitud) >= 1 ? ' (antes ' + N.fmtDist(ant) + ')' : '') + ', ' + s.props.vertices +
         ' vértices (separación máxima ' + miles(s.props.separacion_max_vertices_m) + ' m)' +
         (e ? ', ' + miles(e.zInicio) + ' → ' + miles(e.zFin) + ' m, ↑' + miles(e.sube) + ' ↓' + miles(e.baja) + ' m' : '') + '.</li>';
     });
     $('#i-senderos').innerHTML = tabla;
+    $('#i-sep').textContent = miles(sep);
   }
 
   // ── Estado de lo guardado para usar sin conexión ────────────────────────
@@ -998,10 +1095,12 @@
     './', 'index.html', 'manifest.webmanifest', 'css/estilos.css',
     'js/nucleo.js', 'js/importar.js', 'js/app.js', 'vendor/leaflet/leaflet.js',
     'vendor/leaflet/leaflet.css', 'vendor/leaflet/images/layers.png', 'vendor/leaflet/images/layers-2x.png', 'vendor/leaflet/images/marker-icon.png',
-    'vendor/leaflet/images/marker-icon-2x.png', 'vendor/leaflet/images/marker-shadow.png', 'data/senderos.geojson', 'data/dem.json',
-    'data/dem.bin', 'data/relieve.json', 'data/relieve.jpg', 'data/curvas.geojson',
-    'data/limites.geojson', 'data/meta.json', 'icons/icono-180.png', 'icons/icono-192.png',
-    'icons/icono-512.png', 'icons/icono-maskable-512.png'
+    'vendor/leaflet/images/marker-icon-2x.png', 'vendor/leaflet/images/marker-shadow.png',
+    'data/quetzales/senderos.geojson', 'data/quetzales/dem.json', 'data/quetzales/dem.bin', 'data/quetzales/relieve.json',
+    'data/quetzales/relieve.jpg', 'data/quetzales/curvas.geojson', 'data/quetzales/limites.geojson', 'data/quetzales/meta.json',
+    'data/tapanti/senderos.geojson', 'data/tapanti/dem.json', 'data/tapanti/dem.bin', 'data/tapanti/relieve.json',
+    'data/tapanti/relieve.jpg', 'data/tapanti/curvas.geojson', 'data/tapanti/limites.geojson', 'data/tapanti/meta.json',
+    'icons/icono-180.png', 'icons/icono-192.png', 'icons/icono-512.png', 'icons/icono-maskable-512.png'
   ];
   function pintarSinConexion(sel) {
     var el = $(sel); if (!el) return;
@@ -1057,6 +1156,7 @@
     document.body.classList.add('simulando');
     $('#simulacion').hidden = false;
     $('#simulacion').textContent = 'Simulación · Salir ×';
+    $('#simulacion').href = './?parque=' + parque;
     $('#gps-boton').textContent = 'Centrar';
     $('#simulacion').title = 'Posición ficticia que recorre el sendero ida y vuelta; el GPS real no se usa.';
     function paso() {
@@ -1117,5 +1217,5 @@
   $('#sin-red').hidden = navigator.onLine;
 
   // Exponer para depuración
-  window.VisorPNLQ = { estado: estado, mapa: mapa, ajustes: ajustes };
+  window.VisorPNLQ = { estado: estado, mapa: mapa, ajustes: ajustes, parque: parque, PARQUES: PARQUES };
 })();

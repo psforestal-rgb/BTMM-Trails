@@ -1,9 +1,10 @@
-/* Service worker del visor de senderos PNLQ.
-   - Precarga la aplicación y todos sus datos (senderos, DEM, relieve, curvas, límites): funciona sin conexión.
+/* Service worker del visor de senderos (PN Los Quetzales y PN Tapantí).
+   - Precarga la aplicación y los datos de los dos parques (senderos, DEM, relieve, curvas, límites):
+     funciona sin conexión y permite ver el otro parque antes de ir.
    - Teselas de OpenStreetMap y Esri: se guardan solo las que la persona ya vio (sin descarga masiva,
      por las políticas de uso de esos servicios), con un tope de entradas. */
 'use strict';
-var VERSION = '1.4.1';
+var VERSION = '1.5.0';
 var CACHE_APP = 'pnlq-app-' + VERSION;
 var CACHE_TESELAS = 'pnlq-teselas-v1';
 var MAX_TESELAS = 1500;
@@ -23,14 +24,22 @@ var ARCHIVOS = [
   'vendor/leaflet/images/marker-icon.png',
   'vendor/leaflet/images/marker-icon-2x.png',
   'vendor/leaflet/images/marker-shadow.png',
-  'data/senderos.geojson',
-  'data/dem.json',
-  'data/dem.bin',
-  'data/relieve.json',
-  'data/relieve.jpg',
-  'data/curvas.geojson',
-  'data/limites.geojson',
-  'data/meta.json',
+  'data/quetzales/senderos.geojson',
+  'data/quetzales/dem.json',
+  'data/quetzales/dem.bin',
+  'data/quetzales/relieve.json',
+  'data/quetzales/relieve.jpg',
+  'data/quetzales/curvas.geojson',
+  'data/quetzales/limites.geojson',
+  'data/quetzales/meta.json',
+  'data/tapanti/senderos.geojson',
+  'data/tapanti/dem.json',
+  'data/tapanti/dem.bin',
+  'data/tapanti/relieve.json',
+  'data/tapanti/relieve.jpg',
+  'data/tapanti/curvas.geojson',
+  'data/tapanti/limites.geojson',
+  'data/tapanti/meta.json',
   'icons/icono-180.png',
   'icons/icono-192.png',
   'icons/icono-512.png',

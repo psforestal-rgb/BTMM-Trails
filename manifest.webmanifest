@@ -1,7 +1,7 @@
 {
-  "name": "Senderos PN Los Quetzales",
-  "short_name": "Senderos PNLQ",
-  "description": "Visor de los senderos del Parque Nacional Los Quetzales con ubicación, perfil altitudinal, distancias y tiempos estimados. Funciona sin conexión.",
+  "name": "Senderos PN Los Quetzales y PN Tapantí",
+  "short_name": "Senderos PN",
+  "description": "Visor de los senderos de los parques nacionales Los Quetzales y Tapantí con ubicación, perfil altitudinal, distancias y tiempos estimados. Funciona sin conexión.",
   "lang": "es-CR",
   "id": "./",
   "start_url": "./",

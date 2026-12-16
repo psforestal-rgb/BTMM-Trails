@@ -1,4 +1,4 @@
-/* Senderos PN Los Quetzales. Los controles respetan la zona segura del teléfono. */
+/* Senderos PN Los Quetzales y PN Tapantí. Los controles respetan la zona segura del teléfono. */
 :root {
   --verde:#174733; --verde-2:#27704b; --rojo:#a12d50; --texto:#172e28; --texto-2:#415850;
   --fondo:#fff; --fondo-2:#f1f6f3; --borde:#d7e4de; --azul:#135ed0; --radio:15px;
@@ -119,6 +119,9 @@ body.simulando .sin-red{left:auto;right:var(--der)}
 .ritmo span{display:grid;place-items:center;min-height:44px;background:var(--fondo-2);font-size:14px;font-weight:650;border-radius:11px}
 .ritmo input:checked+span{background:var(--verde);color:white}
 .ritmo input:focus-visible+span{outline:3px solid var(--azul)}
+.parques{margin:0;grid-template-columns:repeat(2,minmax(0,1fr))}
+.parques span{padding:4px 6px;text-align:center;line-height:1.2}
+.parques-nota{margin:8px 0 14px}
 .opciones-lista{margin:12px 0}
 .opciones-lista button{width:100%;background:white;border:0;border-top:1px solid var(--borde);display:flex;align-items:center;gap:13px;text-align:left;min-height:52px;font-size:15px;font-weight:620;color:var(--verde)}
 .opciones-lista button::after{content:"›";font-size:23px;color:var(--texto-2);margin-left:auto}
