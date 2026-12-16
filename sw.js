@@ -3,7 +3,7 @@
    - Teselas de OpenStreetMap y Esri: se guardan solo las que la persona ya vio (sin descarga masiva,
      por las políticas de uso de esos servicios), con un tope de entradas. */
 'use strict';
-var VERSION = '1.0.0';
+var VERSION = '1.1.0';
 var CACHE_APP = 'pnlq-app-' + VERSION;
 var CACHE_TESELAS = 'pnlq-teselas-v1';
 var MAX_TESELAS = 1500;
@@ -103,9 +103,13 @@ self.addEventListener('fetch', function (ev) {
   if (url.origin !== self.location.origin) return;
 
   if (req.mode === 'navigate') {
-    // La página: red primero (para recibir cambios) y si no hay red, la copia guardada
-    ev.respondWith(fetch(req).catch(function () {
-      return caches.match('index.html', { cacheName: CACHE_APP });
+    // La página: primero la copia guardada de esta versión. Con señal débil en el sendero, pedirla a la red
+    // primero puede dejar la pantalla en blanco hasta que la conexión se rinda. Los cambios llegan igual:
+    // el navegador revisa sw.js al abrir la página y la versión nueva se ofrece con el aviso «Hay una versión nueva».
+    ev.respondWith(caches.match(req, { cacheName: CACHE_APP, ignoreSearch: true }).then(function (r) {
+      return r || fetch(req).catch(function () {
+        return caches.match('index.html', { cacheName: CACHE_APP });
+      });
     }));
     return;
   }

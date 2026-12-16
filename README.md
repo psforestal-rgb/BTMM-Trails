@@ -42,7 +42,9 @@ No se usan rutas de Wikiloc, AllTrails u otras redes como senderos oficiales.
 - **Orientación:** el inicio de cada sendero es el extremo más cercano al acceso común (centroide de las entradas del catálogo, CRTM05 520010, 1063047). El ramal al mirador empieza en el empalme con Barajas.
 - **Perfil:** remuestreo cada 10 m sobre el trazado, interpolación bilineal en el DEM, media móvil centrada de 50 m (ventana simétrica que se acorta en los extremos). Ascenso y descenso acumulados con histéresis de 2 m.
 - **Posición sobre el sendero:** proyección ortogonal al segmento más cercano (en un plano local equirrectangular, error < 0,1 % a esta escala). Se considera «sobre el sendero» si la distancia es menor que máx(25 m, precisión del GPS). La distancia lateral no se suma a la distancia a los extremos.
-- **Tiempo:** función de Tobler, v = 6·e^(−3,5·|S + 0,05|) km/h, integrada cada 10 m en el sentido de la marcha. El ritmo elegido divide la velocidad (factor 1, 0,85, 0,7, 0,5). No incluye pausas.
+- **Filtro de la ubicación (desde 1.1.0):** filtro de Kalman de posición constante en metros locales. La incertidumbre crece con el tiempo según una velocidad de proceso de máx(2,5 m/s, 2 × la velocidad que informa el GPS); cada lectura pesa según su precisión informada. Se ignora una lectura con precisión peor que 60 m y peor que 3 veces la incertidumbre actual (típico de la ubicación por red), y se reinicia el filtro tras 60 s sin lecturas o ante un salto incompatible con ambas incertidumbres. En la prueba sintética (ruido blanco ±15 m, quieto) el error medio baja de 11,3 m a 3,1 m; caminando a 1,2 m/s con lecturas de ±8 m el retraso es de 3,3 m. El ruido real del GPS está correlado en el tiempo, así que la mejora en el campo será menor que en la prueba. `watchPosition` se pide con `maximumAge: 0` (sin posiciones guardadas).
+- **Sentido de la marcha (desde 1.1.0):** si en los últimos 30 s la posición proyectada avanzó al menos 15 m (8 m en ramales de menos de 300 m) hacia un extremo, esa tarjeta se resalta con «Vas hacia acá».
+- **Tiempo:** función de Tobler («Normal» en el selector de ritmo), v = 6·e^(−3,5·|S + 0,05|) km/h, integrada cada 10 m en el sentido de la marcha. El ritmo elegido divide la velocidad (factor 1, 0,85, 0,7, 0,5). No incluye pausas.
 
 Resultados con el ritmo normal (datos actuales):
 
@@ -54,6 +56,23 @@ Resultados con el ritmo normal (datos actuales):
 | Zeledonia | 463 m | 2978 → 2970 m | 13 / 20 m | 7 / 7 min |
 
 Las elevaciones son del modelo de superficie (ver nota arriba).
+
+## Sin conexión
+
+- El service worker precarga la aplicación y todos los datos (senderos, modelo de elevación, relieve, curvas y límites).
+- La página se sirve primero desde lo guardado (desde 1.1.0), para que abra al instante con señal débil; las versiones nuevas se ofrecen con el aviso «Hay una versión nueva».
+- Los paneles **Capas** y **Fuentes y método** muestran si todo está guardado, cuántas piezas de OpenStreetMap o de la imagen satelital hay guardadas y si el navegador podría borrar lo guardado por falta de espacio. Instalado en la pantalla de inicio, el visor pide almacenamiento persistente.
+
+## Cambios en 1.1.0 (revisión de diseño, uso, ubicación y modo sin conexión)
+
+- El mapa encuadra y centra tu posición en la parte que no tapa la hoja inferior; la escala y la atribución quedan sobre la hoja.
+- Hoja más baja (perfil de 120 px, máximo 55 % de la pantalla) y se recuerda si la dejaste plegada.
+- Nombres de los senderos sobre el mapa desde el acercamiento 14 (el desvío al mirador desde el 17); el sendero activo lleva un borde blanco que lo distingue y se lee sobre la imagen satelital.
+- En pantallas táctiles se ocultan los botones + y − (el zoom se hace con dos dedos).
+- Textos más claros: «sube X m · baja Y m» en vez de flechas, ritmo «Normal» en vez de «Tobler», elevaciones marcadas como «(modelo)».
+- Filtro de la ubicación, aviso de precisión baja (> ±30 m), lecturas por red descartadas y se corrigió que el aviso «Buscando señal GPS…» no se ocultaba al llegar la primera posición.
+- Tarjeta resaltada con «Vas hacia acá» según el sentido de la marcha.
+- Aviso de simulación más pequeño, fuera del centro del mapa.
 
 ## Estructura
 

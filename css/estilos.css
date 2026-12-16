@@ -37,9 +37,9 @@ button { font: inherit; color: inherit; }
   box-shadow: var(--sombra); max-width: calc(100vw - 24px); text-align: center;
 }
 .cargando { top: 45%; }
-.simulacion { top: calc(var(--sup) + 60px); background: #7a3cff; }
+.simulacion { top: calc(var(--sup) + 62px); left: 10px; transform: none; background: #7a3cff; font-size: 11px; padding: 4px 10px; max-width: calc(100vw - 86px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: .92; }
 .sin-red { top: calc(var(--sup) + 60px); background: #5d4037; }
-body.simulando .sin-red { top: calc(var(--sup) + 100px); }
+body.simulando .sin-red { top: calc(var(--sup) + 90px); }
 
 /* Barra superior */
 .barra {
@@ -76,7 +76,7 @@ body.simulando .sin-red { top: calc(var(--sup) + 100px); }
 .hoja {
   position: fixed; z-index: 1001; left: 0; right: 0; bottom: 0;
   background: var(--fondo); border-radius: 18px 18px 0 0; box-shadow: 0 -2px 14px rgba(0, 0, 0, .2);
-  padding: 4px 14px calc(var(--inf) + 10px); max-height: 62vh; max-height: 62dvh; overflow-y: auto;
+  padding: 4px 14px calc(var(--inf) + 10px); max-height: 55vh; max-height: 55dvh; overflow-y: auto;
   -webkit-overflow-scrolling: touch;
 }
 .asa { display: block; width: 100%; height: 22px; border: 0; background: none; cursor: pointer; padding: 0; }
@@ -101,12 +101,14 @@ body.simulando .sin-red { top: calc(var(--sup) + 100px); }
 .punto.f { background: var(--rojo); }
 .t-dist { font-size: 24px; font-weight: 700; margin-top: 2px; font-variant-numeric: tabular-nums; }
 .t-tiempo { font-size: 15px; font-weight: 600; color: var(--verde); }
-.t-desn { font-size: 12px; color: var(--texto-2); font-variant-numeric: tabular-nums; white-space: pre; }
+.t-desn { font-size: 12px; color: var(--texto-2); font-variant-numeric: tabular-nums; }
 .t-nota { font-size: 11px; color: var(--texto-2); margin-top: 2px; }
 .t-nota:empty { display: none; }
+.tarjeta.destino { background: #e3f0e4; box-shadow: inset 0 0 0 2px var(--verde-2); }
+.tarjeta.destino .t-nota { color: var(--verde); font-weight: 700; }
 
 .hoja.plegada .h-cuerpo { display: none; }
-.perfil { display: block; width: 100%; height: 140px; margin-top: 10px; touch-action: none; user-select: none; -webkit-user-select: none; }
+.perfil { display: block; width: 100%; height: 120px; margin-top: 10px; touch-action: none; user-select: none; -webkit-user-select: none; }
 .p-guia { stroke: #e3e7e2; stroke-width: 1; }
 .p-eje { font-size: 10px; fill: var(--texto-2); }
 .p-area { fill: rgba(46, 125, 50, .18); }
@@ -123,11 +125,11 @@ body.simulando .sin-red { top: calc(var(--sup) + 100px); }
 .p-toque { fill: transparent; cursor: crosshair; }
 .p-vacio { font-size: 12px; fill: var(--texto-2); }
 
-.ritmo { border: 0; margin: 8px 0 0; padding: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.ritmo legend { float: left; font-size: 12px; color: var(--texto-2); margin-right: 4px; padding: 0; }
+.ritmo { border: 0; margin: 8px 0 0; padding: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+.ritmo legend { float: left; font-size: 12px; color: var(--texto-2); margin-right: 2px; padding: 0; }
 .ritmo label { position: relative; }
 .ritmo input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
-.ritmo span { display: inline-block; min-height: 34px; line-height: 34px; padding: 0 11px; border-radius: 17px; background: var(--fondo-2); font-size: 13px; font-weight: 600; }
+.ritmo span { display: inline-block; min-height: 36px; line-height: 36px; padding: 0 9px; border-radius: 17px; background: var(--fondo-2); font-size: 13px; font-weight: 600; }
 .ritmo input:checked + span { background: var(--verde); color: #fff; }
 .ritmo input:focus-visible + span { outline: 3px solid var(--azul); outline-offset: 1px; }
 .h-extra { font-size: 12px; color: var(--texto-2); margin: 8px 0 0; line-height: 1.45; }
@@ -135,6 +137,27 @@ body.simulando .sin-red { top: calc(var(--sup) + 100px); }
 .h-check { display: flex; gap: 8px; align-items: center; font-size: 13px; margin-top: 8px; min-height: 36px; }
 .b-texto { border: 0; background: none; padding: 10px 0; font-size: 13px; font-weight: 600; cursor: pointer; }
 .b-texto.peligro { color: var(--rojo); }
+
+/* Estado de lo guardado sin conexión */
+.offline { font-size: 13px; line-height: 1.45; padding: 8px 10px; border-radius: 10px; background: var(--fondo-2); margin: 4px 0 8px; }
+.offline.bien { background: #e3f0e4; color: #17391f; }
+.offline.mal { background: #fff3cd; color: #5c4400; }
+.p-sub { font-size: 14px; margin: 14px 0 2px; }
+
+/* Rótulos de los senderos sobre el mapa */
+.rotulo-sendero { pointer-events: none; }
+.rotulo-sendero span {
+  position: absolute; transform: translate(-50%, -50%); white-space: nowrap; font-size: 12px; font-weight: 700;
+  color: #8e0f45; text-shadow: 0 0 2px #fff, 0 0 2px #fff, 0 0 3px #fff, 0 0 4px #fff; letter-spacing: .01em;
+}
+.rotulo-sendero.ramal span { color: #9a4a00; font-size: 11px; }
+.rotulo-sendero.importado span { color: #0d47a1; }
+.rotulo-sendero.activo span { font-size: 13px; }
+
+/* En pantallas táctiles el zoom se hace con dos dedos: se ocultan + y − para dejar más mapa */
+@media (hover: none) and (pointer: coarse) {
+  .boton.zoom, .separador { display: none; }
+}
 
 /* Paneles */
 .velo { position: fixed; inset: 0; z-index: 1500; background: rgba(0, 0, 0, .35); }

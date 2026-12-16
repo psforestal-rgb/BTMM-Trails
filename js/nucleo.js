@@ -346,6 +346,74 @@
     return { adelante: adelante, inversa: inversa, pareceCRTM05: pareceCRTM05 };
   })();
 
+  /**
+   * Filtro de posición GPS (Kalman de posición constante, independiente en x e y, en metros locales).
+   * - La incertidumbre crece con el tiempo según una velocidad típica de caminata (ruido de proceso).
+   * - Cada lectura pesa según la precisión que informa el teléfono: una lectura de ±5 m pesa mucho
+   *   más que una de ±40 m. Reduce el temblor del punto cuando se está quieto, con poco retraso al caminar.
+   * - Descarta lecturas muy imprecisas si hay una estimación buena y reciente.
+   * opciones: velocidad (m/s, por defecto 2.5), descartarSobre (m, por defecto 60), reinicioTras (s, 60)
+   * actualizar(lon, lat, precision, tiempoMs, rapidez) → {lon, lat, sigma, descartada}
+   * `rapidez` (m/s, opcional) es la que informa el GPS; si es alta, el filtro suaviza menos para no quedarse atrás.
+   */
+  function filtroPosicion(opciones) {
+    opciones = opciones || {};
+    var Q0 = opciones.velocidad || 2.5;
+    var DESCARTAR = opciones.descartarSobre || 60;
+    var REINICIO = (opciones.reinicioTras || 60) * 1000;
+    var marco = null, x = 0, y = 0, varianza = -1, t = 0;
+    function reiniciar(lon, lat, prec, tms) {
+      marco = marcoLocal(lon, lat); x = 0; y = 0; varianza = prec * prec; t = tms;
+    }
+    return {
+      actualizar: function (lon, lat, precision, tms, rapidez) {
+        var Q = Math.max(Q0, isFinite(rapidez) && rapidez > 0 ? 2 * rapidez : 0);
+        var prec = Math.max(isFinite(precision) && precision > 0 ? precision : 30, 1);
+        if (varianza < 0 || tms - t > REINICIO || tms < t) {
+          reiniciar(lon, lat, prec, tms);
+          return { lon: lon, lat: lat, sigma: prec, descartada: false };
+        }
+        var dt = (tms - t) / 1000;
+        var varPrevista = varianza + dt * Q * Q;
+        var sigmaPrev = Math.sqrt(varPrevista);
+        // Lectura mucho peor que la estimación actual: se ignora (típico de la ubicación por red o bajo dosel)
+        if (prec > DESCARTAR && prec > 3 * sigmaPrev) {
+          var ll0 = marco.aLonLat(x, y);
+          return { lon: ll0[0], lat: ll0[1], sigma: sigmaPrev, descartada: true };
+        }
+        var m = marco.aXY(lon, lat);
+        // Salto incompatible con ambas incertidumbres (p. ej. al salir de un túnel de dosel): se reinicia
+        var salto = Math.sqrt((m[0] - x) * (m[0] - x) + (m[1] - y) * (m[1] - y));
+        if (salto > 4 * Math.sqrt(varPrevista + prec * prec) && salto > 50) {
+          reiniciar(lon, lat, prec, tms);
+          return { lon: lon, lat: lat, sigma: prec, descartada: false };
+        }
+        var K = varPrevista / (varPrevista + prec * prec);
+        x += K * (m[0] - x); y += K * (m[1] - y);
+        varianza = (1 - K) * varPrevista; t = tms;
+        var ll = marco.aLonLat(x, y);
+        return { lon: ll[0], lat: ll[1], sigma: Math.sqrt(varianza), descartada: false };
+      },
+      reiniciar: function () { varianza = -1; }
+    };
+  }
+
+  /**
+   * Sentido de la marcha a lo largo del sendero a partir de las últimas posiciones proyectadas.
+   * Devuelve 'fin', 'inicio' o null si el avance de los últimos `ventana` segundos no supera `umbral` metros.
+   */
+  function sentidoMarcha(historial, ahoraMs, ventana, umbral) {
+    var desde = ahoraMs - ventana * 1000, primero = null, ultimo = null;
+    for (var i = 0; i < historial.length; i++) {
+      if (historial[i].t >= desde) { if (!primero) primero = historial[i]; ultimo = historial[i]; }
+    }
+    if (!primero || primero === ultimo) return null;
+    var ds = ultimo.s - primero.s;
+    if (ds > umbral) return 'fin';
+    if (ds < -umbral) return 'inicio';
+    return null;
+  }
+
   /** Formatos de salida */
   function fmtDist(m) {
     if (m === null || m === undefined || !isFinite(m)) return '—';
@@ -367,6 +435,6 @@
     velocidadTobler: velocidadTobler, mediaMovil: mediaMovil, desnivel: desnivel,
     prepararSendero: prepararSendero, proyectar: proyectar, indicePerfil: indicePerfil,
     elevacionEn: elevacionEn, haciaExtremos: haciaExtremos, unirPartes: unirPartes,
-    lineasGeoJSON: lineasGeoJSON, fmtDist: fmtDist, fmtTiempo: fmtTiempo, CRTM05: CRTM
+    lineasGeoJSON: lineasGeoJSON, filtroPosicion: filtroPosicion, sentidoMarcha: sentidoMarcha, fmtDist: fmtDist, fmtTiempo: fmtTiempo, CRTM05: CRTM
   };
 });

@@ -2,18 +2,20 @@
 (function () {
   'use strict';
   var N = window.Nucleo;
-  var VERSION = '1.0.0';
+  var VERSION = '1.1.0';
   var CLAVE_AJUSTES = 'pnlq-visor-ajustes';
   var CLAVE_IMPORTADOS = 'pnlq-visor-importados';
   var SOBRE_SENDERO_MIN = 25; // m: tolerancia mínima para considerar que se está sobre el sendero
   var LEJOS_DEL_SENDERO = 1500; // m: más allá no se calcula hacia los extremos en modo automático
+  var PRECISION_BAJA = 30; // m: por encima se avisa que la ubicación es poco precisa
+  var ANCHO_LATERAL = 760; // px: desde este ancho la hoja va a un costado (igual que en estilos.css)
 
   var $ = function (s) { return document.querySelector(s); };
   function esc(t) { return String(t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function miles(n) { return Math.round(n).toLocaleString('es-CR'); }
 
   // ── Estado ──────────────────────────────────────────────────────────────
-  var ajustes = Object.assign({ base: 'relieve', curvas: true, limites: true, ritmo: 1, seleccion: 'auto' },
+  var ajustes = Object.assign({ base: 'relieve', curvas: true, limites: true, ritmo: 1, seleccion: 'auto', hojaPlegada: false },
     leerJSON(CLAVE_AJUSTES) || {});
   var estado = {
     senderos: [],          // {id, nombre, tipo, oficial, props, datos (Nucleo), capa}
@@ -23,7 +25,10 @@
     siguiendo: false,
     vigilancia: null,
     dem: null,
-    simulacion: null
+    simulacion: null,
+    filtro: N.filtroPosicion(), // suaviza el temblor del GPS y descarta lecturas muy imprecisas
+    historial: [],         // [{t, s}] avance sobre el sendero activo, para saber hacia dónde se camina
+    descartadas: 0
   };
 
   function leerJSON(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
@@ -37,6 +42,8 @@
   // ── Mapa ────────────────────────────────────────────────────────────────
   var mapa = L.map('mapa', { zoomControl: false, attributionControl: true, minZoom: 11, maxZoom: 19, preferCanvas: false,
     tap: false, zoomSnap: 0.5 });
+  // Vista provisional sobre el parque mientras cargan los datos (el mapa necesita una vista para dibujar capas)
+  mapa.setView([9.56, -83.81], 13);
   mapa.attributionControl.setPrefix('<a href="https://leafletjs.com" target="_blank" rel="noopener">Leaflet</a>');
   L.control.scale({ imperial: false, position: 'bottomleft' }).addTo(mapa);
   var lienzo = L.canvas({ padding: 0.3 });
@@ -59,6 +66,35 @@
   };
   var capaCurvas = null, capaLimites = null, capaExtremos = L.layerGroup().addTo(mapa);
   var marcadorCursor = L.circleMarker([0, 0], { pane: 'posicion', radius: 7, color: '#fff', weight: 2, fillColor: '#7a3cff', fillOpacity: 1, interactive: false });
+
+  // ── Área visible del mapa (descontando la hoja, la barra y la botonera) ──
+  function esAncho() { return window.innerWidth >= ANCHO_LATERAL; }
+  function margenes() {
+    var hoja = $('#hoja'), barra = document.querySelector('.barra');
+    var arriba = barra ? barra.getBoundingClientRect().bottom + 8 : 60;
+    if (esAncho()) return { izq: hoja.getBoundingClientRect().right + 10, arr: 20, der: 66, aba: 30 };
+    return { izq: 12, arr: arriba, der: 66, aba: hoja.offsetHeight + 12 };
+  }
+  /** fitBounds dejando el sendero en la parte del mapa que no tapa la hoja */
+  function encuadrar(limites, maxZoom) {
+    var m = margenes();
+    mapa.fitBounds(limites, { paddingTopLeft: [m.izq, m.arr], paddingBottomRight: [m.der, m.aba], maxZoom: maxZoom || 17 });
+  }
+  /** Centra un punto en el área visible (sobre la hoja), no en el centro de la pantalla */
+  function centrarEn(ll, zoom, animar) {
+    zoom = zoom === undefined ? mapa.getZoom() : zoom;
+    var m = margenes(), t = mapa.getSize();
+    var dx = (m.izq + (t.x - m.der)) / 2 - t.x / 2, dy = (m.arr + (t.y - m.aba)) / 2 - t.y / 2;
+    var centro = mapa.unproject(mapa.project(L.latLng(ll), zoom).subtract([dx, dy]), zoom);
+    mapa.setView(centro, zoom, { animate: !!animar });
+  }
+  function ajustarAltoHoja() {
+    var alto = esAncho() ? 0 : $('#hoja').offsetHeight;
+    document.documentElement.style.setProperty('--hoja-alto', alto + 'px');
+  }
+  if (window.ResizeObserver) new ResizeObserver(ajustarAltoHoja).observe($('#hoja'));
+  window.addEventListener('resize', ajustarAltoHoja);
+  ajustarAltoHoja();
 
   // ── Carga de datos ──────────────────────────────────────────────────────
   function obtener(url, tipo) {
@@ -86,12 +122,14 @@
       try { agregarSendero(imp); } catch (e) { console.warn('Trazado importado inválido', e); }
     });
     var grupo = L.featureGroup(estado.senderos.filter(function (s) { return s.oficial; }).map(function (s) { return s.capa; }));
-    mapa.fitBounds(grupo.getBounds(), { padding: [30, 30], maxZoom: 16 });
     if (ajustes.seleccion !== 'auto' && buscar(ajustes.seleccion)) activar(buscar(ajustes.seleccion), false);
     else activar(estado.senderos[0], false);
+    // Se encuadra después de llenar la hoja, para conocer su alto real
+    encuadrar(grupo.getBounds(), 16);
     cargarCapasSecundarias();
     iniciarSimulacionSiSePide();
     reanudarGPSsiHayPermiso();
+    actualizarRotulos();
     $('#cargando').hidden = true;
   }).catch(function (e) {
     console.error(e);
@@ -143,15 +181,55 @@
     s.toque = L.polyline(lls, { pane: 'senderos', color: '#000', opacity: 0, weight: 22, interactive: true });
     s.toque.on('click', function (ev) { L.DomEvent.stopPropagation(ev); elegir(s.id); });
     s.capa.addTo(mapa); s.toque.addTo(mapa);
+    var medio = puntoMedio(datos.coords);
+    s.rotulo = L.marker([medio[1], medio[0]], { interactive: false, keyboard: false,
+      icon: L.divIcon({ className: 'rotulo-sendero ' + (s.oficial ? (s.tipo === 'ramal' ? 'ramal' : 'oficial') : 'importado'),
+        html: '<span>' + esc(nombreCorto(s)) + '</span>', iconSize: null }) });
+    s.zoomRotulo = datos.longitud < 300 ? 17 : 14;
     estado.senderos.push(s);
     return s;
   }
 
   function estiloSendero(s, activo) {
     var color = s.oficial ? (s.tipo === 'ramal' ? '#d9730d' : '#c2185b') : '#1565c0';
-    return { pane: 'senderos', color: color, weight: activo ? 6 : 3.5, opacity: activo ? 1 : 0.75,
+    return { pane: 'senderos', color: color, weight: activo ? 6 : 3, opacity: activo ? 1 : 0.6,
       dashArray: s.oficial ? null : '8 6', lineCap: 'round', lineJoin: 'round' };
   }
+  // Borde blanco bajo el sendero activo: se distingue de los demás y se lee sobre la imagen satelital
+  var bordeActivo = L.polyline([], { pane: 'senderos', color: '#fff', weight: 10, opacity: 0.95, interactive: false,
+    lineCap: 'round', lineJoin: 'round' });
+
+  /** Punto a mitad de la longitud del trazado */
+  function puntoMedio(c) {
+    var total = 0, i, tramos = [];
+    for (i = 1; i < c.length; i++) { tramos.push(N.distancia(c[i - 1], c[i])); total += tramos[i - 1]; }
+    var falta = total / 2;
+    for (i = 1; i < c.length; i++) {
+      if (falta <= tramos[i - 1] || i === c.length - 1) {
+        var k = tramos[i - 1] > 0 ? Math.min(falta / tramos[i - 1], 1) : 0;
+        return [c[i - 1][0] + (c[i][0] - c[i - 1][0]) * k, c[i - 1][1] + (c[i][1] - c[i - 1][1]) * k];
+      }
+      falta -= tramos[i - 1];
+    }
+    return c[0];
+  }
+  function nombreCorto(s) {
+    // «Barajas · desvío al mirador» → «Desvío al mirador»: el sendero principal ya lleva su rótulo
+    var partes = String(s.nombre).split(' · ');
+    var t = partes.length > 1 ? partes[partes.length - 1] : s.nombre;
+    return t.charAt(0).toUpperCase() + t.slice(1);
+  }
+  /** Rótulos con el nombre de cada sendero: solo con suficiente acercamiento para no tapar el mapa */
+  function actualizarRotulos() {
+    var z = mapa.getZoom();
+    estado.senderos.forEach(function (s) {
+      var ver = z >= s.zoomRotulo;
+      if (ver && !mapa.hasLayer(s.rotulo)) s.rotulo.addTo(mapa);
+      if (!ver && mapa.hasLayer(s.rotulo)) mapa.removeLayer(s.rotulo);
+      var el = s.rotulo.getElement(); if (el) el.classList.toggle('activo', s === estado.activo);
+    });
+  }
+  mapa.on('zoomend', actualizarRotulos);
 
   function elegir(id) {
     ajustes.seleccion = id; guardarAjustes();
@@ -162,10 +240,14 @@
     pintarSelector();
   }
 
-  function activar(s, encuadrar) {
+  function activar(s, conEncuadre) {
     if (!s) return;
     estado.senderos.forEach(function (x) { x.capa.setStyle(estiloSendero(x, x === s)); });
+    bordeActivo.setLatLngs(s.capa.getLatLngs());
+    if (!mapa.hasLayer(bordeActivo)) bordeActivo.addTo(mapa);
+    bordeActivo.bringToFront();
     s.capa.bringToFront();
+    if (estado.activo !== s) estado.historial = [];
     estado.activo = s;
     capaExtremos.clearLayers();
     var c = s.datos.coords;
@@ -174,11 +256,13 @@
       .addTo(capaExtremos);
     L.marker([fin[1], fin[0]], { pane: 'posicion', icon: iconoExtremo('F', '#b71c1c'), title: rotuloFin(s), keyboard: false })
       .addTo(capaExtremos);
-    if (encuadrar) mapa.fitBounds(s.capa.getBounds(), { padding: [40, 40], maxZoom: 17 });
+    if (conEncuadre) encuadrarActivo();
     estado.proy = estado.posicion ? N.proyectar(s.datos, estado.posicion.lon, estado.posicion.lat) : null;
     pintarHoja();
     pintarSelector();
+    actualizarRotulos();
   }
+  function encuadrarActivo() { if (estado.activo) encuadrar(estado.activo.capa.getBounds(), 17); }
 
   function iconoExtremo(letra, color) {
     return L.divIcon({ className: 'extremo', html: '<span style="background:' + color + '">' + letra + '</span>', iconSize: [26, 26], iconAnchor: [13, 13] });
@@ -201,7 +285,7 @@
     if (estado.vigilancia !== null) return;
     avisoGPS('Buscando señal GPS…', 'espera');
     estado.vigilancia = navigator.geolocation.watchPosition(nuevaPosicion, errorGPS,
-      { enableHighAccuracy: true, maximumAge: 3000, timeout: 30000 });
+      { enableHighAccuracy: true, maximumAge: 0, timeout: 30000 });
   }
 
   function reanudarGPSsiHayPermiso() {
@@ -221,9 +305,21 @@
 
   function nuevaPosicion(p) {
     var c = p.coords;
-    estado.posicion = { lon: c.longitude, lat: c.latitude, precision: c.accuracy, altitud: c.altitude,
-      precAlt: c.altitudeAccuracy, rumbo: c.heading, velocidad: c.speed, hora: p.timestamp };
-    var ll = [c.latitude, c.longitude];
+    var f = estado.filtro.actualizar(c.longitude, c.latitude, c.accuracy, p.timestamp || Date.now(), c.speed);
+    if (f.descartada) {
+      // Lectura mucho peor que la estimación reciente (típico de la ubicación por red): no mueve el punto
+      estado.descartadas++;
+      avisoGPS('Ignoré una lectura imprecisa (±' + miles(c.accuracy) + ' m); se mantiene la última buena.', 'espera');
+      return;
+    }
+    estado.posicion = { lon: f.lon, lat: f.lat, precision: c.accuracy, sigma: f.sigma, altitud: c.altitude,
+      precAlt: c.altitudeAccuracy, rumbo: c.heading, velocidad: c.speed, hora: p.timestamp,
+      crudo: [c.longitude, c.latitude] };
+    if ((c.accuracy || 0) > PRECISION_BAJA) {
+      avisoGPS('Precisión baja (±' + miles(c.accuracy) + ' m). Bajo dosel mejora si esperás quieto unos segundos o en un claro.', 'espera');
+    } else avisoGPS('');
+    var ll = [f.lat, f.lon];
+    // El círculo muestra la precisión que informa el teléfono para la última lectura
     circuloPrec.setLatLng(ll).setRadius(Math.max(c.accuracy || 0, 1));
     puntoPos.setLatLng(ll);
     var rumbo = puntoPos.getElement() && puntoPos.getElement().querySelector('.yo-rumbo');
@@ -233,7 +329,7 @@
       if (conRumbo) rumbo.style.transform = 'rotate(' + c.heading + 'deg)';
     }
     if (!capaPos.hasLayer(puntoPos)) { capaPos.addLayer(circuloPrec); capaPos.addLayer(puntoPos); }
-    if (estado.siguiendo) mapa.panTo(ll, { animate: true });
+    if (estado.siguiendo) centrarEn(ll, undefined, true);
     actualizarPosicionEnSendero(false);
   }
 
@@ -255,13 +351,27 @@
     } else if (estado.activo) {
       estado.proy = N.proyectar(estado.activo.datos, pos.lon, pos.lat);
     }
+    // Historial del avance (solo cerca del sendero) para deducir hacia qué extremo se camina
+    var tol = Math.max(SOBRE_SENDERO_MIN, pos.precision || 0) * 2;
+    if (estado.proy && estado.proy.dist <= tol) {
+      var ahora = pos.hora || Date.now();
+      estado.historial.push({ t: ahora, s: estado.proy.s });
+      while (estado.historial.length && estado.historial[0].t < ahora - 60000) estado.historial.shift();
+    } else estado.historial = [];
     pintarHoja();
   }
 
   function avisoGPS(texto, tipo) {
     var el = $('#gps-estado');
-    el.textContent = texto; el.className = 'gps-estado ' + (tipo || '');
+    el.textContent = texto || ''; el.className = 'gps-estado ' + (tipo || '');
     el.hidden = !texto;
+  }
+
+  /** 'inicio', 'fin' o null: hacia dónde avanzó en los últimos 30 s (al menos 15 m, o 8 m en ramales cortos) */
+  function sentidoActual() {
+    var s = estado.activo; if (!s || !estado.historial.length) return null;
+    var ultimo = estado.historial[estado.historial.length - 1];
+    return N.sentidoMarcha(estado.historial, ultimo.t, 30, s.datos.longitud < 300 ? 8 : 15);
   }
 
   // ── Hoja inferior ───────────────────────────────────────────────────────
@@ -272,7 +382,7 @@
     $('#h-nombre').textContent = s.nombre;
     $('#h-tipo').textContent = s.oficial ? (s.tipo === 'ramal' ? 'Ramal' : 'Sendero') : 'Trazado importado';
     var linea = N.fmtDist(d.longitud);
-    if (e) linea += ' · ↑' + miles(e.sube) + ' m ↓' + miles(e.baja) + ' m · ' + miles(e.zMin) + '–' + miles(e.zMax) + ' m s.n.m.';
+    if (e) linea += ' · de I a F sube ' + miles(e.sube) + ' m y baja ' + miles(e.baja) + ' m · ' + miles(e.zMin) + '–' + miles(e.zMax) + ' m s.n.m.' + (s.usaElevArchivo ? ' (del archivo)' : ' (modelo)');
     else linea += ' · sin perfil de elevación (fuera del modelo)';
     $('#h-resumen').textContent = linea;
     $('#h-etq-inicio').textContent = hacia(rotuloInicio(s));
@@ -280,7 +390,7 @@
 
     var pos = estado.posicion, pr = estado.proy;
     var lugar = $('#h-lugar');
-    var valores;
+    var valores, sentido = null;
     if (pos && pr) {
       var tol = Math.max(SOBRE_SENDERO_MIN, pos.precision || 0);
       var sobre = pr.dist <= tol;
@@ -292,6 +402,7 @@
       } else {
         lugar.innerHTML = (sobre ? '<b>Sobre el sendero</b>' : '<b>A ' + esc(N.fmtDist(pr.dist)) + ' del sendero</b> (se mide desde el punto más cercano)') +
           ' · GPS ±' + miles(pos.precision || 0) + ' m';
+        sentido = sentidoActual();
         lugar.className = 'lugar ' + (sobre ? 'sobre' : 'fuera');
         valores = N.haciaExtremos(d, pr.s, ajustes.ritmo);
       }
@@ -310,6 +421,12 @@
     }
     pintarTarjeta('#h-inicio', valores.inicio, valores.completo ? 'Recorrido completo desde el final' : null);
     pintarTarjeta('#h-fin', valores.fin, valores.completo ? 'Recorrido completo desde el inicio' : null);
+    var destino = valores.completo ? null : sentido;
+    ['inicio', 'fin'].forEach(function (k) {
+      var t = $('#h-' + k);
+      t.classList.toggle('destino', destino === k);
+      if (destino === k) t.querySelector('.t-nota').textContent = 'Vas hacia acá';
+    });
 
     var extra = [];
     if (pos) {
@@ -331,7 +448,7 @@
     var el = $(sel);
     el.querySelector('.t-dist').textContent = N.fmtDist(v.distancia);
     el.querySelector('.t-tiempo').textContent = v.tiempo === null ? 'tiempo: sin perfil' : '≈ ' + N.fmtTiempo(v.tiempo);
-    el.querySelector('.t-desn').textContent = v.sube === null ? '' : '↑' + miles(v.sube) + ' m  ↓' + miles(v.baja) + ' m';
+    el.querySelector('.t-desn').textContent = v.sube === null ? '' : 'sube ' + miles(v.sube) + ' m · baja ' + miles(v.baja) + ' m';
     el.querySelector('.t-nota').textContent = nota || '';
   }
 
@@ -339,7 +456,7 @@
   var perfilSVG = $('#perfil');
   function dibujarPerfil() {
     var s = estado.activo, d = s.datos;
-    var ancho = perfilSVG.clientWidth || 320, alto = 140;
+    var ancho = perfilSVG.clientWidth || 320, alto = perfilSVG.clientHeight || 120;
     perfilSVG.setAttribute('viewBox', '0 0 ' + ancho + ' ' + alto);
     if (!d.conPerfil) {
       perfilSVG.innerHTML = '<text x="' + ancho / 2 + '" y="' + alto / 2 + '" text-anchor="middle" class="p-vacio">Sin perfil: el trazado sale del modelo de elevación</text>';
@@ -427,7 +544,7 @@
     var lon = ev.latlng.lng, lat = ev.latlng.lat;
     var z = estado.dem ? estado.dem.elevacion(lon, lat) : null;
     var en = N.CRTM05.adelante(lon, lat);
-    var html = '<b>' + (z === null ? 'Fuera del modelo de elevación' : miles(z) + ' m s.n.m.') + '</b><br>' +
+    var html = (z === null ? '<b>Fuera del modelo de elevación</b>' : '<b>' + miles(z) + ' m s.n.m.</b> <small>(modelo; bajo bosque incluye parte del dosel)</small>') + '<br>' +
       lat.toFixed(6) + ', ' + lon.toFixed(6) + '<br>CRTM05: ' + miles(en[0]) + ' E, ' + miles(en[1]) + ' N';
     if (estado.posicion) html += '<br>A ' + N.fmtDist(N.distancia([estado.posicion.lon, estado.posicion.lat], [lon, lat])) + ' en línea recta de vos';
     L.popup({ maxWidth: 260 }).setLatLng(ev.latlng).setContent(html).openOn(mapa);
@@ -444,11 +561,11 @@
     iniciarGPS();
     if (estado.posicion) {
       ponerSeguimiento(!estado.siguiendo || !mapa.getBounds().contains([estado.posicion.lat, estado.posicion.lon]));
-      if (estado.siguiendo) mapa.setView([estado.posicion.lat, estado.posicion.lon], Math.max(mapa.getZoom(), 16));
+      if (estado.siguiendo) centrarEn([estado.posicion.lat, estado.posicion.lon], Math.max(mapa.getZoom(), 16), true);
     } else ponerSeguimiento(true);
   });
   $('#b-encuadrar').addEventListener('click', function () {
-    if (estado.activo) { ponerSeguimiento(false); mapa.fitBounds(estado.activo.capa.getBounds(), { padding: [40, 40], maxZoom: 17 }); }
+    if (estado.activo) { ponerSeguimiento(false); encuadrarActivo(); }
   });
   $('#b-mas').addEventListener('click', function () { mapa.zoomIn(); });
   $('#b-menos').addEventListener('click', function () { mapa.zoomOut(); });
@@ -467,8 +584,8 @@
   document.querySelectorAll('.panel .cerrar').forEach(function (b) { b.addEventListener('click', cerrarPaneles); });
   document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cerrarPaneles(); });
   $('#b-sendero').addEventListener('click', function () { pintarSelector(); abrirPanel('#p-senderos'); });
-  $('#b-capas').addEventListener('click', function () { abrirPanel('#p-capas'); });
-  $('#b-info').addEventListener('click', function () { pintarInfo(); abrirPanel('#p-info'); });
+  $('#b-capas').addEventListener('click', function () { pintarSinConexion('#c-sin-conexion'); abrirPanel('#p-capas'); });
+  $('#b-info').addEventListener('click', function () { pintarInfo(); pintarSinConexion('#i-sin-conexion'); abrirPanel('#p-info'); });
 
   function pintarSelector() {
     var s = estado.activo;
@@ -479,7 +596,7 @@
       var e = x.datos.estad;
       h += '<li><button data-id="' + esc(x.id) + '" class="' + (ajustes.seleccion === x.id ? 'sel' : '') + '"><b>' + esc(x.nombre) +
         (x.oficial ? '' : ' <span class="etq">importado</span>') + '</b><small>' + N.fmtDist(x.datos.longitud) +
-        (e ? ' · ↑' + miles(e.sube) + ' ↓' + miles(e.baja) + ' m · ida ≈ ' + N.fmtTiempo(e.tiempoIda / ajustes.ritmo) : '') + '</small></button></li>';
+        (e ? ' · sube ' + miles(e.sube) + ' m, baja ' + miles(e.baja) + ' m · de I a F ≈ ' + N.fmtTiempo(e.tiempoIda / ajustes.ritmo) : '') + '</small></button></li>';
     });
     lista.innerHTML = h;
   }
@@ -511,11 +628,17 @@
   });
 
   // Hoja plegable
-  $('#h-asa').addEventListener('click', function () {
-    var hoja = $('#hoja'); var plegada = hoja.classList.toggle('plegada');
+  function plegarHoja(plegada) {
+    $('#hoja').classList.toggle('plegada', plegada);
     $('#h-asa').setAttribute('aria-expanded', plegada ? 'false' : 'true');
-    if (!plegada) dibujarPerfil();
+    ajustarAltoHoja();
+    if (!plegada && estado.activo) dibujarPerfil();
+  }
+  $('#h-asa').addEventListener('click', function () {
+    ajustes.hojaPlegada = !$('#hoja').classList.contains('plegada'); guardarAjustes();
+    plegarHoja(ajustes.hojaPlegada);
   });
+  plegarHoja(!!ajustes.hojaPlegada);
 
   // ── Importar trazados ───────────────────────────────────────────────────
   $('#b-importar').addEventListener('click', function () { $('#archivo').click(); });
@@ -592,6 +715,40 @@
     $('#i-senderos').innerHTML = tabla;
   }
 
+  // ── Estado de lo guardado para usar sin conexión ────────────────────────
+  var CLAVES_OFFLINE = ['index.html', 'js/app.js', 'data/senderos.geojson', 'data/dem.bin', 'data/relieve.jpg', 'data/curvas.geojson'];
+  function pintarSinConexion(sel) {
+    var el = $(sel); if (!el) return;
+    if (!('caches' in window) || !('serviceWorker' in navigator)) {
+      el.textContent = 'Este navegador no permite guardar el visor para usarlo sin conexión.'; el.className = 'offline mal'; return;
+    }
+    el.textContent = 'Revisando lo guardado…'; el.className = 'offline';
+    var base = new URL('./', location.href).href;
+    caches.keys().then(function (ks) {
+      var app = ks.filter(function (k) { return k === 'pnlq-app-' + VERSION; })[0];
+      var tes = ks.filter(function (k) { return k.indexOf('pnlq-teselas-') === 0; })[0];
+      return Promise.all([
+        app ? caches.open(app).then(function (c) { return Promise.all(CLAVES_OFFLINE.map(function (u) { return c.match(base + u); })); }) : [],
+        tes ? caches.open(tes).then(function (c) { return c.keys(); }) : [],
+        navigator.storage && navigator.storage.persisted ? navigator.storage.persisted() : null
+      ]);
+    }).then(function (r) {
+      var completos = r[0].length === CLAVES_OFFLINE.length && r[0].every(Boolean);
+      var teselas = r[1].length;
+      var txt = completos
+        ? 'Listo para usar sin conexión: visor, senderos, perfiles, relieve, curvas y límites guardados en este teléfono.'
+        : 'Todavía no está todo guardado. Abrilo con conexión y esperá el aviso «quedaron guardados».';
+      txt += ' Mapas de OpenStreetMap o satelital guardados: ' + miles(teselas) + (teselas === 1 ? ' pieza' : ' piezas') +
+        ' (solo las zonas que ya miraste con conexión).';
+      if (r[2] === false) txt += ' El navegador podría borrar lo guardado si le falta espacio; instalar el visor en la pantalla de inicio lo evita en la mayoría de los teléfonos.';
+      el.textContent = txt; el.className = 'offline ' + (completos ? 'bien' : 'mal');
+    }).catch(function () { el.textContent = 'No pude revisar lo guardado en este navegador.'; el.className = 'offline mal'; });
+  }
+  // Pedir almacenamiento persistente solo si el visor está instalado (no muestra preguntas en ese caso)
+  if (navigator.storage && navigator.storage.persist && window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) {
+    navigator.storage.persisted().then(function (ya) { if (!ya) navigator.storage.persist(); }).catch(function () {});
+  }
+
   // ── Simulación para pruebas: ?simular=<id del sendero>[&velocidad=1.2] ──
   function iniciarSimulacionSiSePide() {
     var q = new URLSearchParams(location.search);
@@ -606,7 +763,8 @@
     activar(s, true);
     document.body.classList.add('simulando');
     $('#simulacion').hidden = false;
-    $('#simulacion').textContent = 'SIMULACIÓN: posición ficticia que recorre ' + s.nombre + ' a ' + v + ' m/s';
+    $('#simulacion').textContent = 'Simulación: ' + s.nombre + ' a ' + v + ' m/s';
+    $('#simulacion').title = 'Posición ficticia que recorre el sendero ida y vuelta; el GPS real no se usa.';
     function paso() {
       var t = (Date.now() - estado.simulacion.inicio) / 1000;
       var L = s.datos.longitud, ciclo = 2 * L;

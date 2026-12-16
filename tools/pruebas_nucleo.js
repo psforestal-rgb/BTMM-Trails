@@ -141,6 +141,52 @@ prueba('formatos', function () {
 });
 
 // Datos reales del visor
+prueba('filtroPosicion: quieto con ruido ±15 m, el temblor baja; descarta lectura de red ±500 m; sigue al caminar', function () {
+  var F = N.filtroPosicion();
+  var m = N.marcoLocal(-83.8, 9.6);
+  var semilla = 7; function azar() { semilla = (semilla * 16807) % 2147483647; return semilla / 2147483647 - 0.5; }
+  // 60 lecturas quieto (1 por s) con error uniforme ±15 m
+  var errCrudo = 0, errFilt = 0, r;
+  for (var i = 0; i < 60; i++) {
+    var ex = azar() * 30, ey = azar() * 30;
+    var ll = m.aLonLat(ex, ey);
+    r = F.actualizar(ll[0], ll[1], 15, i * 1000);
+    var xy = m.aXY(r.lon, r.lat);
+    if (i >= 10) { errCrudo += Math.hypot(ex, ey); errFilt += Math.hypot(xy[0], xy[1]); }
+  }
+  assert.ok(errFilt < errCrudo * 0.6, 'el filtro no reduce el temblor: ' + errFilt.toFixed(0) + ' vs ' + errCrudo.toFixed(0));
+  // lectura por red, 400 m al este con ±500 m: se descarta
+  var lejos = m.aLonLat(400, 0);
+  r = F.actualizar(lejos[0], lejos[1], 500, 61000);
+  assert.ok(r.descartada, 'no descartó la lectura de ±500 m');
+  assert.ok(Math.hypot.apply(null, m.aXY(r.lon, r.lat)) < 15, 'la lectura descartada movió el punto');
+  // caminar al norte a 1,2 m/s con lecturas de ±8 m: el retraso queda acotado
+  for (var k = 1; k <= 60; k++) {
+    var p = m.aLonLat(0, k * 1.2);
+    r = F.actualizar(p[0], p[1], 8, 61000 + k * 1000, 1.2);
+  }
+  var fin = m.aXY(r.lon, r.lat);
+  assert.ok(Math.abs(fin[1] - 72) < 5, 'retraso excesivo al caminar: ' + fin[1].toFixed(1) + ' m en vez de 72');
+  // a 6 m/s informados por el GPS el retraso sigue acotado
+  var G = N.filtroPosicion(), q;
+  for (var j = 0; j <= 60; j++) { var pj = m.aLonLat(j * 6, 0); q = G.actualizar(pj[0], pj[1], 8, j * 1000, 6); }
+  assert.ok(Math.abs(m.aXY(q.lon, q.lat)[0] - 360) < 5, 'retraso a 6 m/s: ' + m.aXY(q.lon, q.lat)[0].toFixed(1));
+  // tras un salto real de 300 m con buena precisión se reinicia en la lectura
+  var salto = m.aLonLat(300, 300);
+  r = F.actualizar(salto[0], salto[1], 6, 130000);
+  cerca(m.aXY(r.lon, r.lat)[0], 300, 0.5, 'reinicio tras salto');
+});
+
+prueba('sentidoMarcha: avance, retroceso y quieto', function () {
+  var h = [];
+  for (var i = 0; i <= 30; i++) h.push({ t: i * 1000, s: 100 + i * 1.1 });
+  assert.strictEqual(N.sentidoMarcha(h, 30000, 30, 15), 'fin');
+  var h2 = h.map(function (o) { return { t: o.t, s: 500 - (o.s - 100) }; });
+  assert.strictEqual(N.sentidoMarcha(h2, 30000, 30, 15), 'inicio');
+  var h3 = h.map(function (o, j) { return { t: o.t, s: 200 + (j % 2) * 4 }; });
+  assert.strictEqual(N.sentidoMarcha(h3, 30000, 30, 15), null);
+});
+
 prueba('datos reales: senderos.geojson contra el catálogo CRTM05 y el DEM', function () {
   var sen = JSON.parse(fs.readFileSync(path.join(raiz, 'data/senderos.geojson'), 'utf8'));
   var meta = JSON.parse(fs.readFileSync(path.join(raiz, 'data/dem.json'), 'utf8'));
