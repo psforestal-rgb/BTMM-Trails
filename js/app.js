@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var N = window.Nucleo;
-  var VERSION = '1.1.0';
+  var VERSION = '1.1.1';
   var CLAVE_AJUSTES = 'pnlq-visor-ajustes';
   var CLAVE_IMPORTADOS = 'pnlq-visor-importados';
   var SOBRE_SENDERO_MIN = 25; // m: tolerancia mínima para considerar que se está sobre el sendero
@@ -275,7 +275,8 @@
   // ── Posición (GPS) ──────────────────────────────────────────────────────
   var capaPos = L.layerGroup().addTo(mapa);
   var circuloPrec = L.circle([0, 0], { pane: 'posicion', radius: 1, color: '#1a73e8', weight: 1, fillColor: '#1a73e8', fillOpacity: 0.12, interactive: false });
-  var puntoPos = L.marker([0, 0], { pane: 'posicion', interactive: false, keyboard: false,
+  // zIndexOffset: el punto azul queda siempre sobre las marcas I y F (Leaflet ordena los marcadores por latitud)
+  var puntoPos = L.marker([0, 0], { pane: 'posicion', interactive: false, keyboard: false, zIndexOffset: 1000,
     icon: L.divIcon({ className: 'yo', html: '<span class="yo-rumbo"></span><span class="yo-punto"></span>', iconSize: [44, 44], iconAnchor: [22, 22] }) });
 
   function iniciarGPS() {
@@ -382,7 +383,7 @@
     $('#h-nombre').textContent = s.nombre;
     $('#h-tipo').textContent = s.oficial ? (s.tipo === 'ramal' ? 'Ramal' : 'Sendero') : 'Trazado importado';
     var linea = N.fmtDist(d.longitud);
-    if (e) linea += ' · de I a F sube ' + miles(e.sube) + ' m y baja ' + miles(e.baja) + ' m · ' + miles(e.zMin) + '–' + miles(e.zMax) + ' m s.n.m.' + (s.usaElevArchivo ? ' (del archivo)' : ' (modelo)');
+    if (e) linea += ' · de I a F sube ' + miles(e.sube) + ' m, baja ' + miles(e.baja) + ' m · ' + miles(e.zMin) + '–' + miles(e.zMax) + ' m' + (s.usaElevArchivo ? ' (archivo)' : ' (modelo)');
     else linea += ' · sin perfil de elevación (fuera del modelo)';
     $('#h-resumen').textContent = linea;
     $('#h-etq-inicio').textContent = hacia(rotuloInicio(s));
