@@ -76,6 +76,15 @@ Las elevaciones son del modelo de superficie (ver nota arriba).
 - La página se sirve primero desde lo guardado (desde 1.1.0), para que abra al instante con señal débil; las versiones nuevas se ofrecen con el aviso «Hay una versión nueva».
 - Los paneles **Capas** y **Fuentes y método** muestran si todo está guardado, cuántas piezas de OpenStreetMap o de la imagen satelital hay guardadas y si el navegador podría borrar lo guardado por falta de espacio. Instalado en la pantalla de inicio, el visor pide almacenamiento persistente.
 
+## Cambios en 1.6.5: hacia qué extremo vas
+
+Las dos tarjetas dan siempre la distancia y el tiempo estimado al inicio y al final del sendero (en un ramal, al cruce y a su punta). El sentido de la marcha se detecta solo, desde 1.1.1, con el avance sobre el sendero; nunca se elige a mano. Antes se marcaba apenas con un borde verde y un punto, y desaparecía al detenerse 30 s.
+
+- La tarjeta del extremo hacia el que se camina dice «Vas al final» o «Vas al inicio» (en un ramal, «Vas al cruce» o «Vas » y el nombre de su punta), con una flecha, y la otra queda atenuada. La línea sobre las tarjetas cambia de «Desde aquí · GPS ±N m» a «Vas al final · GPS ±N m».
+- El sentido se conserva en las paradas y en los cortes breves de señal o de precisión, hasta 10 min desde la última medición. Se borra al cambiar de sendero o detener el GPS. Antes de caminar unos metros no se marca ninguna tarjeta.
+- La media vuelta se nota antes: `sentidoMarcha` (`js/nucleo.js`) mira, en los últimos 30 s, cuánto se avanzó desde el punto más bajo de la posición en el sendero y cuánto se retrocedió desde el más alto, y si pasaron las dos cosas manda el extremo más reciente. El umbral sigue siendo 15 m (8 m en senderos de menos de 300 m). En la prueba, con GPS simulado de ±5 m, el cambio se notó tras 17 a 20 m de regreso (11 m en el ramal de 25 m del mirador de la catarata); antes, caminando a 1,2 m/s sin detenerse al dar la vuelta, hacían falta unos 27 m (25,5 m por la ventana de 30 s más el retraso del filtro).
+- Pruebas nuevas: media vuelta y ruido de ±4 m en `sentidoMarcha`, y `prueba_sentido.js`, que en los 8 senderos camina hacia el final, se detiene 5 min, regresa, se detiene 11 min y vuelve a caminar.
+
 ## Cambios en 1.6.4: el desvío de Pava-Catarata solo a la ida
 
 - El desvío de **Pava-Catarata** se hace solo en la ida: el regreso al inicio no pasa por él. Con ubicación, «Al inicio» nunca lo cuenta, aunque no se haya visitado (antes, sin visitarlo, se contaba para hacerlo al volver). «Al final» lo sigue contando mientras falte hacerlo, igual que antes. En el desvío de Barajas al mirador no cambia nada: sin visitarlo, todavía cuenta hacia el inicio para hacerlo al volver.
@@ -178,7 +187,7 @@ Herramientas: `tools/depurar_trazados.py` (pasos por sendero) y `tools/trazados.
 - En pantallas táctiles se ocultan los botones + y − (el zoom se hace con dos dedos).
 - Textos más claros: «sube X m · baja Y m» en vez de flechas, ritmo «Normal» en vez de «Tobler», elevaciones marcadas como «(modelo)».
 - Filtro de la ubicación, aviso de precisión baja (> ±30 m), lecturas por red descartadas y se corrigió que el aviso «Buscando señal GPS…» no se ocultaba al llegar la primera posición.
-- Tarjeta resaltada con «Vas hacia acá» según el sentido de la marcha.
+- Tarjeta resaltada según el sentido de la marcha (desde 1.6.5 dice «Vas al final» o «Vas al inicio»).
 - Aviso de simulación más pequeño, fuera del centro del mapa.
 
 ## Estructura
@@ -248,4 +257,5 @@ node prueba_ui.js "$(cd ../.. && pwd)" '?simular=barajas&velocidad=40'
 node prueba_ui.js "$(cd ../.. && pwd)" '?parque=tapanti&simular=pava-catarata&velocidad=40'
 node prueba_parques.js "$(cd ../.. && pwd)"
 node prueba_desvios.js "$(cd ../.. && pwd)"
+node prueba_sentido.js "$(cd ../.. && pwd)"
 ```

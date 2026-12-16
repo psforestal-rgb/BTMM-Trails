@@ -524,17 +524,25 @@
 
   /**
    * Sentido de la marcha a lo largo del sendero a partir de las últimas posiciones proyectadas.
-   * Devuelve 'fin', 'inicio' o null si el avance de los últimos `ventana` segundos no supera `umbral` metros.
+   * Devuelve 'fin', 'inicio' o null. Mira los últimos `ventana` segundos: se va hacia el final si desde el
+   * punto más bajo de s se avanzó más de `umbral` metros, y hacia el inicio si desde el más alto se
+   * retrocedió más de `umbral`. Si pasan las dos cosas (se dio media vuelta), manda el extremo más reciente:
+   * así el cambio se nota tras `umbral` metros de regreso, sin esperar a que el tramo de ida salga de la ventana.
    */
   function sentidoMarcha(historial, ahoraMs, ventana, umbral) {
-    var desde = ahoraMs - ventana * 1000, primero = null, ultimo = null;
+    var desde = ahoraMs - ventana * 1000, alto = null, bajo = null, ultimo = null, n = 0;
     for (var i = 0; i < historial.length; i++) {
-      if (historial[i].t >= desde) { if (!primero) primero = historial[i]; ultimo = historial[i]; }
+      var h = historial[i];
+      if (h.t < desde) continue;
+      n++; ultimo = h;
+      if (!alto || h.s >= alto.s) alto = h;
+      if (!bajo || h.s <= bajo.s) bajo = h;
     }
-    if (!primero || primero === ultimo) return null;
-    var ds = ultimo.s - primero.s;
-    if (ds > umbral) return 'fin';
-    if (ds < -umbral) return 'inicio';
+    if (n < 2) return null;
+    var avanza = ultimo.s - bajo.s > umbral, retrocede = alto.s - ultimo.s > umbral;
+    if (avanza && retrocede) return alto.t > bajo.t ? 'inicio' : 'fin';
+    if (avanza) return 'fin';
+    if (retrocede) return 'inicio';
     return null;
   }
 

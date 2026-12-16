@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var N = window.Nucleo;
-  var VERSION = '1.6.4';
+  var VERSION = '1.6.5';
   var CLAVE_AJUSTES = 'pnlq-visor-ajustes';
   var CLAVE_IMPORTADOS = 'pnlq-visor-importados';
   var CERCA = 25; // m desde el trazado, independiente de la precisión
@@ -48,6 +48,7 @@
     simulacion: null,
     filtro: N.filtroPosicion(), // suaviza el temblor del GPS y descarta lecturas muy imprecisas
     historial: [],         // [{t, s}] avance sobre el sendero activo, para saber hacia dónde se camina
+    sentido: null,         // {hacia: 'inicio'|'fin', t}: último sentido de marcha medido, que dura en las paradas
     descartadas: 0,
     situacion: null,
     vencida: false,
@@ -409,6 +410,7 @@
     s.capa.bringToFront();
     if (estado.activo !== s) {
       estado.historial = [];
+      estado.sentido = null;
       ritmoMedido.reiniciar();
       salirPerfil();
     }
@@ -457,6 +459,7 @@
     clearTimeout(vencimiento);
     estado.posicion = estado.proy = null;
     estado.historial = [];
+    estado.sentido = null;
     estado.vencida = false;
     capaPos.clearLayers();
     estado.filtro.reiniciar();
@@ -711,11 +714,23 @@
     el.hidden = !texto;
   }
 
-  /** 'inicio', 'fin' o null: hacia dónde avanzó en los últimos 30 s (al menos 15 m, o 8 m en ramales cortos) */
+  /**
+   * 'inicio', 'fin' o null: hacia dónde se camina, según el avance sobre el sendero (sin tocar nada).
+   * Cambia cuando en los últimos 30 s se avanzó al menos 15 m (8 m en ramales cortos) hacia un extremo,
+   * así que dar media vuelta lo invierte tras unos 15 m. En una parada (o con lecturas fuera del sendero)
+   * se conserva el último sentido medido hasta SENTIDO_VIGENTE; null antes de la primera medición.
+   */
+  var SENTIDO_VIGENTE = 10 * 60000;
   function sentidoActual() {
-    var s = estado.activo; if (!s || !estado.historial.length) return null;
-    var ultimo = estado.historial[estado.historial.length - 1];
-    return N.sentidoMarcha(estado.historial, ultimo.t, 30, s.datos.longitud < 300 ? 8 : 15);
+    var s = estado.activo; if (!s) return null;
+    var ahora = estado.posicion ? estado.posicion.hora : Date.now();
+    if (estado.historial.length) {
+      var ultimo = estado.historial[estado.historial.length - 1];
+      var medido = N.sentidoMarcha(estado.historial, ultimo.t, 30, s.datos.longitud < 300 ? 8 : 15);
+      if (medido) estado.sentido = { hacia: medido, t: ultimo.t };
+    }
+    var u = estado.sentido;
+    return u && ahora - u.t <= SENTIDO_VIGENTE ? u.hacia : null;
   }
 
   // ── Hoja inferior ───────────────────────────────────────────────────────
@@ -744,10 +759,14 @@
       if (!ajustes.ritmo && e) nota = pos.precision > 25 ? 'Esperando más precisión para medir' :
         medido.kmh === null ? 'Midiendo tu ritmo…' :
         'A tu ritmo · ' + medido.kmh.toFixed(1).replace('.', ',') + ' km/h';
-      $('#h-etq-inicio').textContent = ramal ? 'Al cruce' : 'Al inicio';
-      $('#h-etq-fin').textContent = ramal ? (s.props.etq_fin || 'Al final') : 'Al final';
-      valores = N.haciaExtremos(d, pr.s, factor, N.omitirDesvios(desviosVigentes(s), pr.s));
       destino = sentidoActual();
+      // El extremo hacia el que se camina se dice en su tarjeta («Vas al final») y arriba de las tarjetas
+      var etq = { inicio: ramal ? 'Al cruce' : 'Al inicio', fin: ramal ? (s.props.etq_fin || 'Al final') : 'Al final' };
+      var vas = function (k) { return 'Vas ' + etq[k].charAt(0).toLowerCase() + etq[k].slice(1); };
+      $('#h-etq-inicio').textContent = destino === 'inicio' ? vas('inicio') : etq.inicio;
+      $('#h-etq-fin').textContent = destino === 'fin' ? vas('fin') : etq.fin;
+      if (destino) lugar.textContent = vas(destino) + ' · GPS ±' + miles(pos.precision) + ' m';
+      valores = N.haciaExtremos(d, pr.s, factor, N.omitirDesvios(desviosVigentes(s), pr.s));
     } else {
       var fuera = pos && pos.precision <= PRECISION_BAJA && pr && pr.dist > CERCA;
       lugar.className = fuera ? 'lugar fuera' : 'lugar';
@@ -768,6 +787,7 @@
     // En la vista previa se lee ida y luego el recorrido de ida y vuelta. Con GPS el orden sigue al perfil.
     var tarjetas = document.querySelector('.tarjetas');
     tarjetas.classList.toggle('plan', !cerca);
+    tarjetas.classList.toggle('con-destino', !!destino);
     var primero = cerca ? $('#h-inicio') : $('#h-fin');
     if (tarjetas.firstElementChild !== primero) tarjetas.insertBefore(primero, tarjetas.firstElementChild);
     ['inicio', 'fin'].forEach(function (k) {

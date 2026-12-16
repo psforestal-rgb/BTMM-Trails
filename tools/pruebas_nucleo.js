@@ -177,6 +177,22 @@ prueba('filtroPosicion: quieto con ruido ±15 m, el temblor baja; descarta lectu
   cerca(m.aXY(r.lon, r.lat)[0], 300, 0.5, 'reinicio tras salto');
 });
 
+prueba('sentidoMarcha: media vuelta se nota tras el umbral de regreso, sin esperar la ventana', function () {
+  var h = [];
+  for (var k = 0; k <= 30; k++) h.push({ t: k * 1000, s: 100 + k * 1.2 });          // 36 m hacia el final
+  assert.strictEqual(N.sentidoMarcha(h, 30000, 30, 15), 'fin');
+  for (var j = 1; j <= 12; j++) h.push({ t: (30 + j) * 1000, s: 136 - j * 1.2 });  // 14,4 m de regreso
+  assert.notStrictEqual(N.sentidoMarcha(h, 42000, 30, 15), 'inicio');               // sin decidir aún (la app conserva 'fin')
+  h.push({ t: 43000, s: 136 - 13 * 1.2 });                                          // 15,6 m de regreso
+  assert.strictEqual(N.sentidoMarcha(h, 43000, 30, 15), 'inicio');
+  // Ruido de ±4 m alrededor de un punto no da sentido
+  var q = [];
+  for (var r = 0; r <= 30; r++) q.push({ t: r * 1000, s: 200 + (r % 2 ? 4 : -4) });
+  assert.strictEqual(N.sentidoMarcha(q, 30000, 30, 15), null);
+  // Una sola lectura en la ventana no da sentido
+  assert.strictEqual(N.sentidoMarcha([{ t: 0, s: 0 }, { t: 40000, s: 50 }], 40000, 30, 15), null);
+});
+
 prueba('sentidoMarcha: avance, retroceso y quieto', function () {
   var h = [];
   for (var i = 0; i <= 30; i++) h.push({ t: i * 1000, s: 100 + i * 1.1 });
