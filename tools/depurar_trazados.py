@@ -14,7 +14,7 @@ del GPS a lo largo del sendero, la línea se mueve a la mediana de las pasadas; 
 los hay, se conserva el trazado del catálogo tal cual.
 
 Uso:
-  python3 tools/depurar_trazados.py --tapanti DIR_SHP --quetzales fuentes/senderos_crtm05_btmm-senderos.json \
+  python3 tools/depurar_trazados.py --tapanti DIR_SHP --quetzales fuentes/quetzales/catalogo_crtm05_btmm-senderos.json \
       --gpx GPSMAP65s_unificado.gpx --salida fuentes [--figuras DIR]
 
 Salidas: fuentes/tapanti/senderos.json y fuentes/quetzales/senderos.json (CRTM05, con la
