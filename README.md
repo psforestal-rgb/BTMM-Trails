@@ -70,7 +70,9 @@ Las elevaciones son del modelo de superficie (ver nota arriba).
 - La página se sirve primero desde lo guardado (desde 1.1.0), para que abra al instante con señal débil; las versiones nuevas se ofrecen con el aviso «Hay una versión nueva».
 - Los paneles **Capas** y **Fuentes y método** muestran si todo está guardado, cuántas piezas de OpenStreetMap o de la imagen satelital hay guardadas y si el navegador podría borrar lo guardado por falta de espacio. Instalado en la pantalla de inicio, el visor pide almacenamiento persistente.
 
-## Cambios en 1.4.0
+## Cambios en 1.4.0 y 1.4.1
+
+- 1.4.1: con el aviso visible, el mapa deja tu punto debajo del aviso (antes podía quedar tapado a 360 px) y el texto es más corto.
 
 - **Ubicación en el perfil siempre visible.** Sobre el sendero, punto azul lleno como antes. A más de 25 m del trazado o con precisión peor que ±30 m, el perfil marca con un círculo hueco el punto del sendero más cercano, con la razón: «Estás a 40 m» (naranja) o «GPS ±45 m» (azul punteado). Hasta 500 m del trazado; más lejos no se marca.
 - **Punto pegado a la línea del sendero** (Opciones → «Pegar mi punto a la línea del sendero», activado de inicio). Si la lectura es reciente (≤ 30 s), tiene ±30 m o mejor y queda a 25 m o menos del trazado, el punto azul se dibuja en la proyección ortogonal sobre el segmento más cercano. La lectura del GPS se sigue viendo como un punto hueco unido por una línea punteada, y el círculo de precisión queda alrededor de ella. El seguimiento del mapa centra el punto pegado. Las distancias y tiempos ya se calculaban desde esa proyección; no cambian.

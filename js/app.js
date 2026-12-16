@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var N = window.Nucleo;
-  var VERSION = '1.4.0';
+  var VERSION = '1.4.1';
   var CLAVE_AJUSTES = 'pnlq-visor-ajustes';
   var CLAVE_IMPORTADOS = 'pnlq-visor-importados';
   var CERCA = 25; // m desde el trazado, independiente de la precisión
@@ -97,6 +97,9 @@
     var hoja = $('#hoja'), barra = document.querySelector('.barra');
     var arriba = barra ? barra.getBoundingClientRect().bottom + 8 : 60;
     if (esAncho()) return { izq: hoja.getBoundingClientRect().right + 22, arr: 25, der: 76, aba: 82 };
+    var aviso = $('#fuera-sendero');
+    // Con el aviso de salida visible, el área útil empieza debajo de él para que tu punto no quede tapado
+    if (aviso && !aviso.hidden) arriba = Math.max(arriba, aviso.getBoundingClientRect().bottom + 4);
     return { izq: 24, arr: arriba + (estado.simulacion ? 42 : 16), der: 73, aba: hoja.offsetHeight + 85 };
   }
   /** fitBounds dejando el sendero en la parte del mapa que no tapa la hoja */
@@ -542,9 +545,15 @@
       estado.avisoDist = a.dist;
       var nombre = a.s.tipo === 'ramal' ? 'del ramal al mirador' : 'del sendero ' + a.s.nombre;
       $('#fs-texto').textContent = 'Estás a ' + miles(a.dist) + ' m ' + nombre + '. Está prohibido salir de los senderos del parque. Regresá a la línea marcada en el mapa.';
-      $('#fs-gps').textContent = 'Distancia en línea recta desde tu posición estimada (GPS ±' + miles(a.precision) + ' m).';
+      $('#fs-gps').textContent = 'En línea recta desde tu posición estimada · GPS ±' + miles(a.precision) + ' m';
     }
+    var nuevo = el.hidden;
     el.hidden = false;
+    // Al aparecer, si tu punto queda debajo del aviso, se mueve el mapa para que siga a la vista
+    if (nuevo && estado.marca && !esAncho()) {
+      var y = mapa.latLngToContainerPoint(estado.marca).y + mapa.getContainer().getBoundingClientRect().top;
+      if (y < el.getBoundingClientRect().bottom + 16) centrarEn(estado.marca, undefined, true);
+    }
   }
   $('#fs-cerrar').addEventListener('click', function () {
     estado.vigia.cerrar();
