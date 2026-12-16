@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var N = window.Nucleo;
-  var VERSION = '1.2.0';
+  var VERSION = '1.2.1';
   var CLAVE_AJUSTES = 'pnlq-visor-ajustes';
   var CLAVE_IMPORTADOS = 'pnlq-visor-importados';
   var SOBRE_SENDERO_MIN = 25; // m: tolerancia mínima para considerar que se está sobre el sendero

@@ -68,7 +68,7 @@ Las elevaciones son del modelo de superficie (ver nota arriba).
 - La página se sirve primero desde lo guardado (desde 1.1.0), para que abra al instante con señal débil; las versiones nuevas se ofrecen con el aviso «Hay una versión nueva».
 - Los paneles **Capas** y **Fuentes y método** muestran si todo está guardado, cuántas piezas de OpenStreetMap o de la imagen satelital hay guardadas y si el navegador podría borrar lo guardado por falta de espacio. Instalado en la pantalla de inicio, el visor pide almacenamiento persistente.
 
-## Cambios en 1.2.0
+## Cambios en 1.2.0 y 1.2.1
 
 - Caminata **rápida, normal o lenta** en lugar de los cuatro ritmos anteriores (ver «Tiempo»).
 - La hoja inferior abre **compacta**: nombre del sendero, posición y las dos tarjetas con distancia y tiempo a inicio y fin, en unos 140 px de alto a 360 px de ancho (menos de una quinta parte de la pantalla). El perfil, la caminata y los detalles se abren con «Perfil ▴» o tocando el asa, y se cierran con «Menos ▾»; abierta llega como máximo a la mitad de la pantalla. Se recuerda la última elección.
