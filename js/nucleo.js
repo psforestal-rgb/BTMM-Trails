@@ -233,7 +233,7 @@
 
   /**
    * Resumen hacia el inicio y hacia el fin desde la distancia s.
-   * ritmo: factor sobre la velocidad de Tobler (1 = Tobler; 0,8 = 20 % más lento).
+   * ritmo: factor sobre la velocidad de Tobler (1,2 rápida, 1 normal = Tobler, 0,6 lenta); el tiempo se divide por él.
    */
   function haciaExtremos(sendero, s, ritmo) {
     ritmo = ritmo > 0 ? ritmo : 1;

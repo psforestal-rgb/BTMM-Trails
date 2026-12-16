@@ -18,8 +18,11 @@ setTimeout(async () => {
   $('#p-capas .cerrar').click();
   $('#b-sendero').click(); const bs = [...w.document.querySelectorAll('#p-senderos button:not(.cerrar)')]; console.log('selector:', bs.length);
   bs[4].click(); console.log('elegido:', t('#h-nombre'), '| chip:', t('#b-sendero'), '| panel cerrado:', $('#p-senderos').hidden);
-  w.document.querySelector('input[name="ritmo"][value="0.5"]').click(); console.log('ritmo 0.5 →', t('#h-fin'));
-  $('#h-asa').click(); console.log('hoja plegada:', $('#hoja').classList.contains('plegada'));
+  console.log('hoja compacta al abrir:', $('#hoja').classList.contains('compacta'), '| botón:', t('#h-mas'));
+  w.document.querySelector('input[name="ritmo"][value="0.6"]').click(); console.log('ritmo lenta →', t('#h-fin'), '|', t('#ritmo-nota'));
+  w.document.querySelector('input[name="ritmo"][value="1.2"]').click(); console.log('ritmo rápida →', t('#h-fin'), '|', t('#ritmo-nota'));
+  $('#h-mas').click(); console.log('hoja compacta tras tocar Perfil:', $('#hoja').classList.contains('compacta'), '| botón:', t('#h-mas'));
+  $('#h-asa').click(); console.log('hoja compacta tras tocar el asa:', $('#hoja').classList.contains('compacta'));
   // importar GPX
   const gpx = '<?xml version="1.0"?><gpx version="1.1" creator="x"><trk><name>Prueba GPX</name><trkseg>' +
     [[-83.818, 9.614, 3000], [-83.817, 9.615, 3010], [-83.816, 9.616, 3030], [-83.815, 9.617, 3040]].map(p => `<trkpt lat="${p[1]}" lon="${p[0]}"><ele>${p[2]}</ele></trkpt>`).join('') + '</trkseg></trk></gpx>';

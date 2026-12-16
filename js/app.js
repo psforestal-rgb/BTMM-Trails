@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var N = window.Nucleo;
-  var VERSION = '1.1.1';
+  var VERSION = '1.2.0';
   var CLAVE_AJUSTES = 'pnlq-visor-ajustes';
   var CLAVE_IMPORTADOS = 'pnlq-visor-importados';
   var SOBRE_SENDERO_MIN = 25; // m: tolerancia mínima para considerar que se está sobre el sendero
@@ -15,8 +15,12 @@
   function miles(n) { return Math.round(n).toLocaleString('es-CR'); }
 
   // ── Estado ──────────────────────────────────────────────────────────────
-  var ajustes = Object.assign({ base: 'relieve', curvas: true, limites: true, ritmo: 1, seleccion: 'auto', hojaPlegada: false },
+  var ajustes = Object.assign({ base: 'relieve', curvas: true, limites: true, ritmo: 1, seleccion: 'auto', hojaCompacta: true },
     leerJSON(CLAVE_AJUSTES) || {});
+  // Ritmos vigentes desde 1.2.0: rápida (× 1,2), normal (Tobler) y lenta (× 0,6). Los factores de versiones anteriores pasan a normal.
+  var RITMOS = { '1.2': 'Rápida: 6 km/h en llano', '1': 'Normal: 5 km/h en llano (Tobler)', '0.6': 'Lenta: 3 km/h en llano' };
+  if (!RITMOS[String(ajustes.ritmo)]) ajustes.ritmo = 1;
+  delete ajustes.hojaPlegada; // ajuste de 1.1.x, reemplazado por hojaCompacta
   var estado = {
     senderos: [],          // {id, nombre, tipo, oficial, props, datos (Nucleo), capa}
     activo: null,          // sendero mostrado
@@ -409,7 +413,7 @@
       }
     } else {
       lugar.innerHTML = estado.vigilancia === null && !estado.simulacion
-        ? 'Tocá <b>Mi ubicación</b> para ver la distancia y el tiempo desde donde estás. Abajo: el recorrido completo.'
+        ? 'Tocá <b>Mi ubicación</b> para medir desde donde estás. Abajo: recorrido completo.'
         : 'Esperando la ubicación… Abajo: el recorrido completo.';
       lugar.className = 'lugar';
       valores = null;
@@ -620,26 +624,32 @@
   });
 
   // Ritmo
+  function pintarRitmo() { $('#ritmo-nota').textContent = RITMOS[String(ajustes.ritmo)] || ''; }
   document.querySelectorAll('input[name="ritmo"]').forEach(function (i) {
     i.checked = Math.abs(parseFloat(i.value) - ajustes.ritmo) < 1e-6;
     i.addEventListener('change', function () {
       if (!i.checked) return;
-      ajustes.ritmo = parseFloat(i.value); guardarAjustes(); pintarHoja(); pintarSelector();
+      ajustes.ritmo = parseFloat(i.value); guardarAjustes(); pintarRitmo(); pintarHoja(); pintarSelector();
     });
   });
+  pintarRitmo();
 
-  // Hoja plegable
-  function plegarHoja(plegada) {
-    $('#hoja').classList.toggle('plegada', plegada);
-    $('#h-asa').setAttribute('aria-expanded', plegada ? 'false' : 'true');
+  // Hoja inferior: compacta por defecto (lo esencial: distancias y tiempos); se abre para el perfil y los detalles
+  function compactarHoja(compacta) {
+    $('#hoja').classList.toggle('compacta', compacta);
+    ['#h-asa', '#h-mas'].forEach(function (b) { $(b).setAttribute('aria-expanded', compacta ? 'false' : 'true'); });
+    $('#h-mas').textContent = compacta ? 'Perfil ▴' : 'Menos ▾';
+    if (!compacta) $('#hoja').scrollTop = 0;
     ajustarAltoHoja();
-    if (!plegada && estado.activo) dibujarPerfil();
+    if (!compacta && estado.activo) dibujarPerfil();
   }
-  $('#h-asa').addEventListener('click', function () {
-    ajustes.hojaPlegada = !$('#hoja').classList.contains('plegada'); guardarAjustes();
-    plegarHoja(ajustes.hojaPlegada);
-  });
-  plegarHoja(!!ajustes.hojaPlegada);
+  function alternarHoja() {
+    ajustes.hojaCompacta = !$('#hoja').classList.contains('compacta'); guardarAjustes();
+    compactarHoja(ajustes.hojaCompacta);
+  }
+  $('#h-asa').addEventListener('click', alternarHoja);
+  $('#h-mas').addEventListener('click', alternarHoja);
+  compactarHoja(ajustes.hojaCompacta !== false);
 
   // ── Importar trazados ───────────────────────────────────────────────────
   $('#b-importar').addEventListener('click', function () { $('#archivo').click(); });

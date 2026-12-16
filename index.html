@@ -57,10 +57,11 @@
 </div>
 <input id="archivo" type="file" accept=".gpx,.kml,.kmz,.geojson,.json,application/gpx+xml,application/vnd.google-earth.kml+xml,application/vnd.google-earth.kmz,application/geo+json,application/json" hidden>
 
-<section id="hoja" class="hoja" aria-label="Datos del sendero">
-  <button id="h-asa" class="asa" aria-expanded="true" aria-controls="h-cuerpo"><span></span><span class="vh">Mostrar u ocultar el perfil</span></button>
+<section id="hoja" class="hoja compacta" aria-label="Datos del sendero">
+  <button id="h-asa" class="asa" aria-expanded="false" aria-controls="h-cuerpo"><span></span><span class="vh">Mostrar u ocultar el perfil y los detalles</span></button>
   <div class="h-cabeza">
-    <div class="h-titulo"><span id="h-tipo" class="h-tipo"></span><h1 id="h-nombre">Cargando…</h1></div>
+    <div class="h-titulo"><span id="h-tipo" class="h-tipo"></span><h1 id="h-nombre">Cargando…</h1>
+      <button id="h-mas" class="h-mas" aria-expanded="false" aria-controls="h-cuerpo">Perfil ▴</button></div>
     <p id="h-resumen" class="h-resumen"></p>
   </div>
   <p id="gps-estado" class="gps-estado" hidden></p>
@@ -84,11 +85,11 @@
   <div id="h-cuerpo" class="h-cuerpo">
     <svg id="perfil" class="perfil" role="img" aria-label="Perfil altitudinal del sendero. Deslizá el dedo para ver la elevación en cada punto."></svg>
     <fieldset class="ritmo">
-      <legend>Ritmo</legend>
+      <legend>Caminata</legend>
+      <label><input type="radio" name="ritmo" value="1.2"><span>Rápida</span></label>
       <label><input type="radio" name="ritmo" value="1"><span>Normal</span></label>
-      <label><input type="radio" name="ritmo" value="0.85"><span>−15 %</span></label>
-      <label><input type="radio" name="ritmo" value="0.7"><span>−30 %</span></label>
-      <label><input type="radio" name="ritmo" value="0.5"><span>−50 %</span></label>
+      <label><input type="radio" name="ritmo" value="0.6"><span>Lenta</span></label>
+      <small id="ritmo-nota" class="ritmo-nota"></small>
     </fieldset>
     <p id="h-extra" class="h-extra"></p>
     <label id="h-elev-archivo" class="h-check" hidden><input id="chk-elev-archivo" type="checkbox"> Usar la elevación que trae el archivo</label>
@@ -136,7 +137,7 @@
     <h3>Distancias</h3>
     <p>Tu posición se proyecta sobre el punto más cercano del sendero; desde ahí se mide a lo largo del trazado hasta cada extremo. Si estás fuera del sendero, se indica a cuántos metros estás de él, y esa distancia no se suma.</p>
     <h3>Tiempos estimados</h3>
-    <p>El ritmo <b>Normal</b> es la función de excursionismo de Tobler (1993): velocidad = 6 · e<sup>−3,5 · |pendiente + 0,05|</sup> km/h, aplicada cada 10 m del perfil en el sentido de la marcha (la misma pendiente cuenta como subida hacia un lado y bajada hacia el otro). En terreno plano da 5,0 km/h y el máximo es 6 km/h en una bajada suave del 5 %. Es un ritmo de caminata sin pausas; en barro, raíces, lluvia o con grupos, elegí un ritmo menor (−15 %, −30 % o −50 %). No incluye descansos ni paradas para observar aves.</p>
+    <p>La caminata <b>Normal</b> es la función de excursionismo de Tobler (1993): velocidad = 6 · e<sup>−3,5 · |pendiente + 0,05|</sup> km/h, aplicada cada 10 m del perfil en el sentido de la marcha (la misma pendiente cuenta como subida hacia un lado y bajada hacia el otro). En terreno plano da 5,0 km/h y el máximo es 6 km/h en una bajada suave del 5 %. Es caminata continua sin pausas. Las otras dos opciones multiplican esa velocidad en cada tramo: <b>Rápida</b> × 1,2 (6 km/h en llano; factor elegido para este visor, no viene de Tobler) y <b>Lenta</b> × 0,6 (3 km/h en llano; es el factor que el propio Tobler propuso para caminar fuera de camino, útil con barro, raíces, lluvia o grupos). Ninguna incluye descansos ni paradas para observar aves.</p>
     <h3>Mapa</h3>
     <p>Relieve y curvas de nivel generados del mismo modelo Copernicus (curvas cada 20 m sobre el modelo suavizado). Límites: SINAC, Áreas Silvestres Protegidas versión 2023 (PN Los Quetzales, código P28). El relieve, las curvas, los límites y los senderos están guardados en el teléfono. OpenStreetMap y la imagen de Esri necesitan conexión; sin ella solo se ven las zonas que ya se miraron antes.</p>
     <h3>Ubicación</h3>

@@ -16,7 +16,7 @@ Diseñada primero para teléfono (probada a 360 px de ancho). Sin servidor propi
 2. Instalala: en Android (Chrome) «Agregar a la pantalla principal» o «Instalar aplicación»; en iPhone (Safari) Compartir → «Agregar a inicio».
 3. En el parque: tocá el botón de ubicación. Con «Automático» se elige el sendero más cercano; también podés elegir uno en el selector de arriba.
 4. Arrastrá el dedo sobre el perfil para ver elevación y distancia de cualquier punto en el mapa.
-5. Elegí el ritmo (normal, −15 %, −30 %, −50 %) según el estado del sendero o del grupo.
+5. Abrí «Perfil ▴» en la hoja inferior para ver el perfil y elegir la caminata (rápida, normal o lenta) según el estado del sendero o del grupo. La hoja queda compacta por defecto para que el mapa ocupe casi toda la pantalla.
 6. Podés cargar tu propio trazado (GPX, KML, KMZ o GeoJSON; acepta coordenadas CRTM05 en GeoJSON). Queda solo en ese teléfono y se marca como «tu archivo».
 
 ### Modo de prueba (sin estar en el parque)
@@ -44,9 +44,14 @@ No se usan rutas de Wikiloc, AllTrails u otras redes como senderos oficiales.
 - **Posición sobre el sendero:** proyección ortogonal al segmento más cercano (en un plano local equirrectangular, error < 0,1 % a esta escala). Se considera «sobre el sendero» si la distancia es menor que máx(25 m, precisión del GPS). La distancia lateral no se suma a la distancia a los extremos.
 - **Filtro de la ubicación (desde 1.1.0):** filtro de Kalman de posición constante en metros locales. La incertidumbre crece con el tiempo según una velocidad de proceso de máx(2,5 m/s, 2 × la velocidad que informa el GPS); cada lectura pesa según su precisión informada. Se ignora una lectura con precisión peor que 60 m y peor que 3 veces la incertidumbre actual (típico de la ubicación por red), y se reinicia el filtro tras 60 s sin lecturas o ante un salto incompatible con ambas incertidumbres. En la prueba sintética (ruido blanco ±15 m, quieto) el error medio baja de 11,3 m a 3,1 m; caminando a 1,2 m/s con lecturas de ±8 m el retraso es de 3,3 m. El ruido real del GPS está correlado en el tiempo, así que la mejora en el campo será menor que en la prueba. `watchPosition` se pide con `maximumAge: 0` (sin posiciones guardadas).
 - **Sentido de la marcha (desde 1.1.0):** si en los últimos 30 s la posición proyectada avanzó al menos 15 m (8 m en ramales de menos de 300 m) hacia un extremo, esa tarjeta se resalta con «Vas hacia acá».
-- **Tiempo:** función de Tobler («Normal» en el selector de ritmo), v = 6·e^(−3,5·|S + 0,05|) km/h, integrada cada 10 m en el sentido de la marcha. El ritmo elegido divide la velocidad (factor 1, 0,85, 0,7, 0,5). No incluye pausas.
+- **Tiempo:** función de Tobler, v = 6·e^(−3,5·|S + 0,05|) km/h, integrada cada 10 m en el sentido de la marcha. La caminata elegida multiplica la velocidad de cada tramo (y divide el tiempo) por un factor fijo (desde 1.2.0):
+  - **Rápida:** × 1,2, 6 km/h en llano. Factor elegido para este visor; no viene de Tobler.
+  - **Normal:** × 1, la función de Tobler tal cual, 5 km/h en llano.
+  - **Lenta:** × 0,6, 3 km/h en llano. Es el factor que Tobler (1993) propuso para caminar fuera de camino; sirve con barro, raíces, lluvia o grupos.
+  
+  Ninguna incluye pausas. Los factores de versiones anteriores (0,85, 0,7, 0,5) guardados en el teléfono pasan a «Normal».
 
-Resultados con el ritmo normal (datos actuales):
+Resultados con la caminata normal (datos actuales; rápida = tiempo ÷ 1,2, lenta = tiempo ÷ 0,6):
 
 | Sendero | Longitud | Inicio → final | Sube / baja | Ida / vuelta |
 |---|---|---|---|---|
@@ -63,10 +68,15 @@ Las elevaciones son del modelo de superficie (ver nota arriba).
 - La página se sirve primero desde lo guardado (desde 1.1.0), para que abra al instante con señal débil; las versiones nuevas se ofrecen con el aviso «Hay una versión nueva».
 - Los paneles **Capas** y **Fuentes y método** muestran si todo está guardado, cuántas piezas de OpenStreetMap o de la imagen satelital hay guardadas y si el navegador podría borrar lo guardado por falta de espacio. Instalado en la pantalla de inicio, el visor pide almacenamiento persistente.
 
+## Cambios en 1.2.0
+
+- Caminata **rápida, normal o lenta** en lugar de los cuatro ritmos anteriores (ver «Tiempo»).
+- La hoja inferior abre **compacta**: nombre del sendero, posición y las dos tarjetas con distancia y tiempo a inicio y fin, en unos 140 px de alto a 360 px de ancho (menos de una quinta parte de la pantalla). El perfil, la caminata y los detalles se abren con «Perfil ▴» o tocando el asa, y se cierran con «Menos ▾»; abierta llega como máximo a la mitad de la pantalla. Se recuerda la última elección.
+
 ## Cambios en 1.1.0 (revisión de diseño, uso, ubicación y modo sin conexión)
 
 - El mapa encuadra y centra tu posición en la parte que no tapa la hoja inferior; la escala y la atribución quedan sobre la hoja.
-- Hoja más baja (perfil de 120 px, máximo 55 % de la pantalla) y se recuerda si la dejaste plegada.
+- Hoja más baja (perfil de 120 px, máximo 55 % de la pantalla; 50 % desde 1.2.0) y se recuerda si la dejaste plegada.
 - Nombres de los senderos sobre el mapa desde el acercamiento 14 (el desvío al mirador desde el 17); el sendero activo lleva un borde blanco que lo distingue y se lee sobre la imagen satelital.
 - En pantallas táctiles se ocultan los botones + y − (el zoom se hace con dos dedos).
 - Textos más claros: «sube X m · baja Y m» en vez de flechas, ritmo «Normal» en vez de «Tobler», elevaciones marcadas como «(modelo)».
