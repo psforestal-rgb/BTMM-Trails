@@ -1,0 +1,19 @@
+{
+  "name": "Senderos PN Los Quetzales",
+  "short_name": "Senderos PNLQ",
+  "description": "Visor de los senderos del Parque Nacional Los Quetzales con ubicación, perfil altitudinal, distancias y tiempos estimados. Funciona sin conexión.",
+  "lang": "es-CR",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#1f4d2e",
+  "theme_color": "#1f4d2e",
+  "categories": ["travel", "navigation", "sports"],
+  "icons": [
+    { "src": "icons/icono-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icono-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icono-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

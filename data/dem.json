@@ -1,0 +1,13 @@
+{
+ "columnas": 369,
+ "filas": 471,
+ "lon0": -83.88222222222223,
+ "lat0": 9.650277777777777,
+ "dlon": 0.0002777777777777778,
+ "dlat": 0.0002777777777777778,
+ "registro": "centro de píxel (PixelIsPoint); fila 0 al norte",
+ "tipo": "Uint16 little-endian",
+ "escala_m": 0.1,
+ "min_m": 1150.8687744140625,
+ "max_m": 3178.993896484375
+}

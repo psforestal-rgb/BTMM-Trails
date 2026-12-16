@@ -1,0 +1,101 @@
+# Senderos PN Los Quetzales — visor
+
+Aplicación web instalable (PWA) para ver los senderos del Parque Nacional Los Quetzales en el teléfono, con:
+
+- tu ubicación actual en el mapa (GPS del teléfono, con círculo de precisión y rumbo);
+- perfil altitudinal de cada sendero, con tu posición marcada;
+- distancia a lo largo del sendero hasta el inicio y hasta el final;
+- tiempo estimado hacia el inicio o hacia el final, según subas o bajes;
+- funcionamiento sin conexión (los senderos, el relieve, las curvas y los límites quedan guardados al abrirla una vez).
+
+Diseñada primero para teléfono (probada a 360 px de ancho). Sin servidor propio: son archivos estáticos para GitHub Pages.
+
+## Uso
+
+1. Abrí la dirección publicada con conexión una vez. Al terminar de cargar aparece «Listo: el visor y sus datos quedaron guardados…».
+2. Instalala: en Android (Chrome) «Agregar a la pantalla principal» o «Instalar aplicación»; en iPhone (Safari) Compartir → «Agregar a inicio».
+3. En el parque: tocá el botón de ubicación. Con «Automático» se elige el sendero más cercano; también podés elegir uno en el selector de arriba.
+4. Arrastrá el dedo sobre el perfil para ver elevación y distancia de cualquier punto en el mapa.
+5. Elegí el ritmo (normal, −15 %, −30 %, −50 %) según el estado del sendero o del grupo.
+6. Podés cargar tu propio trazado (GPX, KML, KMZ o GeoJSON; acepta coordenadas CRTM05 en GeoJSON). Queda solo en ese teléfono y se marca como «tu archivo».
+
+### Modo de prueba (sin estar en el parque)
+
+`?simular=<id>` recorre un sendero con una posición simulada. Parámetros opcionales: `velocidad` (m/s, por defecto 1,2) y `desvio` (metros de desplazamiento lateral, para probar «fuera del sendero»).
+
+Ids (se aceptan también con guiones y sin tildes): `ojo-de-agua`, `barajas`, `barajas-mirador`, `zeledonia`. Ejemplo: `index.html?simular=barajas&velocidad=8`.
+
+## Fuentes de datos
+
+| Capa | Fuente | Notas |
+|---|---|---|
+| Senderos | Catálogo de la app Mantenimiento de Senderos PNLQ (repositorio BTMM-Senderos, `TRAIL_DATA` en `index.html`), CRTM05 | El repositorio no documenta el método de levantamiento. Vértices separados hasta ~140 m (Ojo de Agua): el trazado es aproximado y en curvas cerradas la distancia puede quedar corta. |
+| Límites | SINAC, Áreas Silvestres Protegidas v2023 (PNLQ = código P28, geometría 2019-11-19-001), vía capa ya descargada y documentada en el repositorio ForestAlert | Se muestran también las ASP vecinas que entran en el recorte. |
+| Elevación | Copernicus GLO-30 DSM (ESA / Airbus), tesela N09 W084, 1″, alturas sobre EGM2008 | Modelo de **superficie**: bajo bosque incluye parte del dosel. Sirve para la forma del perfil y el desnivel relativo; la cota absoluta puede quedar alta. |
+| Mapa base en línea | OpenStreetMap (teselas estándar) y Esri World Imagery | Solo con conexión; se guardan las teselas ya vistas (máx. 1500). No se descargan zonas completas por las políticas de uso de esos servicios. |
+
+No se usan rutas de Wikiloc, AllTrails u otras redes como senderos oficiales.
+
+## Método
+
+- **Proyección:** los senderos en CRTM05 (EPSG:5367) se pasan a WGS84 con PROJ al construir los datos. Para archivos GeoJSON en CRTM05 cargados por la persona, el visor usa su propia Transversa de Mercator (serie de Krüger, k₀ = 0,9999, λ₀ = −84°, FE = 500 000 m; diferencia con PROJ < 1 mm en las pruebas; se ignora el ajuste CR05→WGS84 de 4–20 cm).
+- **Orientación:** el inicio de cada sendero es el extremo más cercano al acceso común (centroide de las entradas del catálogo, CRTM05 520010, 1063047). El ramal al mirador empieza en el empalme con Barajas.
+- **Perfil:** remuestreo cada 10 m sobre el trazado, interpolación bilineal en el DEM, media móvil centrada de 50 m (ventana simétrica que se acorta en los extremos). Ascenso y descenso acumulados con histéresis de 2 m.
+- **Posición sobre el sendero:** proyección ortogonal al segmento más cercano (en un plano local equirrectangular, error < 0,1 % a esta escala). Se considera «sobre el sendero» si la distancia es menor que máx(25 m, precisión del GPS). La distancia lateral no se suma a la distancia a los extremos.
+- **Tiempo:** función de Tobler, v = 6·e^(−3,5·|S + 0,05|) km/h, integrada cada 10 m en el sentido de la marcha. El ritmo elegido divide la velocidad (factor 1, 0,85, 0,7, 0,5). No incluye pausas.
+
+Resultados con el ritmo normal (datos actuales):
+
+| Sendero | Longitud | Inicio → final | Sube / baja | Ida / vuelta |
+|---|---|---|---|---|
+| Ojo de Agua | 1,50 km | 2982 → 3023 m | 90 / 49 m | 23 / 22 min |
+| Barajas | 1,37 km | 2995 → 3043 m | 100 / 51 m | 23 / 21 min |
+| Barajas · desvío al mirador | 54 m | 3087 → 3090 m | 3 / 0 m | 1 / 1 min |
+| Zeledonia | 463 m | 2978 → 2970 m | 13 / 20 m | 7 / 7 min |
+
+Las elevaciones son del modelo de superficie (ver nota arriba).
+
+## Estructura
+
+```
+index.html, css/, js/          interfaz
+js/nucleo.js                   cálculos (proyección, perfil, tiempos); también corre en Node
+js/importar.js                 lectura de GPX/KML/KMZ/GeoJSON
+sw.js, manifest.webmanifest    PWA y modo sin conexión
+data/                          datos precalculados (no requieren ninguna API en el campo)
+tools/construir_datos.py       genera data/ desde las fuentes
+tools/pruebas_nucleo.js        pruebas de los cálculos
+fuentes/                       trazados de origen (CRTM05)
+vendor/leaflet/                Leaflet 1.9.4 (BSD-2)
+```
+
+## Regenerar los datos
+
+Requiere Python 3 con `numpy`, `pyproj`, `tifffile`, `imagecodecs`, `matplotlib`, `shapely` y `Pillow`.
+
+```
+# DEM: tesela pública de Copernicus GLO-30
+curl -o cop30_N09_W084.tif https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N09_00_W084_00_DEM/Copernicus_DSM_COG_10_N09_00_W084_00_DEM.tif
+
+python3 tools/construir_datos.py \
+  --senderos fuentes/senderos_crtm05_btmm-senderos.json \
+  --asp cr-asp-sinac-2023.geojson \
+  --dem cop30_N09_W084.tif \
+  --salida data
+```
+
+Después de cambiar datos o código, subí `VERSION` en `sw.js` y en `js/app.js` para que los teléfonos reciban la versión nueva (aparece el aviso «Hay una versión nueva»).
+
+## Pruebas
+
+```
+node tools/pruebas_nucleo.js
+```
+
+## Licencias y atribución
+
+- Código del visor: este repositorio (BTMM-Trails).
+- Leaflet 1.9.4 © Volodymyr Agafonkin y colaboradores, licencia BSD-2-Clause (`vendor/leaflet/LICENSE`).
+- Copernicus DEM GLO-30: «produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved», licencia de uso libre de Copernicus DEM.
+- Límites: Sistema Nacional de Áreas de Conservación (SINAC), Costa Rica.
+- Mapa base: © colaboradores de OpenStreetMap (ODbL); imagen © Esri, Maxar, Earthstar Geographics.

@@ -1,0 +1,372 @@
+/*
+ * Núcleo de cálculo del visor de senderos PNLQ (sin dependencias del navegador).
+ * Se usa en la página (window.Nucleo) y en las pruebas de Node (module.exports).
+ *
+ * Métodos:
+ *  - Distancias: proyección local plana sobre el elipsoide WGS84 (radios de
+ *    curvatura en la latitud de referencia). Error < 0,01 % en el área del parque.
+ *  - Perfil: remuestreo cada PASO_PERFIL m a lo largo del trazado, elevación por
+ *    interpolación bilineal en el DEM y suavizado por media móvil de VENTANA_SUAVIZADO m.
+ *  - Desnivel acumulado: sobre el perfil suavizado, con umbral (histéresis) de
+ *    UMBRAL_DESNIVEL m para no sumar ruido del modelo.
+ *  - Tiempo: función de Tobler (1993), v = 6·exp(−3,5·|S + 0,05|) km/h, con S = dz/dx
+ *    en el sentido de la marcha, integrada tramo a tramo; dividida por el factor de ritmo.
+ */
+(function (raiz, fabrica) {
+  if (typeof module === 'object' && module.exports) module.exports = fabrica();
+  else raiz.Nucleo = fabrica();
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+
+  var A = 6378137.0;               // semieje mayor WGS84 (m)
+  var F = 1 / 298.257223563;
+  var E2 = F * (2 - F);
+  var PASO_PERFIL = 10;            // m
+  var VENTANA_SUAVIZADO = 50;      // m (media móvil centrada)
+  var UMBRAL_DESNIVEL = 2;         // m
+  var RAD = Math.PI / 180;
+
+  /** Marco local plano (x al este, y al norte, en metros) centrado en lat0/lon0. */
+  function marcoLocal(lon0, lat0) {
+    var s = Math.sin(lat0 * RAD);
+    var w = Math.sqrt(1 - E2 * s * s);
+    var M = A * (1 - E2) / (w * w * w);       // radio meridiano
+    var N = A / w;                            // radio en el primer vertical
+    var kx = N * Math.cos(lat0 * RAD) * RAD;  // m por grado de longitud
+    var ky = M * RAD;                         // m por grado de latitud
+    return {
+      lon0: lon0, lat0: lat0, kx: kx, ky: ky,
+      aXY: function (lon, lat) { return [(lon - lon0) * kx, (lat - lat0) * ky]; },
+      aLonLat: function (x, y) { return [lon0 + x / kx, lat0 + y / ky]; }
+    };
+  }
+
+  /** Distancia en metros entre dos [lon, lat] (marco local en su punto medio). */
+  function distancia(a, b) {
+    var m = marcoLocal((a[0] + b[0]) / 2, (a[1] + b[1]) / 2);
+    var p = m.aXY(a[0], a[1]), q = m.aXY(b[0], b[1]);
+    return Math.hypot(q[0] - p[0], q[1] - p[1]);
+  }
+
+  /** Modelo de elevación en memoria. datos: Uint16Array (decímetros), meta: dem.json */
+  function crearDEM(datos, meta) {
+    var nc = meta.columnas, nf = meta.filas;
+    function valor(f, c) { return datos[f * nc + c] * meta.escala_m; }
+    return {
+      meta: meta,
+      /** Elevación (m) bilineal en lon/lat, o null fuera del modelo. */
+      elevacion: function (lon, lat) {
+        var fx = (lon - meta.lon0) / meta.dlon;
+        var fy = (meta.lat0 - lat) / meta.dlat;
+        if (!(fx >= 0 && fy >= 0 && fx <= nc - 1 && fy <= nf - 1)) return null;
+        var c = Math.min(Math.floor(fx), nc - 2), f = Math.min(Math.floor(fy), nf - 2);
+        var tx = fx - c, ty = fy - f;
+        var z00 = valor(f, c), z01 = valor(f, c + 1), z10 = valor(f + 1, c), z11 = valor(f + 1, c + 1);
+        if (!z00 || !z01 || !z10 || !z11) return null; // 0 = sin dato
+        return z00 * (1 - tx) * (1 - ty) + z01 * tx * (1 - ty) + z10 * (1 - tx) * ty + z11 * tx * ty;
+      },
+      contiene: function (lon, lat) {
+        var fx = (lon - meta.lon0) / meta.dlon, fy = (meta.lat0 - lat) / meta.dlat;
+        return fx >= 0 && fy >= 0 && fx <= nc - 1 && fy <= nf - 1;
+      }
+    };
+  }
+
+  /** Velocidad horizontal de Tobler en m/s para pendiente S (dz/dx, adimensional). */
+  function velocidadTobler(S) {
+    return (6000 / 3600) * Math.exp(-3.5 * Math.abs(S + 0.05));
+  }
+
+  /**
+   * Media móvil centrada de ancho «ventana» (m). Cerca de los extremos la ventana se
+   * reduce de forma simétrica (semiancho = distancia al extremo), para no sesgar la
+   * elevación de inicio y fin en pendientes.
+   */
+  function mediaMovil(z, d, ventana) {
+    var n = z.length, r = new Array(n), med = ventana / 2;
+    var pre = [0];
+    for (var k = 0; k < n; k++) pre.push(pre[k] + z[k]);
+    function primeroMayorIgual(v) { var lo = 0, hi = n; while (lo < hi) { var m = (lo + hi) >> 1; if (d[m] < v) lo = m + 1; else hi = m; } return lo; }
+    function primeroMayor(v) { var lo = 0, hi = n; while (lo < hi) { var m = (lo + hi) >> 1; if (d[m] <= v) lo = m + 1; else hi = m; } return lo; }
+    var eps = 1e-9;
+    for (var i = 0; i < n; i++) {
+      var h = Math.min(med, d[i] - d[0], d[n - 1] - d[i]);
+      var a = primeroMayorIgual(d[i] - h - eps), b = primeroMayor(d[i] + h + eps);
+      r[i] = (pre[b] - pre[a]) / (b - a);
+    }
+    return r;
+  }
+
+  /** Ascenso y descenso acumulados con histéresis (m) entre los índices i0..i1 de z. */
+  function desnivel(z, i0, i1, umbral) {
+    if (umbral === undefined) umbral = UMBRAL_DESNIVEL;
+    var sube = 0, baja = 0;
+    if (i1 <= i0) return { sube: 0, baja: 0 };
+    var ref = z[i0];
+    for (var i = i0 + 1; i <= i1; i++) {
+      var dz = z[i] - ref;
+      if (dz >= umbral) { sube += dz; ref = z[i]; }
+      else if (dz <= -umbral) { baja -= dz; ref = z[i]; }
+    }
+    // remanente por debajo del umbral al final del tramo
+    var resto = z[i1] - ref;
+    if (resto > 0) sube += resto; else baja -= resto;
+    return { sube: sube, baja: baja };
+  }
+
+  /**
+   * Prepara un sendero: coordenadas [[lon,lat(,z)]...], dem (o null),
+   * opciones.elevacionesPropias = true para usar la tercera coordenada.
+   */
+  function prepararSendero(coords, dem, opciones) {
+    opciones = opciones || {};
+    var limpio = [];
+    for (var k = 0; k < coords.length; k++) {
+      var c = coords[k];
+      if (!c || !isFinite(c[0]) || !isFinite(c[1])) continue;
+      var u = limpio[limpio.length - 1];
+      if (u && u[0] === c[0] && u[1] === c[1]) continue; // vértices repetidos
+      limpio.push(c);
+    }
+    if (limpio.length < 2) throw new Error('El trazado necesita al menos dos puntos distintos.');
+    var lon0 = 0, lat0 = 0;
+    limpio.forEach(function (p) { lon0 += p[0]; lat0 += p[1]; });
+    var marco = marcoLocal(lon0 / limpio.length, lat0 / limpio.length);
+    var xy = limpio.map(function (p) { return marco.aXY(p[0], p[1]); });
+    var acum = [0];
+    for (var i = 1; i < xy.length; i++) {
+      acum.push(acum[i - 1] + Math.hypot(xy[i][0] - xy[i - 1][0], xy[i][1] - xy[i - 1][1]));
+    }
+    var L = acum[acum.length - 1];
+
+    // Remuestreo
+    var n = Math.max(2, Math.ceil(L / PASO_PERFIL) + 1);
+    var d = [], lon = [], lat = [], z = [];
+    var seg = 0, faltan = 0;
+    var propias = !!opciones.elevacionesPropias;
+    for (var j = 0; j < n; j++) {
+      var dj = j === n - 1 ? L : j * PASO_PERFIL;
+      while (seg < acum.length - 2 && acum[seg + 1] < dj) seg++;
+      var lseg = acum[seg + 1] - acum[seg];
+      var t = lseg > 0 ? (dj - acum[seg]) / lseg : 0;
+      var x = xy[seg][0] + t * (xy[seg + 1][0] - xy[seg][0]);
+      var y = xy[seg][1] + t * (xy[seg + 1][1] - xy[seg][1]);
+      var ll = marco.aLonLat(x, y);
+      var zj;
+      if (propias) zj = limpio[seg][2] + t * (limpio[seg + 1][2] - limpio[seg][2]);
+      else zj = dem ? dem.elevacion(ll[0], ll[1]) : null;
+      if (zj === null || !isFinite(zj)) faltan++;
+      d.push(dj); lon.push(ll[0]); lat.push(ll[1]); z.push(zj);
+    }
+    var conPerfil = faltan === 0;
+    var zs = null, tAdelante = null, tAtras = null, estad = null;
+    if (conPerfil) {
+      zs = mediaMovil(z, d, VENTANA_SUAVIZADO);
+      // Tiempos acumulados en s, con factor de ritmo 1 (se aplica al consultar)
+      tAdelante = [0]; tAtras = [0];
+      for (var q = 1; q < n; q++) {
+        var dx = d[q] - d[q - 1];
+        var dz = zs[q] - zs[q - 1];
+        var S = dx > 0 ? dz / dx : 0;
+        tAdelante.push(tAdelante[q - 1] + (dx > 0 ? dx / velocidadTobler(S) : 0));
+        tAtras.push(tAtras[q - 1] + (dx > 0 ? dx / velocidadTobler(-S) : 0));
+      }
+      var zmin = Infinity, zmax = -Infinity;
+      for (var r = 0; r < n; r++) { if (zs[r] < zmin) zmin = zs[r]; if (zs[r] > zmax) zmax = zs[r]; }
+      var dn = desnivel(zs, 0, n - 1);
+      estad = {
+        zInicio: zs[0], zFin: zs[n - 1], zMin: zmin, zMax: zmax,
+        sube: dn.sube, baja: dn.baja,
+        tiempoIda: tAdelante[n - 1], tiempoVuelta: tAtras[n - 1]
+      };
+    }
+    return {
+      coords: limpio, marco: marco, xy: xy, acum: acum, longitud: L,
+      perfil: { d: d, lon: lon, lat: lat, z: z, zs: zs, faltan: faltan },
+      conPerfil: conPerfil, tAdelante: tAdelante, tAtras: tAtras, estad: estad
+    };
+  }
+
+  /** Proyecta [lon,lat] sobre el sendero: distancia a lo largo (s) y perpendicular. */
+  function proyectar(sendero, lon, lat) {
+    var p = sendero.marco.aXY(lon, lat);
+    var mejor = { dist: Infinity };
+    var xy = sendero.xy, acum = sendero.acum;
+    for (var i = 0; i < xy.length - 1; i++) {
+      var ax = xy[i][0], ay = xy[i][1];
+      var dx = xy[i + 1][0] - ax, dy = xy[i + 1][1] - ay;
+      var L2 = dx * dx + dy * dy;
+      var t = L2 > 0 ? ((p[0] - ax) * dx + (p[1] - ay) * dy) / L2 : 0;
+      if (t < 0) t = 0; else if (t > 1) t = 1;
+      var qx = ax + t * dx, qy = ay + t * dy;
+      var dd = Math.hypot(p[0] - qx, p[1] - qy);
+      if (dd < mejor.dist) {
+        mejor = { dist: dd, s: acum[i] + t * Math.sqrt(L2), seg: i, punto: sendero.marco.aLonLat(qx, qy) };
+      }
+    }
+    return mejor;
+  }
+
+  /** Índice fraccionario del perfil para la distancia s. */
+  function indicePerfil(sendero, s) {
+    var d = sendero.perfil.d, n = d.length;
+    if (s <= 0) return 0;
+    if (s >= d[n - 1]) return n - 1;
+    var i = Math.min(Math.floor(s / PASO_PERFIL), n - 2);
+    while (i < n - 2 && d[i + 1] < s) i++;
+    while (i > 0 && d[i] > s) i--;
+    var span = d[i + 1] - d[i];
+    return i + (span > 0 ? (s - d[i]) / span : 0);
+  }
+
+  function interp(arr, f) {
+    var i = Math.floor(f), t = f - i;
+    if (i >= arr.length - 1) return arr[arr.length - 1];
+    return arr[i] * (1 - t) + arr[i + 1] * t;
+  }
+
+  /** Elevación suavizada en s (m), o null sin perfil. */
+  function elevacionEn(sendero, s) {
+    if (!sendero.conPerfil) return null;
+    return interp(sendero.perfil.zs, indicePerfil(sendero, s));
+  }
+
+  /**
+   * Resumen hacia el inicio y hacia el fin desde la distancia s.
+   * ritmo: factor sobre la velocidad de Tobler (1 = Tobler; 0,8 = 20 % más lento).
+   */
+  function haciaExtremos(sendero, s, ritmo) {
+    ritmo = ritmo > 0 ? ritmo : 1;
+    var L = sendero.longitud;
+    s = Math.max(0, Math.min(L, s));
+    var r = {
+      s: s,
+      inicio: { distancia: s, tiempo: null, sube: null, baja: null },
+      fin: { distancia: L - s, tiempo: null, sube: null, baja: null }
+    };
+    if (!sendero.conPerfil) return r;
+    var f = indicePerfil(sendero, s);
+    var zs = sendero.perfil.zs, n = zs.length;
+    var tA = interp(sendero.tAdelante, f), tB = interp(sendero.tAtras, f);
+    r.fin.tiempo = (sendero.tAdelante[n - 1] - tA) / ritmo;
+    r.inicio.tiempo = tB / ritmo;
+    // Desnivel en el sentido de la marcha. Se arma el tramo con el punto actual
+    // interpolado para no perder el pedazo hasta el siguiente punto del perfil.
+    var zAqui = interp(zs, f);
+    var i = Math.floor(f), frac = f - i;
+    var haciaFin = [zAqui].concat(zs.slice(i + 1));
+    var haciaIni = [zAqui].concat(zs.slice(0, frac > 0 ? i + 1 : i).reverse());
+    var a = desnivel(haciaFin, 0, haciaFin.length - 1);
+    var b = desnivel(haciaIni, 0, haciaIni.length - 1);
+    r.fin.sube = a.sube; r.fin.baja = a.baja;
+    r.inicio.sube = b.sube; r.inicio.baja = b.baja;
+    return r;
+  }
+
+  /** Une partes de una línea cuyos extremos coinciden (≤ tolerancia m), en orden. */
+  function unirPartes(partes, tolerancia) {
+    tolerancia = tolerancia || 20;
+    var salida = [];
+    partes.forEach(function (p) {
+      if (!p || p.length < 2) return;
+      var u = salida[salida.length - 1];
+      if (u && distancia(u[u.length - 1], p[0]) <= tolerancia) {
+        salida[salida.length - 1] = u.concat(p.slice(1));
+      } else salida.push(p.slice());
+    });
+    return salida;
+  }
+
+  /** Extrae líneas de un GeoJSON. Devuelve [{nombre, coords}]. */
+  function lineasGeoJSON(obj) {
+    var res = [];
+    function geom(g, nombre) {
+      if (!g) return;
+      if (g.type === 'LineString') res.push({ nombre: nombre, coords: g.coordinates });
+      else if (g.type === 'MultiLineString') {
+        unirPartes(g.coordinates).forEach(function (c, k, todo) {
+          res.push({ nombre: todo.length > 1 ? nombre + ' (' + (k + 1) + ')' : nombre, coords: c });
+        });
+      } else if (g.type === 'GeometryCollection') g.geometries.forEach(function (h) { geom(h, nombre); });
+    }
+    function feat(f, k) {
+      var pr = f.properties || {};
+      geom(f.geometry, pr.name || pr.nombre || pr.NOMBRE || pr.Name || ('Trazado ' + (k + 1)));
+    }
+    if (obj.type === 'FeatureCollection') obj.features.forEach(feat);
+    else if (obj.type === 'Feature') feat(obj, 0);
+    else geom(obj, 'Trazado 1');
+    return res;
+  }
+
+  /*
+   * CRTM05 (EPSG:5367): Transversa de Mercator, meridiano central −84°, k0 = 0,9999,
+   * falso este 500 000 m, falso norte 0, elipsoide WGS84 (el datum CR05 se trata como
+   * coincidente con WGS84; según PROJ la diferencia es de unos 4 a 20 cm en el país). Series de Krüger hasta n⁴
+   * (Karney 2011), con error de milímetros en la franja de Costa Rica.
+   */
+  var CRTM = (function () {
+    var k0 = 0.9999, lon0 = -84, FE = 500000, FN = 0;
+    var n = F / (2 - F), n2 = n * n, n3 = n2 * n, n4 = n3 * n;
+    var Am = A / (1 + n) * (1 + n2 / 4 + n4 / 64);
+    var al = [0, n / 2 - 2 * n2 / 3 + 5 * n3 / 16 + 41 * n4 / 180,
+      13 * n2 / 48 - 3 * n3 / 5 + 557 * n4 / 1440, 61 * n3 / 240 - 103 * n4 / 140, 49561 * n4 / 161280];
+    var be = [0, n / 2 - 2 * n2 / 3 + 37 * n3 / 96 - n4 / 360,
+      n2 / 48 + n3 / 15 - 437 * n4 / 1440, 17 * n3 / 480 - 37 * n4 / 840, 4397 * n4 / 161280];
+    var de = [0, 2 * n - 2 * n2 / 3 - 2 * n3 + 116 * n4 / 45,
+      7 * n2 / 3 - 8 * n3 / 5 - 227 * n4 / 45, 56 * n3 / 15 - 136 * n4 / 35, 4279 * n4 / 630];
+    var e = Math.sqrt(E2);
+    function atanh(x) { return 0.5 * Math.log((1 + x) / (1 - x)); }
+    function adelante(lon, lat) {
+      var phi = lat * RAD, lam = (lon - lon0) * RAD;
+      var t = Math.sinh(atanh(Math.sin(phi)) - e * atanh(e * Math.sin(phi)));
+      var xi = Math.atan2(t, Math.cos(lam)), eta = atanh(Math.sin(lam) / Math.sqrt(1 + t * t));
+      var x = eta, y = xi;
+      for (var j = 1; j <= 4; j++) {
+        x += al[j] * Math.cos(2 * j * xi) * Math.sinh(2 * j * eta);
+        y += al[j] * Math.sin(2 * j * xi) * Math.cosh(2 * j * eta);
+      }
+      return [FE + k0 * Am * x, FN + k0 * Am * y];
+    }
+    function inversa(E, N) {
+      var xi = (N - FN) / (k0 * Am), eta = (E - FE) / (k0 * Am);
+      var xp = xi, ep = eta;
+      for (var j = 1; j <= 4; j++) {
+        xp -= be[j] * Math.sin(2 * j * xi) * Math.cosh(2 * j * eta);
+        ep -= be[j] * Math.cos(2 * j * xi) * Math.sinh(2 * j * eta);
+      }
+      var chi = Math.asin(Math.sin(xp) / Math.cosh(ep));
+      var phi = chi;
+      for (var k = 1; k <= 4; k++) phi += de[k] * Math.sin(2 * k * chi);
+      var lam = Math.atan2(Math.sinh(ep), Math.cos(xp));
+      return [lon0 + lam / RAD, phi / RAD];
+    }
+    /** ¿Parecen coordenadas CRTM05 de Costa Rica? (E y N en metros) */
+    function pareceCRTM05(x, y) { return x > 100000 && x < 900000 && y > 200000 && y < 1300000; }
+    return { adelante: adelante, inversa: inversa, pareceCRTM05: pareceCRTM05 };
+  })();
+
+  /** Formatos de salida */
+  function fmtDist(m) {
+    if (m === null || m === undefined || !isFinite(m)) return '—';
+    if (m < 1000) return Math.round(m) + ' m';
+    return (m / 1000).toFixed(2).replace('.', ',') + ' km';
+  }
+  function fmtTiempo(s) {
+    if (s === null || s === undefined || !isFinite(s)) return '—';
+    var min = Math.round(s / 60);
+    if (min < 1) return '< 1 min';
+    if (min < 60) return min + ' min';
+    var h = Math.floor(min / 60), m = min % 60;
+    return h + ' h ' + (m < 10 ? '0' : '') + m + ' min';
+  }
+
+  return {
+    PASO_PERFIL: PASO_PERFIL, VENTANA_SUAVIZADO: VENTANA_SUAVIZADO, UMBRAL_DESNIVEL: UMBRAL_DESNIVEL,
+    marcoLocal: marcoLocal, distancia: distancia, crearDEM: crearDEM,
+    velocidadTobler: velocidadTobler, mediaMovil: mediaMovil, desnivel: desnivel,
+    prepararSendero: prepararSendero, proyectar: proyectar, indicePerfil: indicePerfil,
+    elevacionEn: elevacionEn, haciaExtremos: haciaExtremos, unirPartes: unirPartes,
+    lineasGeoJSON: lineasGeoJSON, fmtDist: fmtDist, fmtTiempo: fmtTiempo, CRTM05: CRTM
+  };
+});

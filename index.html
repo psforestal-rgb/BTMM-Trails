@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Senderos PN Los Quetzales</title>
+<meta name="description" content="Visor de los senderos del Parque Nacional Los Quetzales con ubicación, perfil altitudinal, distancias y tiempos estimados. Funciona sin conexión.">
+<meta name="theme-color" content="#1f4d2e">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icono-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/icono-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Senderos PNLQ">
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="css/estilos.css">
+</head>
+<body>
+<div id="mapa" role="application" aria-label="Mapa de senderos"></div>
+
+<div id="cargando" class="cargando">Cargando senderos y relieve…</div>
+<div id="simulacion" class="simulacion" hidden></div>
+<div id="sin-red" class="sin-red" hidden>Sin conexión: se usan los datos guardados en el teléfono</div>
+
+<header class="barra">
+  <button id="b-sendero" class="chip" aria-haspopup="dialog">
+    <span class="chip-etq">Sendero</span>
+    <span id="b-sendero-txt">…</span>
+    <span aria-hidden="true">▾</span>
+  </button>
+</header>
+
+<div class="botonera" role="toolbar" aria-label="Controles del mapa">
+  <button id="b-ubicacion" class="boton" aria-pressed="false" title="Mi ubicación">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="8" fill="none"/></svg>
+    <span class="vh">Mi ubicación</span>
+  </button>
+  <button id="b-encuadrar" class="boton" title="Ver el sendero completo">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" fill="none"/></svg>
+    <span class="vh">Ver el sendero completo</span>
+  </button>
+  <button id="b-capas" class="boton" title="Capas del mapa" aria-haspopup="dialog">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 8l10 5 10-5-10-5zM2 13l10 5 10-5M2 17.5l10 5 10-5" fill="none"/></svg>
+    <span class="vh">Capas</span>
+  </button>
+  <button id="b-importar" class="boton" title="Cargar un trazado propio (GPX, KML, KMZ, GeoJSON)">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M4 15v5h16v-5" fill="none"/></svg>
+    <span class="vh">Cargar trazado</span>
+  </button>
+  <button id="b-info" class="boton" title="Fuentes y método" aria-haspopup="dialog">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none"/><path d="M12 11v6M12 7.5v.5" fill="none"/></svg>
+    <span class="vh">Fuentes y método</span>
+  </button>
+  <span class="separador"></span>
+  <button id="b-mas" class="boton zoom" title="Acercar"><span aria-hidden="true">+</span><span class="vh">Acercar</span></button>
+  <button id="b-menos" class="boton zoom" title="Alejar"><span aria-hidden="true">−</span><span class="vh">Alejar</span></button>
+</div>
+<input id="archivo" type="file" accept=".gpx,.kml,.kmz,.geojson,.json,application/gpx+xml,application/vnd.google-earth.kml+xml,application/vnd.google-earth.kmz,application/geo+json,application/json" hidden>
+
+<section id="hoja" class="hoja" aria-label="Datos del sendero">
+  <button id="h-asa" class="asa" aria-expanded="true" aria-controls="h-cuerpo"><span></span><span class="vh">Mostrar u ocultar el perfil</span></button>
+  <div class="h-cabeza">
+    <div class="h-titulo"><span id="h-tipo" class="h-tipo"></span><h1 id="h-nombre">…</h1></div>
+    <p id="h-resumen" class="h-resumen"></p>
+  </div>
+  <p id="gps-estado" class="gps-estado" hidden></p>
+  <p id="h-lugar" class="lugar"></p>
+  <div class="tarjetas">
+    <div id="h-inicio" class="tarjeta inicio">
+      <div class="t-etq"><span class="punto i">I</span><span id="h-etq-inicio">Al inicio</span></div>
+      <div class="t-dist">—</div>
+      <div class="t-tiempo"></div>
+      <div class="t-desn"></div>
+      <div class="t-nota"></div>
+    </div>
+    <div id="h-fin" class="tarjeta fin">
+      <div class="t-etq"><span class="punto f">F</span><span id="h-etq-fin">Al final</span></div>
+      <div class="t-dist">—</div>
+      <div class="t-tiempo"></div>
+      <div class="t-desn"></div>
+      <div class="t-nota"></div>
+    </div>
+  </div>
+  <div id="h-cuerpo" class="h-cuerpo">
+    <svg id="perfil" class="perfil" role="img" aria-label="Perfil altitudinal del sendero. Deslizá el dedo para ver la elevación en cada punto."></svg>
+    <fieldset class="ritmo">
+      <legend>Ritmo para los tiempos</legend>
+      <label><input type="radio" name="ritmo" value="1"><span>Tobler</span></label>
+      <label><input type="radio" name="ritmo" value="0.85"><span>−15 %</span></label>
+      <label><input type="radio" name="ritmo" value="0.7"><span>−30 %</span></label>
+      <label><input type="radio" name="ritmo" value="0.5"><span>−50 %</span></label>
+    </fieldset>
+    <p id="h-extra" class="h-extra"></p>
+    <label id="h-elev-archivo" class="h-check" hidden><input id="chk-elev-archivo" type="checkbox"> Usar la elevación que trae el archivo</label>
+    <button id="h-borrar" class="b-texto peligro" hidden>Quitar este trazado del teléfono</button>
+  </div>
+</section>
+
+<div id="velo" class="velo" hidden></div>
+
+<div id="p-senderos" class="panel" role="dialog" aria-modal="true" aria-labelledby="t-senderos" hidden>
+  <div class="p-cab"><h2 id="t-senderos">Elegir sendero</h2><button class="cerrar" aria-label="Cerrar">✕</button></div>
+  <ul id="lista-senderos" class="lista"></ul>
+  <p class="p-nota">También podés tocar un sendero en el mapa. Los trazados propios se cargan con el botón de flecha hacia arriba.</p>
+</div>
+
+<div id="p-capas" class="panel" role="dialog" aria-modal="true" aria-labelledby="t-capas" hidden>
+  <div class="p-cab"><h2 id="t-capas">Capas</h2><button class="cerrar" aria-label="Cerrar">✕</button></div>
+  <fieldset class="opciones">
+    <legend>Mapa de fondo</legend>
+    <label><input type="radio" name="base" value="relieve"> Relieve <small>Siempre disponible sin conexión</small></label>
+    <label><input type="radio" name="base" value="osm"> OpenStreetMap <small>Sin conexión solo las zonas ya vistas</small></label>
+    <label><input type="radio" name="base" value="esri"> Imagen satelital (Esri) <small>Sin conexión solo las zonas ya vistas</small></label>
+  </fieldset>
+  <fieldset class="opciones">
+    <legend>Sobre el mapa</legend>
+    <label><input id="chk-curvas" type="checkbox"> Curvas de nivel cada 20 m <small>Maestras cada 100 m</small></label>
+    <label><input id="chk-limites" type="checkbox"> Límites de áreas silvestres protegidas <small>SINAC 2023</small></label>
+  </fieldset>
+  <p class="p-nota">Tocá cualquier punto del mapa para ver su elevación y sus coordenadas (WGS84 y CRTM05).</p>
+</div>
+
+<div id="p-info" class="panel ancho" role="dialog" aria-modal="true" aria-labelledby="t-info" hidden>
+  <div class="p-cab"><h2 id="t-info">Fuentes y método</h2><button class="cerrar" aria-label="Cerrar">✕</button></div>
+  <div class="texto">
+    <h3>Trazados</h3>
+    <p>Los senderos vienen del catálogo de la aplicación Mantenimiento de Senderos PNLQ (repositorio BTMM-Senderos), en CRTM05, convertidos a WGS84. Ese repositorio no documenta cómo se levantaron. Los vértices están separados hasta por decenas de metros, así que el trazado es una aproximación del sendero real: en las curvas cerradas la distancia puede quedar corta.</p>
+    <ul id="i-senderos"></ul>
+    <p>El inicio de cada sendero es el extremo más cercano al acceso común (centroide de las entradas marcadas en ese catálogo). En el ramal al mirador, el inicio es el empalme con Barajas. Los trazados que cargues desde un archivo quedan solo en este teléfono y se dibujan con línea discontinua azul.</p>
+    <h3>Elevación y perfil</h3>
+    <p>Copernicus GLO-30 (ESA y Airbus), malla de 1 segundo de arco (unos 30 m), alturas sobre el geoide EGM2008. Es un modelo de superficie: bajo bosque mide parte del dosel, por lo que la elevación absoluta puede quedar varios metros (o decenas de metros) por encima del suelo. El perfil sirve para ver la forma del recorrido y el desnivel relativo, no para cotas exactas.</p>
+    <p>El trazado se remuestrea cada 10 m, la elevación se interpola de forma bilineal y se suaviza con una media móvil de 50 m. El ascenso y el descenso acumulados se cuentan sobre ese perfil suavizado, con un umbral de 2 m para no sumar ruido del modelo.</p>
+    <h3>Distancias</h3>
+    <p>Tu posición se proyecta sobre el punto más cercano del sendero; desde ahí se mide a lo largo del trazado hasta cada extremo. Si estás fuera del sendero, se indica a cuántos metros estás de él, y esa distancia no se suma.</p>
+    <h3>Tiempos estimados</h3>
+    <p>Función de excursionismo de Tobler (1993): velocidad = 6 · e<sup>−3,5 · |pendiente + 0,05|</sup> km/h, aplicada cada 10 m del perfil en el sentido de la marcha (la misma pendiente cuenta como subida hacia un lado y bajada hacia el otro). En terreno plano da 5,0 km/h y el máximo es 6 km/h en una bajada suave del 5 %. Es un ritmo de caminata sin pausas; en barro, raíces, lluvia o con grupos, elegí un ritmo menor (−15 %, −30 % o −50 %). No incluye descansos ni paradas para observar aves.</p>
+    <h3>Mapa</h3>
+    <p>Relieve y curvas de nivel generados del mismo modelo Copernicus (curvas cada 20 m sobre el modelo suavizado). Límites: SINAC, Áreas Silvestres Protegidas versión 2023 (PN Los Quetzales, código P28). El relieve, las curvas, los límites y los senderos están guardados en el teléfono. OpenStreetMap y la imagen de Esri necesitan conexión; sin ella solo se ven las zonas que ya se miraron antes.</p>
+    <h3>Ubicación</h3>
+    <p>Se usa el GPS del teléfono con alta precisión. Bajo dosel denso la precisión suele empeorar a 10–30 m o más; el círculo azul muestra la precisión que informa el teléfono. La ubicación no sale del teléfono.</p>
+    <p class="p-nota">Reproducido con datos Copernicus modificados (2026). Contiene información del SINAC. Mapa base © colaboradores de OpenStreetMap; imagen © Esri. Leaflet (licencia BSD-2).</p>
+    <p id="i-version" class="p-nota"></p>
+  </div>
+</div>
+
+<div id="aviso" class="aviso" role="status" hidden></div>
+<button id="actualizar" class="actualizar" hidden>Hay una versión nueva. Tocá para actualizar.</button>
+
+<script src="vendor/leaflet/leaflet.js"></script>
+<script src="js/nucleo.js"></script>
+<script src="js/importar.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,41 @@
+{
+ "construido": "2026-12-16T02:23:08Z",
+ "senderos": {
+  "archivo": "senderos_crtm05_btmm-senderos.json",
+  "crs_origen": "EPSG:5367 (CR05/CRTM05)",
+  "acceso_crtm05": [
+   520010.0,
+   1063047.0
+  ]
+ },
+ "limites": {
+  "fuente": "SINAC, Áreas Silvestres Protegidas v2023 (agosto 2023); PNLQ código P28, versión de geometría 2019-11-19-001"
+ },
+ "dem": {
+  "fuente": "Copernicus GLO-30 DSM (ESA / Airbus), 1 segundo de arco, altura sobre EGM2008",
+  "tesela": "cop30_N09_W084.tif",
+  "recorte": {
+   "oeste": -83.882,
+   "este": -83.78,
+   "sur": 9.52,
+   "norte": 9.65
+  },
+  "filas": 471,
+  "columnas": 369
+ },
+ "curvas": {
+  "intervalo_m": 20.0,
+  "maestras_m": 100.0,
+  "niveles": 100,
+  "suavizado": "gaussiano binomial 5×5 (σ≈1 píxel)"
+ },
+ "relieve": {
+  "sur": 9.519687493332492,
+  "oeste": -83.88225694444445,
+  "norte": 9.650312493303291,
+  "este": -83.77996527777778,
+  "ancho_px": 1473,
+  "alto_px": 1881,
+  "proyeccion": "Web Mercator (EPSG:3857) por filas"
+ }
+}

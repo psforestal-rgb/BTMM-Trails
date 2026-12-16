@@ -1,0 +1,165 @@
+// Pruebas del núcleo de cálculo: node tools/pruebas_nucleo.js
+'use strict';
+var fs = require('fs');
+var path = require('path');
+var assert = require('assert');
+var N = require('../js/nucleo.js');
+
+var raiz = path.join(__dirname, '..');
+var fallos = 0, total = 0;
+function prueba(nombre, fn) {
+  total++;
+  try { fn(); console.log('ok   ' + nombre); }
+  catch (e) { fallos++; console.log('FALLA ' + nombre + '\n      ' + (e && e.stack || e)); }
+}
+function cerca(a, b, tol, msg) {
+  assert.ok(Math.abs(a - b) <= tol, (msg || '') + ' esperado ' + b + ' ± ' + tol + ', obtenido ' + a);
+}
+
+// DEM sintético: plano inclinado 10 % hacia el norte (z = 3000 + 0,1·y)
+function demPlano() {
+  var meta = { columnas: 201, filas: 201, lon0: -83.83, lat0: 9.62, dlon: 1 / 3600, dlat: 1 / 3600, escala_m: 0.1 };
+  var m = N.marcoLocal(-83.83, 9.62);
+  var datos = new Uint16Array(201 * 201);
+  for (var f = 0; f < 201; f++) for (var c = 0; c < 201; c++) {
+    var lat = 9.62 - f / 3600;
+    var y = (lat - 9.62) * m.ky; // ≤ 0
+    datos[f * 201 + c] = Math.round((3000 + 0.1 * y) * 10);
+  }
+  return N.crearDEM(datos, meta);
+}
+
+prueba('Tobler: 5 km/h en llano y máximo 6 km/h a −5 %', function () {
+  cerca(N.velocidadTobler(0) * 3.6, 6 * Math.exp(-0.175), 1e-9);
+  cerca(N.velocidadTobler(-0.05) * 3.6, 6, 1e-9);
+  cerca(N.velocidadTobler(0) * 3.6, 5.036, 0.001);
+});
+
+prueba('distancia: 1′ de latitud ≈ 1843,4 m (arco meridiano) a 9,6° N', function () {
+  cerca(N.distancia([-83.8, 9.6], [-83.8, 9.6 + 1 / 60]), 1843.4, 0.2);
+});
+
+prueba('desnivel: sube − baja = cambio neto, y el ruido < umbral no suma', function () {
+  var z = [100, 101, 100, 101, 100, 101, 100, 110, 105, 120];
+  var r = N.desnivel(z, 0, z.length - 1, 2);
+  cerca(r.sube - r.baja, 20, 1e-9);
+  var ruido = [100, 101, 100, 101, 100, 101, 100];
+  var q = N.desnivel(ruido, 0, ruido.length - 1, 2);
+  assert.strictEqual(q.sube + q.baja, 0);
+});
+
+prueba('sendero recto de 1 km al norte en plano del 10 %: longitud, desnivel y tiempos', function () {
+  var dem = demPlano();
+  var m = N.marcoLocal(-83.80, 9.58);
+  var a = [-83.80, 9.58], b = [-83.80, 9.58 + 1000 / m.ky];
+  // el DEM sintético cubre lat 9.5644..9.62, lon -83.83..-83.774
+  var s = N.prepararSendero([a, b], dem);
+  cerca(s.longitud, 1000, 0.05);
+  assert.ok(s.conPerfil);
+  cerca(s.estad.zFin - s.estad.zInicio, 100, 0.6, 'desnivel neto');
+  cerca(s.estad.sube, 100, 0.6);
+  cerca(s.estad.baja, 0, 0.6);
+  // Tobler: S = 0,1 → v = 6·e^(−0,525) km/h
+  var v = 6 * Math.exp(-3.5 * 0.15) / 3.6;
+  cerca(s.estad.tiempoIda, 1000 / v, 1000 / v * 0.01, 'tiempo de subida');
+  var vb = 6 * Math.exp(-3.5 * 0.05) / 3.6; // bajada S=−0,1 → |−0,05|
+  cerca(s.estad.tiempoVuelta, 1000 / vb, 1000 / vb * 0.01, 'tiempo de bajada');
+});
+
+prueba('haciaExtremos a mitad del tramo: distancias, desnivel y tiempos simétricos', function () {
+  var dem = demPlano();
+  var m = N.marcoLocal(-83.80, 9.58);
+  var s = N.prepararSendero([[-83.80, 9.58], [-83.80, 9.58 + 1000 / m.ky]], dem);
+  var r = N.haciaExtremos(s, 503, 1);
+  cerca(r.inicio.distancia, 503, 1e-9);
+  cerca(r.fin.distancia, s.longitud - 503, 1e-9);
+  cerca(r.fin.sube, (s.longitud - 503) * 0.1, 0.8);
+  cerca(r.fin.baja, 0, 0.5);
+  cerca(r.inicio.baja, 503 * 0.1, 0.8);
+  cerca(r.inicio.sube, 0, 0.5);
+  var v = 6 * Math.exp(-3.5 * 0.15) / 3.6, vb = 6 * Math.exp(-3.5 * 0.05) / 3.6;
+  cerca(r.fin.tiempo, (s.longitud - 503) / v, 8);
+  cerca(r.inicio.tiempo, 503 / vb, 8);
+  var lento = N.haciaExtremos(s, 503, 0.5);
+  cerca(lento.fin.tiempo, r.fin.tiempo * 2, 1e-6);
+  var ext = N.haciaExtremos(s, 0, 1);
+  cerca(ext.inicio.tiempo, 0, 1e-9); cerca(ext.inicio.sube, 0, 1e-9);
+  var ext2 = N.haciaExtremos(s, s.longitud, 1);
+  cerca(ext2.fin.tiempo, 0, 1e-9); cerca(ext2.fin.distancia, 0, 1e-9);
+});
+
+prueba('proyectar: punto a 20 m al este de un sendero norte-sur', function () {
+  var m = N.marcoLocal(-83.80, 9.58);
+  var s = N.prepararSendero([[-83.80, 9.58], [-83.80, 9.58 + 1000 / m.ky]], null);
+  var p = N.proyectar(s, -83.80 + 20 / m.kx, 9.58 + 300 / m.ky);
+  cerca(p.dist, 20, 0.05); cerca(p.s, 300, 0.05);
+  var antes = N.proyectar(s, -83.80, 9.58 - 50 / m.ky);
+  cerca(antes.s, 0, 1e-9); cerca(antes.dist, 50, 0.05);
+  assert.strictEqual(s.conPerfil, false);
+});
+
+prueba('unirPartes y lineasGeoJSON', function () {
+  var g = { type: 'FeatureCollection', features: [
+    { type: 'Feature', properties: { name: 'A' }, geometry: { type: 'MultiLineString', coordinates: [
+      [[-83.8, 9.6], [-83.801, 9.601]], [[-83.801, 9.601], [-83.802, 9.602]], [[-83.9, 9.7], [-83.901, 9.701]]] } },
+    { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: [[0, 0], [1, 1]] } },
+    { type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: [0, 0] } }] };
+  var l = N.lineasGeoJSON(g);
+  assert.strictEqual(l.length, 3);
+  assert.strictEqual(l[0].nombre, 'A (1)');
+  assert.strictEqual(l[0].coords.length, 3);
+  assert.strictEqual(l[2].nombre, 'Trazado 2');
+});
+
+prueba('elevaciones propias del archivo (GPX con ele)', function () {
+  var m = N.marcoLocal(-83.80, 9.58);
+  var s = N.prepararSendero([[-83.80, 9.58, 2900], [-83.80, 9.58 + 500 / m.ky, 2950]], null, { elevacionesPropias: true });
+  assert.ok(s.conPerfil);
+  cerca(s.estad.sube, 50, 0.01);
+});
+
+prueba('CRTM05: coincide con PROJ (tmerc, k0 0,9999, lon0 −84, FE 500 000) a 1 mm y ida y vuelta exacta', function () {
+  // Vectores de pyproj 3.8 / PROJ 9.8 con la proyección pura sobre WGS84. La
+  // transformación EPSG:4326→5367 de PROJ añade el cambio de datum CR05↔WGS84,
+  // que en estos puntos es de 4 a 20 cm; el visor lo desprecia.
+  var ref = [[-83.8177, 9.6139, 520008.4307980518, 1063048.6643333563], [-85.85, 10.6, 297537.54561571125, 1172704.9081953121],
+    [-82.6, 8.1, 654302.1698209723, 895887.4067619976], [-84.0, 9.9, 500000.0, 1094684.6103662443],
+    [-83.0, 11.0, 609281.8075765718, 1216526.354528434]];
+  ref.forEach(function (r) {
+    var en = N.CRTM05.adelante(r[0], r[1]);
+    cerca(en[0], r[2], 0.001, 'E'); cerca(en[1], r[3], 0.001, 'N');
+    var ll = N.CRTM05.inversa(en[0], en[1]);
+    cerca(ll[0], r[0], 1e-9, 'lon'); cerca(ll[1], r[1], 1e-9, 'lat');
+  });
+});
+
+prueba('formatos', function () {
+  assert.strictEqual(N.fmtDist(999.4), '999 m');
+  assert.strictEqual(N.fmtDist(1503.1), '1,50 km');
+  assert.strictEqual(N.fmtTiempo(25), '< 1 min');
+  assert.strictEqual(N.fmtTiempo(3725), '1 h 02 min');
+});
+
+// Datos reales del visor
+prueba('datos reales: senderos.geojson contra el catálogo CRTM05 y el DEM', function () {
+  var sen = JSON.parse(fs.readFileSync(path.join(raiz, 'data/senderos.geojson'), 'utf8'));
+  var meta = JSON.parse(fs.readFileSync(path.join(raiz, 'data/dem.json'), 'utf8'));
+  var buf = fs.readFileSync(path.join(raiz, 'data/dem.bin'));
+  var datos = new Uint16Array(buf.buffer, buf.byteOffset, buf.length / 2);
+  var dem = N.crearDEM(datos, meta);
+  assert.strictEqual(sen.features.length, 4);
+  sen.features.forEach(function (f) {
+    var s = N.prepararSendero(f.geometry.coordinates, dem);
+    var p = f.properties;
+    // longitud geodésica vs. planar CRTM05 (factor de escala ~0,9999 cerca del meridiano −84)
+    cerca(s.longitud, p.longitud_m, p.longitud_m * 0.002, p.nombre + ' longitud');
+    assert.ok(s.conPerfil, p.nombre + ' sin perfil');
+    assert.ok(s.estad.zMin > 2800 && s.estad.zMax < 3200, p.nombre + ' elevaciones fuera de lo esperado');
+    console.log('      ' + p.nombre + ': ' + N.fmtDist(s.longitud) + ', ' + Math.round(s.estad.zInicio) + '→' +
+      Math.round(s.estad.zFin) + ' m, ↑' + Math.round(s.estad.sube) + ' ↓' + Math.round(s.estad.baja) +
+      ' m, ida ' + N.fmtTiempo(s.estad.tiempoIda) + ', vuelta ' + N.fmtTiempo(s.estad.tiempoVuelta));
+  });
+});
+
+console.log('\n' + (total - fallos) + ' de ' + total + ' pruebas correctas');
+process.exit(fallos ? 1 : 0);
