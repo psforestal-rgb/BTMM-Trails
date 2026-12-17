@@ -114,9 +114,27 @@
     return { sube: sube, baja: baja };
   }
 
+  /** Valor en s de una lista de nodos [[s, v], ...] con s creciente: lineal entre nodos, constante fuera. */
+  function interpolarNodos(nodos, s) {
+    var n = nodos.length;
+    if (s <= nodos[0][0]) return nodos[0][1];
+    if (s >= nodos[n - 1][0]) return nodos[n - 1][1];
+    for (var i = 1; i < n; i++) {
+      if (s <= nodos[i][0]) {
+        var a = nodos[i - 1], b = nodos[i];
+        return a[1] + (s - a[0]) / (b[0] - a[0]) * (b[1] - a[1]);
+      }
+    }
+    return nodos[n - 1][1];
+  }
+
   /**
    * Prepara un sendero: coordenadas [[lon,lat(,z)]...], dem (o null),
    * opciones.elevacionesPropias = true para usar la tercera coordenada.
+   * opciones.correccionZ = [[s_m, dz_m], ...] con s creciente: se suma al DEM la corrección
+   * interpolada linealmente entre nodos (constante antes del primero y después del último),
+   * antes de suavizar. Sirve para dar al perfil la forma medida con un altímetro
+   * (correccion_z.nodos en senderos.geojson); no se aplica con elevacionesPropias.
    */
   function prepararSendero(coords, dem, opciones) {
     opciones = opciones || {};
@@ -144,6 +162,7 @@
     var d = [], lon = [], lat = [], z = [];
     var seg = 0, faltan = 0;
     var propias = !!opciones.elevacionesPropias;
+    var nodos = !propias && Array.isArray(opciones.correccionZ) && opciones.correccionZ.length ? opciones.correccionZ : null;
     for (var j = 0; j < n; j++) {
       var dj = j === n - 1 ? L : j * PASO_PERFIL;
       while (seg < acum.length - 2 && acum[seg + 1] < dj) seg++;
@@ -155,6 +174,7 @@
       var zj;
       if (propias) zj = limpio[seg][2] + t * (limpio[seg + 1][2] - limpio[seg][2]);
       else zj = dem ? dem.elevacion(ll[0], ll[1]) : null;
+      if (nodos && zj !== null && isFinite(zj)) zj += interpolarNodos(nodos, dj);
       if (zj === null || !isFinite(zj)) faltan++;
       d.push(dj); lon.push(ll[0]); lat.push(ll[1]); z.push(zj);
     }
@@ -663,7 +683,7 @@
     marcoLocal: marcoLocal, distancia: distancia, crearDEM: crearDEM,
     velocidadTobler: velocidadTobler, mediaMovil: mediaMovil, desnivel: desnivel,
     prepararSendero: prepararSendero, proyectar: proyectar, indicePerfil: indicePerfil,
-    elevacionEn: elevacionEn, haciaExtremos: haciaExtremos, omitirDesvios: omitirDesvios, seguirDesvios: seguirDesvios, recorridoCompleto: recorridoCompleto, unirPartes: unirPartes,
+    elevacionEn: elevacionEn, interpolarNodos: interpolarNodos, haciaExtremos: haciaExtremos, omitirDesvios: omitirDesvios, seguirDesvios: seguirDesvios, recorridoCompleto: recorridoCompleto, unirPartes: unirPartes,
     lineasGeoJSON: lineasGeoJSON, filtroPosicion: filtroPosicion, sentidoMarcha: sentidoMarcha, crearRitmo: crearRitmo, vigiaSendero: vigiaSendero,
     fmtDist: fmtDist, fmtTiempo: fmtTiempo, CRTM05: CRTM
   };

@@ -11,11 +11,18 @@ pasadas repetidas se promedian en una sola línea central y al final se suaviza 
 PN Los Quetzales: se parte de los trazados del catálogo de BTMM-Senderos y se corrigen
 con los recorridos del GPSMAP 65s (GPX unificado entregado para este visor): donde hay recorridos
 del GPS a lo largo del sendero, la línea se mueve a la mediana de las pasadas; donde no
-los hay, se conserva el trazado del catálogo tal cual.
+los hay, se conserva el trazado del catálogo tal cual. Zeledonia, que esos recorridos no
+cubren, se redibuja con los waypoints marcados a mano a lo largo del sendero (--zeledonia, GPX de
+waypoints del GPSMAP 65s del 17 dic. 2026): los waypoints de la ida, en orden de hora, son los
+vértices, sin suavizar, para no perder las vueltas cerradas. Con --zeledonia-alt (el track de esa
+misma caminata) se guardan además las lecturas del altímetro barométrico del track y de los
+waypoints proyectadas sobre el trazado nuevo (distancia desde el inicio, altura y pasada de ida o de
+vuelta, sin coordenadas); construir_datos.py las usa para ajustar la forma del perfil.
 
 Uso:
   python3 tools/depurar_trazados.py --tapanti DIR_SHP --quetzales fuentes/quetzales/catalogo_crtm05_btmm-senderos.json \
-      --gpx GPSMAP65s_unificado.gpx --salida fuentes [--figuras DIR]
+      --gpx GPSMAP65s_unificado.gpx [--zeledonia Waypoints_17-DIC-26.gpx [--zeledonia-alt Track_2026-12-17_133405.gpx]] \
+      --salida fuentes [--figuras DIR]
 
 Salidas: fuentes/tapanti/senderos.json y fuentes/quetzales/senderos.json (CRTM05, con la
 procedencia de cada sendero y qué tramos cambiaron). Los archivos de entrada (GPX y
@@ -40,6 +47,9 @@ SIGMA_PROMEDIADO = 2.0   # m, suavizado final donde hubo varias pasadas
 SIGMA_UNA_PASADA = 2.5   # m, suavizado final donde hubo una sola pasada
 TOL_SIMPLIFICAR = 0.5    # m, Douglas-Peucker final (solo quita vértices alineados)
 EMPALME_MAX = 15.0       # m, distancia máxima para pegar un extremo a otro sendero
+WPT_TOL = 15.0           # m, distancia máxima de un waypoint al trazado anterior para tomarlo
+WPT_COBERTURA = 0.9      # fracción mínima del trazado anterior que deben cubrir los waypoints
+ALT_TOL = 12.0           # m, distancia máxima de una lectura del altímetro al trazado para usarla
 
 
 # ── utilidades ──────────────────────────────────────────────────────────────
@@ -345,7 +355,81 @@ def leer_gpx(ruta):
     return segs, wps
 
 
-def quetzales(ruta_base, ruta_gpx):
+def leer_alturas(ruta):
+    """(hora, x, y, altura) de cada punto de track y cada waypoint que trae hora y altura."""
+    a5367 = Transformer.from_crs(4326, 5367, always_xy=True)
+    ns = {"g": "http://www.topografix.com/GPX/1/1"}
+    r = ET.parse(ruta).getroot()
+    out = []
+    for p in r.findall("g:trk/g:trkseg/g:trkpt", ns) + r.findall("g:wpt", ns):
+        t = p.findtext("g:time", default="", namespaces=ns)
+        e = p.findtext("g:ele", default="", namespaces=ns)
+        if not t or not e:
+            continue
+        x, y = a5367.transform(float(p.get("lon")), float(p.get("lat")))
+        out.append((t, x, y, float(e)))
+    return out
+
+
+def lecturas_altimetro(rutas, pts):
+    """Lecturas del altímetro de una caminata, proyectadas sobre el trazado final.
+
+    Junta los puntos de track y los waypoints de los GPX dados, ordenados por hora, y toma los que
+    quedan a ALT_TOL m o menos del trazado. La ida termina en la lectura que llega más lejos sobre
+    el trazado y lo que sigue es la vuelta. Guarda [s, altura, pasada] (pasada 0 = ida, 1 = vuelta),
+    sin coordenadas. El nivel absoluto del altímetro barométrico cambia de un día a otro, así que
+    construir_datos.py solo usa la forma: resta a cada pasada su diferencia media con el DEM.
+    """
+    L = LineString(pts)
+    lect = sorted({q for r in rutas for q in leer_alturas(r)})
+    sel = [(t, L.project(Point(x, y)), e) for t, x, y, e in lect if L.distance(Point(x, y)) <= ALT_TOL]
+    if len(sel) < 10:
+        raise SystemExit(f"Solo {len(sel)} lecturas del altímetro a {ALT_TOL:.0f} m o menos del trazado")
+    fin = max(range(len(sel)), key=lambda i: sel[i][1])
+    lecturas = [[round(float(s), 1), round(e, 2), 0 if i <= fin else 1] for i, (t, s, e) in enumerate(sel)]
+    return {"fecha": sel[0][0][:10], "equipo": "Garmin GPSMAP 65s, altímetro barométrico",
+            "tolerancia_m": ALT_TOL, "descartadas_lejos": len(lect) - len(sel),
+            "ida": fin + 1, "vuelta": len(sel) - fin - 1, "lecturas": lecturas}
+
+
+def linea_de_waypoints(ruta, vieja):
+    """Vértices de un sendero desde waypoints marcados a mano a lo largo de él.
+
+    Toma los waypoints a no más de WPT_TOL m del trazado anterior, en orden de hora, hasta el que
+    llega más lejos sobre ese trazado (la ida; los que se marcan al volver quedan fuera). Exige que
+    avancen en conjunto y cubran al menos WPT_COBERTURA del trazado anterior. No se suaviza ni se
+    simplifica, para conservar las vueltas que marcan.
+    """
+    _, wps = leer_gpx(ruta)
+    wps = sorted(w for w in wps if w[0])
+    Lv = LineString(vieja)
+    sel = [(t, x, y, Lv.project(Point(x, y)), Lv.distance(Point(x, y))) for t, x, y in wps
+           if Lv.distance(Point(x, y)) <= WPT_TOL]
+    if len(sel) < 10:
+        raise SystemExit(f"Solo {len(sel)} waypoints a {WPT_TOL:.0f} m o menos del trazado anterior")
+    fin = max(range(len(sel)), key=lambda i: sel[i][3])
+    ida = sel[:fin + 1]
+    ss = [w[3] for w in ida]
+    cobertura = (max(ss) - min(ss)) / Lv.length
+    if cobertura < WPT_COBERTURA:
+        raise SystemExit(f"Los waypoints cubren el {cobertura:.0%} del trazado anterior (mínimo {WPT_COBERTURA:.0%})")
+    retrocesos = sum(1 for a, b in zip(ss, ss[1:]) if b < a - WPT_TOL)
+    if retrocesos:
+        raise SystemExit(f"Los waypoints retroceden {retrocesos} veces más de {WPT_TOL:.0f} m sobre el trazado anterior")
+    pts = np.array([(x, y) for _, x, y, _, _ in ida], float)
+    pts = pts[np.r_[True, np.hypot(*np.diff(pts, axis=0).T) > 0.01]]  # waypoints repetidos
+    d = [w[4] for w in ida]
+    Ln = LineString(pts)
+    dv = [Ln.distance(Point(p)) for p in vieja]
+    return pts, {"cambio": True, "metodo": "waypoints", "waypoints": int(len(pts)),
+                 "fecha": ida[0][0][:10], "descartados_vuelta": len(sel) - len(ida),
+                 "cobertura_trazado_anterior": round(float(cobertura), 2),
+                 "dist_waypoint_trazado_anterior_mediana_m": round(float(np.median(d)), 1),
+                 "dist_waypoint_trazado_anterior_max_m": round(float(max(d)), 1),
+                 "dist_vertice_anterior_linea_nueva_max_m": round(float(max(dv)), 1)}
+
+
+def quetzales(ruta_base, ruta_gpx, ruta_zeledonia=None, ruta_zeledonia_alt=None):
     base = json.load(open(ruta_base, encoding="utf-8"))
     viejos = {k: np.array([(p["x"], p["y"]) for p in v["pts"]], float) for k, v in base.items()}
     lineas = [LineString(v) for v in viejos.values()]
@@ -412,6 +496,8 @@ def quetzales(ruta_base, ruta_gpx):
     for k in nuevos:
         if info[k]["cambio"]:
             nuevos[k] = terminar(nuevos[k], SIGMA_PROMEDIADO)
+    if ruta_zeledonia:
+        nuevos["Zeledonia"], info["Zeledonia"] = linea_de_waypoints(ruta_zeledonia, viejos["Zeledonia"])
     emp = {}
     nuevos["Barajas"], emp["Barajas_inicio"] = empalmar(nuevos["Barajas"], nuevos["Ojo de Agua"], "inicio")
     nuevos["Barajas"], emp["Barajas_fin"] = empalmar(nuevos["Barajas"], nuevos["Ojo de Agua"], "fin")
@@ -434,7 +520,13 @@ def quetzales(ruta_base, ruta_gpx):
             pts = pts[::-1]
         i = info[k]
         extra = {}
-        fuente = fuente_cat + (" " + fuente_gpx if i["cambio"] else " Sin recorridos del GPS sobre este sendero: se conserva tal cual.")
+        if i.get("metodo") == "waypoints":
+            fuente = (fuente_cat + f" Redibujado con {i['waypoints']} waypoints marcados a lo largo del sendero con un "
+                      f"GPSMAP 65s el {i['fecha']}, en orden de recorrido y sin suavizar.")
+            if ruta_zeledonia_alt:
+                extra["altimetro"] = lecturas_altimetro([ruta_zeledonia, ruta_zeledonia_alt], pts)
+        else:
+            fuente = fuente_cat + (" " + fuente_gpx if i["cambio"] else " Sin recorridos del GPS sobre este sendero: se conserva tal cual.")
         if k == "Barajas":
             # El desvío al mirador es parte de Barajas: se recorre de ida y de vuelta por la misma
             # línea, así las distancias y tiempos a inicio y fin incluyen la visita al mirador.
@@ -476,6 +568,8 @@ def main():
     ap.add_argument("--tapanti", help="carpeta con los shapefiles «S. *.shp» de Tapantí")
     ap.add_argument("--quetzales", help="TRAIL_DATA de BTMM-Senderos (CRTM05)")
     ap.add_argument("--gpx", help="GPX del GPSMAP 65s")
+    ap.add_argument("--zeledonia", help="GPX con los waypoints marcados a lo largo de Zeledonia")
+    ap.add_argument("--zeledonia-alt", help="GPX del track de la misma caminata, para la forma del perfil")
     ap.add_argument("--salida", required=True)
     ap.add_argument("--figuras")
     a = ap.parse_args()
@@ -490,7 +584,7 @@ def main():
         for s in r["senderos"]:
             print("Tapantí", s["nombre"], s["longitud_m"], "m", s["vertices"], "vértices")
     if a.quetzales and a.gpx:
-        r = quetzales(a.quetzales, a.gpx)
+        r = quetzales(a.quetzales, a.gpx, a.zeledonia, a.zeledonia_alt)
         os.makedirs(os.path.join(a.salida, "quetzales"), exist_ok=True)
         json.dump(r, open(os.path.join(a.salida, "quetzales", "senderos.json"), "w", encoding="utf-8"),
                   ensure_ascii=False, indent=1)

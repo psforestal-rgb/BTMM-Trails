@@ -118,6 +118,21 @@ prueba('elevaciones propias del archivo (GPX con ele)', function () {
   cerca(s.estad.sube, 50, 0.01);
 });
 
+prueba('corrección del perfil por nodos: lineal entre nodos, constante fuera, sin efecto con elevaciones propias', function () {
+  var nodos = [[10, 4], [30, -2], [50, 0]];
+  cerca(N.interpolarNodos(nodos, 0), 4, 1e-12);
+  cerca(N.interpolarNodos(nodos, 20), 1, 1e-12);
+  cerca(N.interpolarNodos(nodos, 40), -1, 1e-12);
+  cerca(N.interpolarNodos(nodos, 500), 0, 1e-12);
+  var m = N.marcoLocal(-83.80, 9.58);
+  var c = [[-83.80, 9.58], [-83.80, 9.58 + 100 / m.ky]];
+  var dem = demPlano(), sin = N.prepararSendero(c, dem), con = N.prepararSendero(c, dem, { correccionZ: nodos });
+  sin.perfil.d.forEach(function (d, i) { cerca(con.perfil.z[i] - sin.perfil.z[i], N.interpolarNodos(nodos, d), 1e-9, 'z en ' + d); });
+  var c3 = [[-83.80, 9.58, 2900], [-83.80, 9.58 + 500 / m.ky, 2950]];
+  var p = N.prepararSendero(c3, null, { elevacionesPropias: true, correccionZ: nodos });
+  cerca(p.estad.sube, 50, 0.01);
+});
+
 prueba('CRTM05: coincide con PROJ (tmerc, k0 0,9999, lon0 −84, FE 500 000) a 1 mm y ida y vuelta exacta', function () {
   // Vectores de pyproj 3.8 / PROJ 9.8 con la proyección pura sobre WGS84. La
   // transformación EPSG:4326→5367 de PROJ añade el cambio de datum CR05↔WGS84,
@@ -486,9 +501,25 @@ prueba('recorridoCompleto: la ida lleva el desvío de ida y vuelta, el regreso n
     assert.strictEqual(fuente.senderos.length, caso[1]);
     var porId = {};
     sen.features.forEach(function (f, k) {
-      var s = N.prepararSendero(f.geometry.coordinates, dem);
       var p = f.properties;
+      var cz = p.correccion_z;
+      var s = N.prepararSendero(f.geometry.coordinates, dem, { correccionZ: cz ? cz.nodos : null });
       porId[p.id] = f;
+      if (cz) {
+        // Nodos de la corrección del altímetro: dentro del sendero, en orden, de pocos metros
+        // y sin cambiar el nivel medio del perfil (a 1 m o menos)
+        assert.ok(cz.nodos.length >= 2, p.nombre + ' corrección sin nodos');
+        cz.nodos.forEach(function (n, i) {
+          assert.ok(n[0] >= 0 && n[0] <= p.longitud_m + cz.paso_m, p.nombre + ' nodo fuera del sendero');
+          assert.ok(i === 0 || n[0] > cz.nodos[i - 1][0], p.nombre + ' nodos fuera de orden');
+          assert.ok(Math.abs(n[1]) <= 15, p.nombre + ' corrección de ' + n[1] + ' m');
+        });
+        var media = s.perfil.z.reduce(function (a, z) { return a + z; }, 0) / s.perfil.z.length;
+        var s0 = N.prepararSendero(f.geometry.coordinates, dem);
+        var media0 = s0.perfil.z.reduce(function (a, z) { return a + z; }, 0) / s0.perfil.z.length;
+        cerca(media, media0, 1, p.nombre + ' nivel medio con la corrección');
+        assert.ok(fuente.senderos[k].altimetro, p.nombre + ' corrección sin lecturas en la fuente');
+      }
       assert.strictEqual(p.id, fuente.senderos[k].id);
       assert.strictEqual(f.geometry.coordinates.length, fuente.senderos[k].pts.length);
       // longitud geodésica vs. planar CRTM05 (factor de escala ~0,9999 cerca del meridiano −84)

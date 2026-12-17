@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var N = window.Nucleo;
-  var VERSION = '1.6.5';
+  var VERSION = '1.6.6';
   var CLAVE_AJUSTES = 'pnlq-visor-ajustes';
   var CLAVE_IMPORTADOS = 'pnlq-visor-importados';
   var CERCA = 25; // m desde el trazado, independiente de la precisión
@@ -69,9 +69,13 @@
         'de 2026, Ojo de Agua y Barajas se corrigieron con seis caminatas registradas con un GPS Garmin GPSMAP 65s entre ' +
         'julio y octubre de 2026: en cada tramo el trazado sigue la grabación con los puntos más seguidos, para conservar ' +
         'las curvas cerradas, se centra en la mediana de las pasadas donde hay varias y se suaviza con un filtro gaussiano ' +
-        'de 2 m. El desvío al mirador y Zeledonia siguen como en el catálogo porque el GPS no los recorrió. Los puntos del ' +
-        'GPS quedaron separados entre unos 20 y 70 m, así que una curva más corta que eso puede no verse y la distancia ' +
-        'puede quedar algo corta. Barajas incluye el desvío al mirador de ida y de vuelta sobre la misma línea, así que ' +
+        'de 2 m. Los puntos de esas caminatas quedaron separados entre unos 20 y 70 m, así que una curva más corta que ' +
+        'eso puede no verse y la distancia puede quedar algo corta. El desvío al mirador sigue como en el catálogo porque ' +
+        'el GPS no lo recorrió. Zeledonia se redibujó el 17 de diciembre de 2026 con 37 puntos marcados a mano con el ' +
+        'mismo GPS a lo largo del sendero, uno cada 14 m en promedio, unidos en orden y sin suavizar para conservar las ' +
+        'vueltas; las de los primeros 100 m tienen tramos de 4 a 9 m, del orden del error del GPS bajo el bosque. Su perfil ' +
+        'conserva el nivel del modelo de elevación, pero la forma se ajustó con el altímetro del GPS de esa misma caminata ' +
+        '(ver Elevación y perfil). Barajas incluye el desvío al mirador de ida y de vuelta sobre la misma línea, así que ' +
         'su largo cuenta la visita al mirador.',
       inicio: 'El inicio de cada sendero es el extremo más cercano al acceso común (centroide de las entradas marcadas ' +
         'en ese catálogo).' },
@@ -288,7 +292,8 @@
 
   function agregarSendero(def) {
     var usarZ = !def.oficial && def.conElevacion && def.usarElevacionArchivo !== false;
-    var datos = N.prepararSendero(def.coords, estado.dem, { elevacionesPropias: usarZ });
+    var corr = def.oficial && def.props && def.props.correccion_z ? def.props.correccion_z.nodos : null;
+    var datos = N.prepararSendero(def.coords, estado.dem, { elevacionesPropias: usarZ, correccionZ: corr });
     var s = { id: def.id, nombre: def.nombre, tipo: def.tipo || 'sendero', oficial: !!def.oficial, props: def.props || {},
       def: def, datos: datos, usaElevArchivo: usarZ };
     var lls = datos.coords.map(function (c) { return [c[1], c[0]]; });

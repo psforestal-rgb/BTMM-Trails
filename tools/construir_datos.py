@@ -11,7 +11,8 @@ Entradas (rutas como argumentos, nada se descarga aquí):
   --salida     Carpeta data/<parque>/ del visor
 
 Salidas en data/<parque>/:
-  senderos.geojson   trazados en WGS84, orientados de inicio a fin
+  senderos.geojson   trazados en WGS84, orientados de inicio a fin; con correccion_z donde el
+                     sendero trae lecturas de un altímetro (forma del perfil, ver correccion_altimetro)
   limites.geojson    bordes de las ASP del SINAC recortados a la extensión; es_parque marca
                      el del parque
   dem.bin, dem.json  recorte del DEM (Uint16, decímetros) para perfiles en el teléfono
@@ -53,6 +54,7 @@ PARQUES = {
 }
 EXT = None  # se fija en main() según el parque
 
+PASO_CORRECCION = 20.0  # m, tramos en que se promedian las lecturas del altímetro
 INTERVALO_CURVAS = 20.0
 INTERVALO_MAESTRAS = 100.0
 
@@ -140,6 +142,43 @@ def construir_senderos(ruta, a_wgs):
         feats.append({"type": "Feature", "properties": props,
                       "geometry": {"type": "LineString", "coordinates": coords}})
     return {"type": "FeatureCollection", "features": feats}, fuente.get("acceso_crtm05")
+
+
+def correccion_altimetro(t, a_wgs, sub, slon0, slat0, dlon, dlat):
+    """Ajuste de la forma del perfil con las lecturas de un altímetro barométrico.
+
+    Para cada lectura [s, altura, pasada] se interpola el DEM (el mismo recorte en decímetros que
+    usa el teléfono) en el punto del trazado a s m del inicio y se toma la diferencia altura − DEM.
+    A cada pasada (ida, vuelta) se le resta su diferencia media, porque el nivel absoluto del
+    altímetro no es fiable; lo que queda es la forma. Esas diferencias se promedian en tramos de
+    PASO_CORRECCION m y cada tramo da un nodo [centro_m, corrección_m]. El visor suma al DEM la
+    corrección interpolada linealmente entre nodos (constante antes del primero y después del
+    último), antes de suavizar el perfil. El nivel medio del perfil sigue siendo el del DEM.
+    """
+    alt = t["altimetro"]
+    pts = np.asarray(t["pts"], float)
+    acc = np.r_[0.0, np.cumsum(np.hypot(*np.diff(pts, axis=0).T))]
+    zq = np.round(sub * 10.0) / 10.0
+    por_pasada = {}
+    for s_, e, pasada in alt["lecturas"]:
+        i = int(min(np.searchsorted(acc, s_, side="right") - 1, len(acc) - 2))
+        u = (s_ - acc[i]) / (acc[i + 1] - acc[i])
+        x, y = pts[i] + u * (pts[i + 1] - pts[i])
+        lon, lat = a_wgs.transform(x, y)
+        z = float(bilineal(zq, slon0, slat0, dlon, dlat, np.array([lon]), np.array([lat]))[0])
+        por_pasada.setdefault(pasada, []).append((s_, e - z))
+    tramos, medias = {}, {}
+    for pasada, v in sorted(por_pasada.items()):
+        m = float(np.mean([r for _, r in v]))
+        medias["ida" if pasada == 0 else "vuelta"] = round(m, 1)
+        for s_, r in v:
+            tramos.setdefault(int(s_ // PASO_CORRECCION), []).append(r - m)
+    nodos = [[round((k + 0.5) * PASO_CORRECCION, 1), round(float(np.mean(v)), 2), len(v)]
+             for k, v in sorted(tramos.items())]
+    return {"nodos": [n[:2] for n in nodos], "lecturas_por_nodo": [n[2] for n in nodos],
+            "paso_m": PASO_CORRECCION, "fecha": alt["fecha"], "equipo": alt["equipo"],
+            "lecturas_ida": alt["ida"], "lecturas_vuelta": alt["vuelta"],
+            "altimetro_menos_dem_medio_m": medias}
 
 
 def construir_limites(ruta, codigo):
@@ -298,8 +337,6 @@ def main():
         for lon, lat in f["geometry"]["coordinates"]:
             if not (EXT["oeste"] < lon < EXT["este"] and EXT["sur"] < lat < EXT["norte"]):
                 raise SystemExit(f"{f['properties']['id']} sale de la extensión del recorte")
-    json.dump(sen, open(os.path.join(a.salida, "senderos.geojson"), "w", encoding="utf-8"),
-              ensure_ascii=False, separators=(",", ":"))
     lim = construir_limites(a.asp, cfg["asp"])
     if not any(f["properties"]["es_parque"] for f in lim["features"]):
         raise SystemExit(f"El límite {cfg['asp']} no entra en el recorte")
@@ -309,6 +346,13 @@ def main():
     datos, lon0, lat0, dlon, dlat = leer_dem(a.dem)
     sub, slon0, slat0 = recortar(datos, lon0, lat0, dlon, dlat)
     mdem = guardar_dem(sub, slon0, slat0, dlon, dlat, a.salida)
+    fuente = json.load(open(a.senderos, encoding="utf-8"))
+    for t, f in zip(fuente["senderos"], sen["features"]):
+        assert t["id"] == f["properties"]["id"]
+        if t.get("altimetro"):
+            f["properties"]["correccion_z"] = correccion_altimetro(t, a_wgs, sub, slon0, slat0, dlon, dlat)
+    json.dump(sen, open(os.path.join(a.salida, "senderos.geojson"), "w", encoding="utf-8"),
+              ensure_ascii=False, separators=(",", ":"))
     rel = construir_relieve(sub, slon0, slat0, dlon, dlat, a.salida)
     ncurvas = construir_curvas(sub, slon0, slat0, dlon, dlat, a.salida)
 
