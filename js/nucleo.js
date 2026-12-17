@@ -496,8 +496,17 @@
    * - Cada lectura pesa según la precisión que informa el teléfono: una lectura de ±5 m pesa mucho
    *   más que una de ±40 m. Reduce el temblor del punto cuando se está quieto, con poco retraso al caminar.
    * - Descarta lecturas muy imprecisas si hay una estimación buena y reciente.
-   * opciones: velocidad (m/s, por defecto 2.5), descartarSobre (m, por defecto 60), reinicioTras (s, 60)
-   * actualizar(lon, lat, precision, tiempoMs, rapidez) → {lon, lat, sigma, descartada}
+   * - Un salto grande (más de 50 m e incompatible con ambas incertidumbres) no se acepta con una sola lectura:
+   *   el punto se queda donde estaba hasta que una segunda lectura cercana al salto lo confirma, y entonces el
+   *   filtro se reinicia allí. Si la lectura siguiente vuelve cerca de la estimación, el salto se olvida (era una
+   *   lectura aislada, típica bajo dosel o al reflejarse la señal). Si llegan tres lecturas seguidas lejos de la
+   *   estimación sin confirmarse entre sí, se acepta la última: la estimación ya no vale. El seguimiento normal
+   *   (lecturas sin salto) no espera nada.
+   * opciones: velocidad (m/s, por defecto 2.5), descartarSobre (m, por defecto 60), reinicioTras (s, 60),
+   *   confirmarEn (s, por defecto 20: tiempo máximo entre el salto y la lectura que lo confirma)
+   * actualizar(lon, lat, precision, tiempoMs, rapidez) → {lon, lat, sigma, descartada, retenida, confirmada}
+   *   retenida: la lectura es un salto sin confirmar; lon/lat son la estimación anterior y no se movió.
+   *   confirmada: esta lectura confirmó un salto y el filtro se reinició en el nuevo lugar.
    * `rapidez` (m/s, opcional) es la que informa el GPS; si es alta, el filtro suaviza menos para no quedarse atrás.
    */
   function filtroPosicion(opciones) {
@@ -505,9 +514,25 @@
     var Q0 = opciones.velocidad || 2.5;
     var DESCARTAR = opciones.descartarSobre || 60;
     var REINICIO = (opciones.reinicioTras || 60) * 1000;
+    var CONFIRMAR = (opciones.confirmarEn || 20) * 1000;
+    var SALTO_MIN = 50, MAX_RETENIDAS = 2;
     var marco = null, x = 0, y = 0, varianza = -1, t = 0;
+    var pendiente = null, retenidas = 0;
     function reiniciar(lon, lat, prec, tms) {
       marco = marcoLocal(lon, lat); x = 0; y = 0; varianza = prec * prec; t = tms;
+      pendiente = null; retenidas = 0;
+    }
+    function corregir(mx, my, prec, tms, Q) {
+      var varPrevista = varianza + (tms - t) / 1000 * Q * Q;
+      var K = varPrevista / (varPrevista + prec * prec);
+      x += K * (mx - x); y += K * (my - y);
+      varianza = (1 - K) * varPrevista; t = tms;
+    }
+    function salida(extra) {
+      var ll = marco.aLonLat(x, y);
+      var r = { lon: ll[0], lat: ll[1], sigma: Math.sqrt(varianza), descartada: false, retenida: false, confirmada: false };
+      for (var k in extra) r[k] = extra[k];
+      return r;
     }
     return {
       actualizar: function (lon, lat, precision, tms, rapidez) {
@@ -515,30 +540,45 @@
         var prec = Math.max(isFinite(precision) && precision > 0 ? precision : 30, 1);
         if (varianza < 0 || tms - t > REINICIO || tms < t) {
           reiniciar(lon, lat, prec, tms);
-          return { lon: lon, lat: lat, sigma: prec, descartada: false };
+          return salida({ sigma: prec });
         }
         var dt = (tms - t) / 1000;
         var varPrevista = varianza + dt * Q * Q;
         var sigmaPrev = Math.sqrt(varPrevista);
         // Lectura mucho peor que la estimación actual: se ignora (típico de la ubicación por red o bajo dosel)
         if (prec > DESCARTAR && prec > 3 * sigmaPrev) {
-          var ll0 = marco.aLonLat(x, y);
-          return { lon: ll0[0], lat: ll0[1], sigma: sigmaPrev, descartada: true };
+          return salida({ sigma: sigmaPrev, descartada: true });
         }
         var m = marco.aXY(lon, lat);
-        // Salto incompatible con ambas incertidumbres (p. ej. al salir de un túnel de dosel): se reinicia
         var salto = Math.sqrt((m[0] - x) * (m[0] - x) + (m[1] - y) * (m[1] - y));
-        if (salto > 4 * Math.sqrt(varPrevista + prec * prec) && salto > 50) {
-          reiniciar(lon, lat, prec, tms);
-          return { lon: lon, lat: lat, sigma: prec, descartada: false };
+        if (salto > 4 * Math.sqrt(varPrevista + prec * prec) && salto > SALTO_MIN) {
+          // ¿Confirma el salto anterior? Cerca de él, dentro de lo que permiten ambas precisiones y la marcha
+          if (pendiente && tms - pendiente.t <= CONFIRMAR) {
+            var dp = Math.sqrt((m[0] - pendiente.x) * (m[0] - pendiente.x) + (m[1] - pendiente.y) * (m[1] - pendiente.y));
+            var tol = Math.max(20, 3 * Math.sqrt(pendiente.prec * pendiente.prec + prec * prec)) + Q * (tms - pendiente.t) / 1000;
+            if (dp <= tol) {
+              var p = pendiente, llp = marco.aLonLat(p.x, p.y);
+              reiniciar(llp[0], llp[1], p.prec, p.t);
+              var mp = marco.aXY(lon, lat);
+              corregir(mp[0], mp[1], prec, tms, Q);
+              return salida({ confirmada: true });
+            }
+          }
+          retenidas++;
+          if (retenidas > MAX_RETENIDAS) {
+            // Varias lecturas seguidas lejos de la estimación: la estimación ya no representa la posición
+            reiniciar(lon, lat, prec, tms);
+            return salida({ sigma: prec, confirmada: true });
+          }
+          pendiente = { x: m[0], y: m[1], prec: prec, t: tms };
+          return salida({ sigma: sigmaPrev, retenida: true });
         }
-        var K = varPrevista / (varPrevista + prec * prec);
-        x += K * (m[0] - x); y += K * (m[1] - y);
-        varianza = (1 - K) * varPrevista; t = tms;
-        var ll = marco.aLonLat(x, y);
-        return { lon: ll[0], lat: ll[1], sigma: Math.sqrt(varianza), descartada: false };
+        // Lectura compatible: sigue el seguimiento normal y se olvida un salto sin confirmar
+        pendiente = null; retenidas = 0;
+        corregir(m[0], m[1], prec, tms, Q);
+        return salida({});
       },
-      reiniciar: function () { varianza = -1; }
+      reiniciar: function () { varianza = -1; pendiente = null; retenidas = 0; }
     };
   }
 

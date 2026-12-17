@@ -59,14 +59,17 @@ setTimeout(async () => {
   assert.ok($('#perfil .p-yo.dudosa') && !$('#perfil .p-yo:not(.dudosa):not(.fuera)') && !$('#gps-estado').hidden);
   assert.match(t('#perfil .p-yo-t'), /GPS ±40 m/);
   assert.strictEqual(t('#h-etq-inicio'), 'Ida y vuelta');
+  // Salto de una sola lectura a ~875 m: el punto se queda donde estaba (espera una segunda lectura) y no avisa
+  const retenidasAntes = w.VisorPNLQ.estado.retenidas;
   posicion(62, 547, 5, 0.008);
-  assert.ok(!$('#perfil .p-yo') && /en línea recta/.test(t('#marcha'))); // a más de 500 m no se marca en el perfil
-  assert.ok($('#fuera-sendero').hidden); // salto de una sola lectura: no avisa
+  assert.strictEqual(w.VisorPNLQ.estado.retenidas, retenidasAntes + 1);
+  assert.ok($('#perfil .p-yo') && $('.yo-punto') && !/en línea recta/.test(t('#marcha')));
+  assert.ok($('#fuera-sendero').hidden);
   posicion(63, 548);
   assert.ok($('#perfil .p-yo') && $('#fuera-sendero').hidden);
-  // Punto pegado: a ~11 m del trazado el punto azul queda sobre la línea
+  // Punto pegado: una lectura a ~22 m del trazado (el filtro la acerca a la estimación anterior) queda sobre la línea
   const E = w.VisorPNLQ.estado;
-  posicion(64, 549, 5, 0.0001);
+  posicion(64, 549, 5, 0.0002);
   assert.ok(E.proy.dist > 5 && E.proy.dist <= 25, 'dist ' + E.proy.dist);
   assert.strictEqual(JSON.stringify(E.marca), JSON.stringify([E.proy.punto[1], E.proy.punto[0]]));
   assert.ok($('.yo.adherido'));
@@ -121,6 +124,14 @@ setTimeout(async () => {
   cerca(despues.ini, despues.m - (v.b - v.a), 'después del desvío, al inicio sin él'); cerca(despues.fin, L - despues.m, 'después, al final');
   assert.ok($('#fuera-sendero').hidden, 'sin aviso de salida en el desvío');
   console.log('ok   desvío al mirador: ida', JSON.stringify(ida), 'vuelta', JSON.stringify(vuelta), 'después', JSON.stringify(despues));
+  // Un salto lejano confirmado por una segunda lectura sí mueve el punto: a más de 500 m no se marca en el perfil
+  posicion(seg, v.b + 40);
+  posicion(seg + 1, v.b + 40, 5, 0.008);
+  assert.ok($('#perfil .p-yo') && !/en línea recta/.test(t('#marcha')), 'una sola lectura lejana movió el punto');
+  posicion(seg + 2, v.b + 40, 5, 0.008);
+  assert.ok(!$('#perfil .p-yo') && /en línea recta/.test(t('#marcha')), 'el salto confirmado no movió el punto');
+  assert.ok($('#fuera-sendero').hidden, 'aviso de salida tras un salto de 875 m'); // lejos de los extremos: no avisa
+  console.log('ok   salto del GPS: una lectura se retiene, dos seguidas lo confirman');
   ahora += 31000;
   w.document.dispatchEvent(new w.Event('visibilitychange'));
   assert.ok(!$('#perfil .p-yo') && !$('.yo-punto'));

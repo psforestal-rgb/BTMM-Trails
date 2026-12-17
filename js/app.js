@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var N = window.Nucleo;
-  var VERSION = '1.6.6';
+  var VERSION = '1.6.7';
   var CLAVE_AJUSTES = 'pnlq-visor-ajustes';
   var CLAVE_IMPORTADOS = 'pnlq-visor-importados';
   var CERCA = 25; // m desde el trazado, independiente de la precisión
@@ -19,7 +19,7 @@
   function miles(n) { return Math.round(n).toLocaleString('es-CR'); }
 
   // ── Estado ──────────────────────────────────────────────────────────────
-  var ajustes = Object.assign({ base: 'relieve', curvas: true, limites: true, seleccion: 'auto', adherir: true },
+  var ajustes = Object.assign({ base: 'relieve', curvas: true, limites: true, seleccion: 'auto', adherir: true, pantalla: true },
     leerJSON(CLAVE_AJUSTES) || {});
   var RITMOS = {
     '0': 'Con GPS, el tiempo se adapta a tu avance y a la pendiente. Las pausas detectadas se excluyen.',
@@ -50,6 +50,7 @@
     historial: [],         // [{t, s}] avance sobre el sendero activo, para saber hacia dónde se camina
     sentido: null,         // {hacia: 'inicio'|'fin', t}: último sentido de marcha medido, que dura en las paradas
     descartadas: 0,
+    retenidas: 0,          // saltos grandes del GPS que esperaron una segunda lectura (ver N.filtroPosicion)
     situacion: null,
     vencida: false,
     marca: null,           // [lat, lon] donde se dibuja el punto azul (pegado al sendero o la posición filtrada)
@@ -475,6 +476,7 @@
     ponerSeguimiento(false);
     ajustes.gpsActivo = false;
     guardarAjustes();
+    pantallaEncendida();
     avisoGPS('');
     pintarHoja();
   }
@@ -494,8 +496,58 @@
         { enableHighAccuracy: true, maximumAge: 0, timeout: 30000 });
       ajustes.gpsActivo = true;
       guardarAjustes();
+      pantallaEncendida();
       pintarHoja();
     } catch (e) { errorGPS({code: 1}); }
+  }
+
+  // ── Pantalla encendida mientras el GPS está activo ──────────────────────
+  // Con la pantalla apagada o la app en segundo plano, el navegador deja de entregar lecturas del GPS a la página.
+  // Mientras el visor está a la vista y el GPS activo, se pide al teléfono que no apague la pantalla (Screen Wake
+  // Lock). El sistema suelta ese pedido al salir de la app, al bloquear el teléfono o con poca batería; al volver
+  // a la app se pide de nuevo. No se puede seguir el GPS con la pantalla bloqueada: eso lo decide el navegador.
+  var bloqueoPantalla = null, pidiendoBloqueo = false, falloPantalla = false;
+  function pantallaEncendida() {
+    var quiere = !!(ajustes.pantalla && estado.vigilancia !== null && !document.hidden);
+    if (!('wakeLock' in navigator)) { pintarPantalla(); return; }
+    if (quiere && !bloqueoPantalla && !pidiendoBloqueo) {
+      pidiendoBloqueo = true;
+      navigator.wakeLock.request('screen').then(function (b) {
+        pidiendoBloqueo = false; falloPantalla = false;
+        bloqueoPantalla = b;
+        b.addEventListener('release', function () { if (bloqueoPantalla === b) bloqueoPantalla = null; pintarPantalla(); });
+        // Si mientras tanto se apagó el GPS o la opción, se suelta enseguida
+        if (!(ajustes.pantalla && estado.vigilancia !== null && !document.hidden)) pantallaEncendida();
+        pintarPantalla();
+      }).catch(function () { pidiendoBloqueo = false; bloqueoPantalla = null; falloPantalla = true; pintarPantalla(); });
+    } else if (!quiere && bloqueoPantalla) {
+      var b = bloqueoPantalla; bloqueoPantalla = null;
+      b.release().catch(function () {});
+    }
+    pintarPantalla();
+  }
+  // Algunos navegadores solo conceden el pedido tras un toque: si se negó al abrir, se reintenta al tocar la pantalla
+  document.addEventListener('pointerdown', function () {
+    if (ajustes.pantalla && estado.vigilancia !== null && !bloqueoPantalla && !pidiendoBloqueo) pantallaEncendida();
+  }, { passive: true });
+  function pintarPantalla() {
+    var el = $('#pantalla-estado'); if (!el) return;
+    var txt, clase = 'offline';
+    if (!('wakeLock' in navigator)) {
+      txt = 'Este navegador no permite mantener la pantalla encendida. Si se apaga, el GPS se pausa hasta que la ' +
+        'enciendas.'; clase += ' mal';
+    } else if (!ajustes.pantalla) {
+      txt = 'Apagado. Si la pantalla se apaga sola, el GPS se pausa hasta que la enciendas.';
+    } else if (bloqueoPantalla) {
+      txt = 'Pantalla encendida mientras el GPS sigue tu ubicación.'; clase += ' bien';
+    } else if (falloPantalla && estado.vigilancia !== null) {
+      txt = 'El teléfono no permitió mantener la pantalla encendida (por ejemplo, con ahorro de batería).'; clase += ' mal';
+    } else if (estado.vigilancia === null) {
+      txt = 'Se activa al encender el GPS.';
+    } else {
+      txt = 'Se activa al volver al visor.';
+    }
+    el.textContent = txt; el.className = clase;
   }
 
   function reanudarGPSsiHayPermiso() {
@@ -531,7 +583,10 @@
       invalidarLectura('Última ubicación hace más de 30 s. Esperando una lectura nueva.');
     }
   }
-  document.addEventListener('visibilitychange', function () { if (!document.hidden) revisarEdad(); });
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden) revisarEdad();
+    pantallaEncendida(); // el sistema suelta el bloqueo al salir de la app; al volver se pide otra vez
+  });
 
   function nuevaPosicion(p) {
     var c = p.coords, hora = p.timestamp || Date.now();
@@ -544,6 +599,9 @@
       invalidarLectura('GPS impreciso (±' + miles(c.accuracy) + ' m). Esperando mejor señal.');
       return;
     }
+    // Salto grande sin confirmar: el punto se queda donde estaba hasta la próxima lectura (normalmente 1 s).
+    // No se invalida la ubicación anterior; si no llega otra lectura, la revisión de edad la vence a los 30 s.
+    if (f.retenida) { estado.retenidas++; return; }
     var primera = !estado.posicion;
     estado.vencida = false;
     // Una vez por sesión: si la ubicación cae en el otro parque, se indica cómo cambiar
@@ -1084,6 +1142,11 @@
       if (estado.siguiendo && estado.marca) centrarEn(estado.marca, undefined, true);
     }
   });
+  $('#chk-pantalla').checked = ajustes.pantalla;
+  $('#chk-pantalla').addEventListener('change', function (ev) {
+    ajustes.pantalla = ev.target.checked; guardarAjustes(); pantallaEncendida();
+  });
+  pintarPantalla();
   $('#chk-curvas').checked = ajustes.curvas;
   $('#chk-limites').checked = ajustes.limites;
   $('#chk-curvas').addEventListener('change', function (ev) {

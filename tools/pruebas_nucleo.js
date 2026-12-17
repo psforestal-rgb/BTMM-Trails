@@ -184,12 +184,52 @@ prueba('filtroPosicion: quieto con ruido ±15 m, el temblor baja; descarta lectu
   assert.ok(Math.abs(fin[1] - 72) < 5, 'retraso excesivo al caminar: ' + fin[1].toFixed(1) + ' m en vez de 72');
   // a 6 m/s informados por el GPS el retraso sigue acotado
   var G = N.filtroPosicion(), q;
-  for (var j = 0; j <= 60; j++) { var pj = m.aLonLat(j * 6, 0); q = G.actualizar(pj[0], pj[1], 8, j * 1000, 6); }
+  for (var j = 0; j <= 60; j++) { var pj = m.aLonLat(j * 6, 0); q = G.actualizar(pj[0], pj[1], 8, j * 1000, 6); assert.ok(!q.retenida, 'retuvo al ir a 6 m/s'); }
   assert.ok(Math.abs(m.aXY(q.lon, q.lat)[0] - 360) < 5, 'retraso a 6 m/s: ' + m.aXY(q.lon, q.lat)[0].toFixed(1));
-  // tras un salto real de 300 m con buena precisión se reinicia en la lectura
+  // tras un salto real de 300 m: la primera lectura se retiene y la segunda, cercana, lo confirma
   var salto = m.aLonLat(300, 300);
   r = F.actualizar(salto[0], salto[1], 6, 130000);
-  cerca(m.aXY(r.lon, r.lat)[0], 300, 0.5, 'reinicio tras salto');
+  assert.ok(r.retenida && !r.descartada, 'el salto no quedó retenido');
+  assert.ok(Math.abs(m.aXY(r.lon, r.lat)[1] - 72) < 5, 'el salto sin confirmar movió el punto');
+  var salto2 = m.aLonLat(301, 302);
+  r = F.actualizar(salto2[0], salto2[1], 6, 131000);
+  assert.ok(r.confirmada && !r.retenida, 'la segunda lectura no confirmó el salto');
+  cerca(m.aXY(r.lon, r.lat)[0], 300.5, 1, 'posición tras confirmar el salto');
+  cerca(m.aXY(r.lon, r.lat)[1], 301, 1.5, 'posición tras confirmar el salto');
+});
+
+prueba('filtroPosicion: un salto aislado se olvida, el seguimiento normal no se retiene y tres lecturas lejanas se aceptan', function () {
+  var m = N.marcoLocal(-83.8, 9.6), F = N.filtroPosicion(), r, t = 0;
+  function leer(x, y, prec, v) { var ll = m.aLonLat(x, y); r = F.actualizar(ll[0], ll[1], prec, t, v); t += 1000; return r; }
+  // Caminata normal a 1,3 m/s con ±10 m de precisión y error alterno de ±8 m: nunca se retiene
+  var semilla = 3; function azar() { semilla = (semilla * 16807) % 2147483647; return semilla / 2147483647 - 0.5; }
+  for (var i = 0; i < 120; i++) {
+    leer(i * 1.3 + azar() * 16, azar() * 16, 10, 1.3);
+    assert.ok(!r.retenida && !r.confirmada, 'lectura normal retenida en ' + i);
+  }
+  var antes = m.aXY(r.lon, r.lat);
+  // Lectura aislada 120 m al lado (rebote de la señal): no mueve el punto…
+  leer(antes[0], antes[1] + 120, 8, 1.3);
+  assert.ok(r.retenida);
+  cerca(m.aXY(r.lon, r.lat)[1], antes[1], 0.01, 'el salto aislado movió el punto');
+  // …y la siguiente, de vuelta en el sendero, se usa como siempre
+  leer(antes[0] + 1.3, antes[1], 10, 1.3);
+  assert.ok(!r.retenida && !r.confirmada);
+  assert.ok(Math.abs(m.aXY(r.lon, r.lat)[1] - antes[1]) < 5, 'el salto olvidado dejó huella');
+  // Dos saltos que no coinciden entre sí se retienen; la tercera lectura lejana se acepta
+  var base = m.aXY(r.lon, r.lat);
+  leer(base[0] + 200, base[1], 8); assert.ok(r.retenida);
+  leer(base[0] - 200, base[1], 8); assert.ok(r.retenida);
+  leer(base[0], base[1] + 200, 8); assert.ok(r.confirmada && !r.retenida);
+  cerca(m.aXY(r.lon, r.lat)[1], base[1] + 200, 0.5);
+  // Un salto que se confirma pasados 20 s no cuenta como confirmado: se vuelve a retener
+  var F2 = N.filtroPosicion(), q;
+  var a = m.aLonLat(0, 0); F2.actualizar(a[0], a[1], 5, 0);
+  for (var k = 1; k <= 30; k++) F2.actualizar(a[0], a[1], 5, k * 1000);
+  var b = m.aLonLat(300, 0);
+  q = F2.actualizar(b[0], b[1], 5, 31000); assert.ok(q.retenida);
+  q = F2.actualizar(b[0], b[1], 5, 55000); assert.ok(q.retenida, 'confirmó con 24 s de diferencia');
+  q = F2.actualizar(b[0], b[1], 5, 56000); assert.ok(q.confirmada);
 });
 
 prueba('sentidoMarcha: media vuelta se nota tras el umbral de regreso, sin esperar la ventana', function () {
@@ -281,6 +321,12 @@ prueba('sin conexión: misma versión y lista de archivos en el visor y la preca
   assert.strictEqual(version(app), version(sw));
   assert.deepStrictEqual(archivos(app), archivos(sw));
   archivos(sw).forEach(function (a) { assert.ok(fs.existsSync(path.join(raiz, a.slice(1, -1))), a); });
+  // Cada archivo precargado tiene su huella al día (si no, la actualización liviana fallaría al instalar)
+  var H = require('./huellas.js'), calc = H.calcular(sw), guard = H.leerGuardadas(sw);
+  assert.deepStrictEqual(Object.keys(guard), Object.keys(calc), 'faltan o sobran huellas en sw.js');
+  Object.keys(calc).forEach(function (k) {
+    assert.strictEqual(guard[k], calc[k], 'huella desactualizada de ' + k + ': ejecutá node tools/huellas.js');
+  });
 });
 
 prueba('vigiaSendero: avisa tras 10 s a más de 25 m, solo después de haber estado en el sendero', function () {

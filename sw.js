@@ -1,10 +1,13 @@
 /* Service worker del visor de senderos (PN Los Quetzales y PN Tapantí).
    - Precarga la aplicación y los datos de los dos parques (senderos, DEM, relieve, curvas, límites):
      funciona sin conexión y permite ver el otro parque antes de ir.
+   - Actualizaciones livianas: cada archivo lleva una huella (SHA-256 de su contenido, en HUELLAS). Al instalar una
+     versión nueva, los archivos cuya huella no cambió se copian de la versión guardada y solo se descarga lo que
+     cambió. Todo lo que se guarda se comprueba contra su huella, así nunca se mezclan archivos de dos versiones.
    - Teselas de OpenStreetMap y Esri: se guardan solo las que la persona ya vio (sin descarga masiva,
      por las políticas de uso de esos servicios), con un tope de entradas. */
 'use strict';
-var VERSION = '1.6.6';
+var VERSION = '1.6.7';
 var CACHE_APP = 'pnlq-app-' + VERSION;
 var CACHE_TESELAS = 'pnlq-teselas-v1';
 var MAX_TESELAS = 1500;
@@ -46,17 +49,118 @@ var ARCHIVOS = [
   'icons/icono-maskable-512.png'
 ];
 
+// Huellas de contenido (primeros 16 caracteres hexadecimales del SHA-256). Las genera tools/huellas.js;
+// la prueba del núcleo falla si alguna no coincide con su archivo.
+// HUELLAS-INICIO
+var HUELLAS = {
+  './': 'c04aada1713bef37',
+  'index.html': 'c04aada1713bef37',
+  'manifest.webmanifest': 'e3a146da6d33541c',
+  'css/estilos.css': '8f609a838161dca8',
+  'js/nucleo.js': '3d85d7bcb38ee136',
+  'js/importar.js': '144976a7b5c008f4',
+  'js/app.js': 'cc06cb1eb5984bae',
+  'vendor/leaflet/leaflet.js': 'db49d009c841f5ca',
+  'vendor/leaflet/leaflet.css': 'a783710282418482',
+  'vendor/leaflet/images/layers.png': '1dbbe9d028e292f3',
+  'vendor/leaflet/images/layers-2x.png': '066daca850d8ffbe',
+  'vendor/leaflet/images/marker-icon.png': '574c3a5cca85f411',
+  'vendor/leaflet/images/marker-icon-2x.png': '00179c4c1ee830d3',
+  'vendor/leaflet/images/marker-shadow.png': '264f5c640339f042',
+  'data/quetzales/senderos.geojson': 'f0d3cbb0eed10496',
+  'data/quetzales/dem.json': '64da168037ca1e5e',
+  'data/quetzales/dem.bin': 'e436c5a9c8bbe8e2',
+  'data/quetzales/relieve.json': 'd32f070864079d31',
+  'data/quetzales/relieve.jpg': 'abe3f212f9e0ec75',
+  'data/quetzales/curvas.geojson': '454adf16fa814a72',
+  'data/quetzales/limites.geojson': '02f3fb88753ba9a2',
+  'data/quetzales/meta.json': '3986faa4d0e6ac70',
+  'data/tapanti/senderos.geojson': '82468156c3336e07',
+  'data/tapanti/dem.json': '1405da1f80d87adf',
+  'data/tapanti/dem.bin': '501c74f597b48666',
+  'data/tapanti/relieve.json': 'f898ffd8ea75abd5',
+  'data/tapanti/relieve.jpg': '468f2ca7da0f66ae',
+  'data/tapanti/curvas.geojson': 'c5c82c0379783f6f',
+  'data/tapanti/limites.geojson': 'd7551eb12ad71ec4',
+  'data/tapanti/meta.json': 'dd10d3c76ff63981',
+  'icons/icono-180.png': 'cf443d1ca023743d',
+  'icons/icono-192.png': 'e7e49785017e4d39',
+  'icons/icono-512.png': '79d3312f69f965ee',
+  'icons/icono-maskable-512.png': '52a82ca87afec626'
+};
+// HUELLAS-FIN
+var CLAVE_HUELLAS = 'huellas-guardadas.json'; // se escribe al final: una caché con este registro está completa
+
 var HOSTS_TESELAS = ['tile.openstreetmap.org', 'server.arcgisonline.com'];
 
-self.addEventListener('install', function (ev) {
-  ev.waitUntil(caches.open(CACHE_APP).then(function (c) {
-    // cache: 'reload' evita llenar la precarga con copias viejas de la caché HTTP del navegador
-    return Promise.all(ARCHIVOS.map(function (u) {
-      return fetch(new Request(u, { cache: 'reload' })).then(function (r) {
-        if (!r.ok) throw new Error('Precarga fallida: ' + u + ' (' + r.status + ')');
+function hex(buf) {
+  return Array.prototype.map.call(new Uint8Array(buf), function (b) { return ('0' + b.toString(16)).slice(-2); }).join('');
+}
+function huellaDe(resp) {
+  return resp.clone().arrayBuffer().then(function (b) { return crypto.subtle.digest('SHA-256', b); })
+    .then(function (d) { return hex(d).slice(0, 16); });
+}
+
+/** Busca, en las versiones guardadas completas, una copia de cada archivo con la misma huella. */
+function copiasPrevias() {
+  return caches.keys().then(function (ks) {
+    var previas = ks.filter(function (k) { return k.indexOf('pnlq-app-') === 0 && k !== CACHE_APP; });
+    return Promise.all(previas.map(function (k) {
+      return caches.open(k).then(function (c) {
+        return c.match(CLAVE_HUELLAS).then(function (r) {
+          return r ? r.json().then(function (h) { return { cache: c, huellas: h }; }) : null;
+        });
+      }).catch(function () { return null; });
+    }));
+  }).then(function (l) { return l.filter(Boolean); });
+}
+
+function guardarArchivo(c, u, previas) {
+  var esperada = HUELLAS[u];
+  function descargar() {
+    // ?h= cambia con el contenido: evita que una copia vieja de la red (CDN) o del navegador reemplace la nueva
+    return fetch(new Request(u + '?h=' + esperada, { cache: 'reload' })).then(function (r) {
+      if (!r.ok) throw new Error('Precarga fallida: ' + u + ' (' + r.status + ')');
+      return huellaDe(r).then(function (h) {
+        if (h !== esperada) throw new Error('Contenido inesperado: ' + u);
+        estadistica.descargados++;
         return c.put(u, r);
       });
-    }));
+    });
+  }
+  var fuentes = previas.filter(function (p) { return p.huellas[u] === esperada; });
+  function probar(i) {
+    if (i >= fuentes.length) return descargar();
+    return fuentes[i].cache.match(u).then(function (r) {
+      if (!r) return probar(i + 1);
+      return huellaDe(r).then(function (h) {
+        if (h !== esperada) return probar(i + 1);
+        estadistica.reutilizados++;
+        return c.put(u, r);
+      });
+    }).catch(function () { return probar(i + 1); });
+  }
+  return probar(0);
+}
+
+var estadistica = { descargados: 0, reutilizados: 0 };
+
+self.addEventListener('install', function (ev) {
+  ev.waitUntil(Promise.all([caches.open(CACHE_APP), copiasPrevias()]).then(function (r) {
+    var c = r[0], previas = r[1];
+    // Archivos con el mismo contenido (la página './' e 'index.html') se obtienen una sola vez
+    var grupos = {};
+    ARCHIVOS.forEach(function (u) { (grupos[HUELLAS[u]] = grupos[HUELLAS[u]] || []).push(u); });
+    return Promise.all(Object.keys(grupos).map(function (h) {
+      var g = grupos[h];
+      return guardarArchivo(c, g[0], previas).then(function () {
+        return Promise.all(g.slice(1).map(function (u) {
+          return c.match(g[0]).then(function (r) { return c.put(u, r); });
+        }));
+      });
+    })).then(function () {
+      return c.put(CLAVE_HUELLAS, new Response(JSON.stringify(HUELLAS), { headers: { 'Content-Type': 'application/json' } }));
+    });
   }));
 });
 
@@ -70,6 +174,8 @@ self.addEventListener('activate', function (ev) {
 
 self.addEventListener('message', function (ev) {
   if (ev.data === 'activar') self.skipWaiting();
+  // Para pruebas y diagnóstico: cuántos archivos bajó y cuántos reutilizó la última instalación
+  if (ev.data === 'estadistica' && ev.source) ev.source.postMessage({ estadistica: estadistica, version: VERSION });
 });
 
 function recortar(cache) {

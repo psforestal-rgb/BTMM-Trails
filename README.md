@@ -44,7 +44,7 @@ No se usan rutas de Wikiloc, AllTrails u otras redes como senderos oficiales.
 - **Orientación:** en Los Quetzales, el inicio de cada sendero es el extremo más cercano al acceso común (centroide de las entradas del catálogo, CRTM05 520010, 1063047). En Tapantí, Principal empieza en la entrada (extremo norte, CRTM05 523656, 1079264); Árboles Caídos, Oropéndola y Pava-Catarata empiezan en su empalme con Principal, y el Mirador de la Catarata en su empalme.
 - **Perfil:** remuestreo cada 10 m sobre el trazado, interpolación bilineal en el DEM, media móvil centrada de 50 m (ventana simétrica que se acorta en los extremos). Ascenso y descenso acumulados con histéresis de 2 m. Donde el sendero trae `correccion_z` (hoy solo Zeledonia), se suma al DEM antes de suavizar; ver «Cambios en 1.6.6».
 - **Posición sobre el sendero:** proyección ortogonal al segmento más cercano (en un plano local equirrectangular, error < 0,1 % a esta escala). Se calculan distancias restantes con lecturas de menos de 30 s, precisión de hasta 30 m y posición filtrada a 25 m o menos del trazado. En otro caso se muestra el recorrido completo. La distancia lateral no se suma a la distancia a los extremos.
-- **Filtro de la ubicación (desde 1.1.0):** filtro de Kalman de posición constante en metros locales. La incertidumbre crece con el tiempo según una velocidad de proceso de máx(2,5 m/s, 2 × la velocidad que informa el GPS); cada lectura pesa según su precisión informada. Se ignora una lectura con precisión peor que 60 m y peor que 3 veces la incertidumbre actual (típico de la ubicación por red), y se reinicia el filtro tras 60 s sin lecturas o ante un salto incompatible con ambas incertidumbres. En la prueba sintética (ruido blanco ±15 m, quieto) el error medio baja de 11,3 m a 3,1 m; caminando a 1,2 m/s con lecturas de ±8 m el retraso es de 3,3 m. El ruido real del GPS está correlado en el tiempo, así que la mejora en el campo será menor que en la prueba. `watchPosition` se pide con `maximumAge: 0` (sin posiciones guardadas).
+- **Filtro de la ubicación (desde 1.1.0):** filtro de Kalman de posición constante en metros locales. La incertidumbre crece con el tiempo según una velocidad de proceso de máx(2,5 m/s, 2 × la velocidad que informa el GPS); cada lectura pesa según su precisión informada. Se ignora una lectura con precisión peor que 60 m y peor que 3 veces la incertidumbre actual (típico de la ubicación por red), y se reinicia el filtro tras 60 s sin lecturas. Un salto de más de 50 m incompatible con ambas incertidumbres se confirma antes de aceptarlo (desde 1.6.7): el punto se queda en la estimación anterior hasta que una segunda lectura, a no más de máx(20 m, 3 × la precisión combinada) más lo que permite la marcha, lo confirma, y entonces el filtro se reinicia allí; si la lectura siguiente vuelve cerca de la estimación, el salto se olvida; si llegan tres lecturas seguidas lejos de la estimación sin confirmarse entre sí, o pasan más de 20 s, se acepta la última. Las lecturas sin salto se usan como antes, sin espera (en la prueba, 120 lecturas caminando con error de ±8 m y a 6 m/s no retuvieron ninguna). En la prueba sintética (ruido blanco ±15 m, quieto) el error medio baja de 11,3 m a 3,1 m; caminando a 1,2 m/s con lecturas de ±8 m el retraso es de 3,3 m. El ruido real del GPS está correlado en el tiempo, así que la mejora en el campo será menor que en la prueba. `watchPosition` se pide con `maximumAge: 0` (sin posiciones guardadas).
 - **Sentido de la marcha (desde 1.1.0):** si en los últimos 30 s la posición proyectada avanzó al menos 15 m (8 m en ramales de menos de 300 m) hacia un extremo, esa tarjeta se resalta en verde.
 - **Tiempo:** función de Tobler, v = 6·e^(−3,5·|S + 0,05|) km/h, integrada cada 10 m en el sentido de la marcha. El tiempo de ida y vuelta suma los dos sentidos antes de redondear.
   - **Automático** (predeterminado desde la versión 1.3). Se compara el tiempo de referencia del tramo recorrido con la duración en movimiento, en el sentido observado. Se exigen al menos 15 segundos, 18 m y 1,4 veces la incertidumbre de los extremos, con precisión de hasta 25 m. El factor se estima con hasta ocho tramos y una referencia de 12 s al ritmo inicial para suavizar la transición. Se corta la medición ante pausas detectadas, saltos o interrupciones de la señal. El ritmo se reinicia al cambiar de sendero o detener el GPS. El cálculo se hace en el teléfono.
@@ -75,6 +75,14 @@ Las elevaciones son del modelo de superficie (ver nota arriba).
 - El service worker precarga la aplicación y todos los datos (senderos, modelo de elevación, relieve, curvas y límites).
 - La página se sirve primero desde lo guardado (desde 1.1.0), para que abra al instante con señal débil; las versiones nuevas se ofrecen con el aviso «Hay una versión nueva».
 - Los paneles **Capas** y **Fuentes y método** muestran si todo está guardado, cuántas piezas de OpenStreetMap o de la imagen satelital hay guardadas y si el navegador podría borrar lo guardado por falta de espacio. Instalado en la pantalla de inicio, el visor pide almacenamiento persistente.
+
+## Cambios en 1.6.7: actualizaciones livianas, saltos del GPS confirmados y pantalla encendida
+
+- **Actualizaciones livianas.** `sw.js` lleva una huella de cada archivo precargado (los primeros 16 caracteres del SHA-256 de su contenido, en `HUELLAS`), que genera `node tools/huellas.js`. Al instalar una versión nueva, el service worker copia de la versión guardada los archivos cuya huella no cambió y baja solo los demás; la página `./` e `index.html` se bajan una vez. Cada archivo, bajado o copiado, se comprueba contra su huella antes de guardarlo, y cada descarga lleva la huella en la consulta (`?h=`) para no recibir una copia vieja de la red. Si algo no coincide, la instalación falla y sigue la versión anterior completa. El registro de huellas se escribe al final, así una caché a medias nunca sirve de fuente. Una actualización que cambia `js/app.js` e `index.html` baja unos 100 KB sin comprimir (unos 31 KB comprimidos), en lugar de 2,8 MB (1,3 MB comprimidos). La 1.6.6 y las anteriores no tienen registro de huellas: el paso a la 1.6.7 baja todo una última vez.
+- **Saltos del GPS confirmados.** Ver «Filtro de la ubicación» en el método. En la interfaz, una sola lectura a 875 m no mueve el punto ni cambia las distancias, y dos seguidas sí.
+- **Pantalla encendida con el GPS activo.** Con la pantalla apagada o el visor en segundo plano, el navegador deja de entregar lecturas del GPS a la página; una página web no puede seguir el GPS con la pantalla bloqueada. Por eso, mientras el GPS está activo y el visor a la vista, se pide mantener la pantalla encendida (Screen Wake Lock), activado por defecto y con opción en **Capas → GPS**. El sistema suelta ese pedido al salir del visor, al bloquear el teléfono o con ahorro de batería, y al volver se pide de nuevo (también tras un toque, por si el navegador lo exige). Se suelta al detener el GPS o al apagar la opción. Gasta más batería. Lo admiten Chrome 84+, Safari 16.4+ (en la app instalada en la pantalla de inicio de iPhone, desde iOS 18.4) y Firefox 126+; donde no, la opción lo dice.
+- Pruebas nuevas: dos pruebas del filtro (salto aislado, caminata sin retenciones, tres lecturas lejanas, confirmación tardía); la huella de cada archivo en `pruebas_nucleo.js`; `tools/prueba_sw.js`, que ejecuta `sw.js` con una caché y una red simuladas (primera instalación, actualización que baja 2 de 34 archivos y reutiliza el resto byte a byte, contenido viejo rechazado, paso desde una versión sin huellas, apertura sin red); `prueba_pantalla.js` (pedido, salida y regreso al visor, opción, GPS detenido y navegador sin Wake Lock), y el salto de una y dos lecturas en `prueba_paneles.js`.
+- Sin probar todavía: modo avión, GPS bajo dosel y pantalla encendida en un teléfono real.
 
 ## Cambios en 1.6.6: Zeledonia redibujado con waypoints y perfil ajustado con altímetro
 
@@ -210,6 +218,8 @@ tools/depurar_trazados.py      depura y suaviza los trazados (Tapantí) y corrig
 tools/trazados.py              operaciones geométricas de la depuración
 tools/construir_datos.py       genera data/<parque>/ desde fuentes/<parque>/senderos.json
 tools/pruebas_nucleo.js        pruebas de los cálculos y de los datos de los dos parques
+tools/huellas.js               escribe en sw.js la huella de cada archivo precargado
+tools/prueba_sw.js             prueba del service worker con caché y red simuladas
 fuentes/quetzales/             catálogo CRTM05 original y trazados depurados
 fuentes/tapanti/               trazados depurados (CRTM05)
 vendor/leaflet/                Leaflet 1.9.4 (BSD-2)
@@ -242,12 +252,14 @@ for p in quetzales tapanti; do
 done
 ```
 
-Después de cambiar datos o código, subí `VERSION` en `sw.js` y en `js/app.js` para que los teléfonos reciban la versión nueva (aparece el aviso «Hay una versión nueva»).
+Después de cambiar datos o código, subí `VERSION` en `sw.js` y en `js/app.js` y ejecutá `node tools/huellas.js` para actualizar las huellas de `sw.js`; así los teléfonos reciben la versión nueva (aparece el aviso «Hay una versión nueva») y bajan solo lo que cambió. `pruebas_nucleo.js` falla si alguna huella quedó vieja.
 
 ## Pruebas
 
 ```
+node tools/huellas.js --revisar
 node tools/pruebas_nucleo.js
+node tools/prueba_sw.js
 ```
 
 ## Licencias y atribución
@@ -268,4 +280,6 @@ node prueba_ui.js "$(cd ../.. && pwd)" '?parque=tapanti&simular=pava-catarata&ve
 node prueba_parques.js "$(cd ../.. && pwd)"
 node prueba_desvios.js "$(cd ../.. && pwd)"
 node prueba_sentido.js "$(cd ../.. && pwd)"
+node prueba_pantalla.js "$(cd ../.. && pwd)"
+node prueba_pantalla.js "$(cd ../.. && pwd)" sin-wakelock
 ```
