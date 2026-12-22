@@ -76,6 +76,13 @@ Las elevaciones son del modelo de superficie (ver nota arriba).
 - La página se sirve primero desde lo guardado (desde 1.1.0), para que abra al instante con señal débil; las versiones nuevas se ofrecen con el aviso «Hay una versión nueva».
 - Los paneles **Capas** y **Fuentes y método** muestran si todo está guardado, cuántas piezas de OpenStreetMap o de la imagen satelital hay guardadas y si el navegador podría borrar lo guardado por falta de espacio. Instalado en la pantalla de inicio, el visor pide almacenamiento persistente.
 
+## Cambios en 1.9.0: pantalla de bienvenida
+
+- Al abrir aparece una pantalla de bienvenida de tres pasos («Siguiente», «Atrás» e «Ir directo a los senderos»): bienvenida con horario y compra de entradas, recomendaciones, y lo que no se permite en el parque, con el botón SOS al final.
+- El texto de cada parque está en `PARQUES.<parque>.bienvenida` (js/app.js) y sale solo de la página oficial del parque en el sitio del SINAC, consultada el 22 de diciembre de 2026 (PNLQ: sinac.go.cr/es/ac/accvc/pnlq; Tapantí: sinac.go.cr/es/ac/accvc/pntpmm). Cada paso cita esa fuente. Las tarifas no se copian porque cambian; se enlaza el sistema de compra en línea.
+- Se muestra una vez por parque y sesión; «No mostrar al abrir» la apaga (se guarda en los ajustes) y Opciones → «Bienvenida y normas del parque» la vuelve a abrir. No aparece en simulación (`?simular=`) ni con `?sinbienvenida`.
+- Prueba nueva: `prueba_bienvenida.js` (con `quetzales` y `tapanti`).
+
 ## Cambios en 1.8.0 a 1.8.4: botón de emergencias y punto B
 
 - Botón rojo **SOS** arriba, junto a Opciones. Abre la pantalla **Emergencia** con el texto aprobado por la administración del parque el 22 de diciembre de 2026:
@@ -320,4 +327,6 @@ node prueba_referencias.js "$(cd ../.. && pwd)" tapanti
 node prueba_circuito.js "$(cd ../.. && pwd)"
 node prueba_flecha.js "$(cd ../.. && pwd)"
 node prueba_emergencia.js "$(cd ../.. && pwd)"
+node prueba_bienvenida.js "$(cd ../.. && pwd)" quetzales
+node prueba_bienvenida.js "$(cd ../.. && pwd)" tapanti
 ```

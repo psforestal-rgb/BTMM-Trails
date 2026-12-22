@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var N = window.Nucleo;
-  var VERSION = '1.8.4';
+  var VERSION = '1.9.0';
   var CLAVE_AJUSTES = 'pnlq-visor-ajustes';
   var CLAVE_IMPORTADOS = 'pnlq-visor-importados';
   var CERCA = 25; // m desde el trazado, independiente de la precisión
@@ -64,6 +64,25 @@
   // si tu ubicación cae en el otro parque.
   var PARQUES = {
     quetzales: { nombre: 'PN Los Quetzales', centro: [9.609, -83.818],
+      // Pantalla de bienvenida: horario, recomendaciones y prohibiciones copiadas de la página oficial del parque
+      // en el sitio del SINAC (consultada el 22 de diciembre de 2026). No se agrega ninguna norma que no esté ahí.
+      bienvenida: {
+        nombreLargo: 'Parque Nacional Los Quetzales',
+        horario: 'Todos los días de 8:00 a. m. a 4:00 p. m. El último ingreso al parque es a las 2:00 p. m.',
+        entradas: 'Las entradas se adquieren únicamente mediante el sistema en línea del SINAC.',
+        recomendaciones: ['Vestir ropa cómoda y calzado cerrado para las caminatas.',
+          'Transitar solamente por los senderos o zonas de uso público.',
+          'No alimentar ni tocar los animales silvestres.',
+          'Cuidar sus pertenencias.'],
+        prohibiciones: ['Ingresar en estado de embriaguez, así como ingerir o consumir drogas.',
+          'Extraer piedras, plantas u otro recurso natural del área silvestre.',
+          'Ingresar con animales domésticos o mascotas.',
+          'Portar armas de ningún tipo.',
+          'Causar daños a la infraestructura, vegetación, animales u otros recursos del área silvestre.',
+          'Instalar o pegar propaganda de cualquier índole.'],
+        avisos: [],
+        cierre: 'Ayúdenos a mantener las áreas silvestres limpias, no dejemos basura ni huella de nuestra visita.',
+        fuente: 'https://www.sinac.go.cr/es/ac/accvc/pnlq/paginas/default.aspx' },
       ext: { oeste: -83.882, este: -83.780, sur: 9.520, norte: 9.650 },
       trazados: 'Los senderos vienen del catálogo de la aplicación Mantenimiento de Senderos PNLQ (repositorio ' +
         'BTMM-Senderos), en CRTM05, convertidos a WGS84. Ese repositorio no documenta cómo se levantaron. En diciembre ' +
@@ -93,6 +112,24 @@
       // empalme, el visor sigue al sendero nuevo (también con la selección fija) y conserva el ritmo medido.
       circuito: { senderos: ['Ojo de Agua', 'Barajas'], salida: { sendero: 'Ojo de Agua', extremo: 'inicio' } } },
     tapanti: { nombre: 'PN Tapantí', centro: [9.747, -83.780],
+      bienvenida: {
+        nombreLargo: 'Parque Nacional Tapantí-Macizo de la Muerte',
+        horario: 'De lunes a domingo, de 8:00 a. m. a 4:00 p. m., incluidos los días feriados.',
+        entradas: 'Las entradas se adquieren solo mediante el sistema en línea del SINAC.',
+        recomendaciones: ['Debido a las altas precipitaciones, traer paraguas o capa, así como ropa extra en cualquier época del año; además de repelente, bloqueador solar y sombrero.',
+          'Se permite el ingreso con alimentos, pero no así las parrillas y el carbón.'],
+        prohibiciones: ['Nadar en el río o quebradas.',
+          'Ingresar en estado de embriaguez, así como ingerir o consumir drogas.',
+          'Ingresar con animales domésticos o mascotas.',
+          'Ingresar con vehículos o motos que generen exceso de ruido o sin silenciador.',
+          'Extraer piedras, plantas u otro recurso natural del área silvestre.',
+          'Transitar fuera de los senderos o zonas destinadas al uso público.',
+          'Fumar (Ley N.º 9028).',
+          'Botar basura.'],
+        avisos: ['Los senderos Principal y Mirador están en una zona de alto riesgo ante eventos naturales: por eso o por falta de personal pueden cerrarse en cualquier momento, si así lo considera la administración.',
+          'No ingresar a las zonas de acceso restringido. No permanecer en las zonas de deslizamiento o de alto riesgo.'],
+        cierre: '',
+        fuente: 'https://www.sinac.go.cr/es/ac/accvc/pntpmm/paginas/default.aspx' },
       ext: { oeste: -83.805, este: -83.755, sur: 9.715, norte: 9.780 },
       trazados: 'Los senderos vienen de recorridos de GPS Garmin grabados el 17 de agosto de 2022 (archivo «senderos», ' +
         'CRTM05), convertidos a WGS84. Se unieron los tramos de cada grabación y se quitaron las paradas, las idas y ' +
@@ -1683,6 +1720,65 @@
   if (navigator.storage && navigator.storage.persist && window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) {
     navigator.storage.persisted().then(function (ya) { if (!ya) navigator.storage.persist(); }).catch(function () {});
   }
+
+  // ── Bienvenida: mensaje, horario, recomendaciones y prohibiciones oficiales del parque ──
+  // Se muestra al abrir (una vez por parque y sesión) salvo que se marque «No mostrar al abrir»; se vuelve a abrir
+  // desde Opciones. No se muestra en simulación ni con ?sinbienvenida. Todo el texto viaja con la app: funciona sin señal.
+  var BV_COMPRA = 'https://serviciosenlinea.sinac.go.cr/';
+  var bv = { paso: 0, pasos: [] };
+  function pasosBienvenida() {
+    var B = PARQUES[parque].bienvenida, lista = function (a) { return '<ul>' + a.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>'; };
+    var fuente = '<p class="bv-fuente">Fuente: página oficial del ' + esc(B.nombreLargo) + ' en el sitio del SINAC, consultada el 22 de diciembre de 2026. ' +
+      'Si algo cambió, vale lo que diga la administración del parque. <a href="' + esc(B.fuente) + '" target="_blank" rel="noopener">Ver la página</a></p>';
+    return [
+      '<h1 id="bv-titulo">Bienvenido al ' + esc(B.nombreLargo) + '</h1>' +
+        '<p>Este visor muestra los senderos del parque, tu ubicación, el perfil altitudinal y la distancia y el tiempo hasta el inicio o el final de cada sendero. Una vez abierto con señal, funciona sin conexión.</p>' +
+        '<div class="bv-dato"><b>Horario</b>' + esc(B.horario) + '</div>' +
+        '<div class="bv-dato"><b>Entradas</b>' + esc(B.entradas) + ' <a href="' + BV_COMPRA + '" target="_blank" rel="noopener">serviciosenlinea.sinac.go.cr</a></div>' + fuente,
+      '<h2 id="bv-titulo">Recomendaciones</h2>' + lista(B.recomendaciones) + fuente,
+      '<h2 id="bv-titulo">En el parque no se permite</h2>' + lista(B.prohibiciones) +
+        B.avisos.map(function (t) { return '<p class="bv-aviso">' + esc(t) + '</p>'; }).join('') +
+        (B.cierre ? '<p>' + esc(B.cierre) + '</p>' : '') +
+        '<p>En caso de emergencia, el botón rojo SOS de arriba te ayuda a llamar al 9-1-1 y a dar tu ubicación.</p>' + fuente
+    ];
+  }
+  function pintarBienvenida() {
+    var n = bv.pasos.length;
+    $('#bv-cuerpo').innerHTML = bv.pasos[bv.paso];
+    $('#bv-cuerpo').scrollTop = 0;
+    $('#bv-parque').textContent = PARQUES[parque].nombre + ' · ' + (bv.paso + 1) + ' de ' + n;
+    $('#bv-atras').disabled = bv.paso === 0;
+    $('#bv-siguiente').textContent = bv.paso === n - 1 ? 'Ir a los senderos' : 'Siguiente';
+    $('#bv-puntos').innerHTML = bv.pasos.map(function (x, k) { return '<i' + (k === bv.paso ? ' class="act"' : '') + '></i>'; }).join('');
+    $('#bv-no-mostrar').checked = !!ajustes.bienvenidaOculta;
+  }
+  function abrirBienvenida() {
+    cerrarPaneles();
+    bv.pasos = pasosBienvenida(); bv.paso = 0;
+    bv.foco = document.activeElement;
+    $('#bienvenida').hidden = false;
+    pintarBienvenida();
+    $('#bv-cuerpo').focus();
+    try { sessionStorage.setItem('pnlq-bienvenida-' + parque, '1'); } catch (e) { /* sin almacenamiento */ }
+  }
+  function cerrarBienvenida() {
+    $('#bienvenida').hidden = true;
+    if (bv.foco && bv.foco.isConnected) bv.foco.focus();
+    bv.foco = null;
+  }
+  $('#bv-siguiente').addEventListener('click', function () {
+    if (bv.paso < bv.pasos.length - 1) { bv.paso++; pintarBienvenida(); $('#bv-cuerpo').focus(); } else cerrarBienvenida();
+  });
+  $('#bv-atras').addEventListener('click', function () { if (bv.paso > 0) { bv.paso--; pintarBienvenida(); $('#bv-cuerpo').focus(); } });
+  $('#bv-saltar').addEventListener('click', cerrarBienvenida);
+  $('#bv-no-mostrar').addEventListener('change', function (ev) { ajustes.bienvenidaOculta = ev.target.checked; guardarAjustes(); });
+  document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape' && !$('#bienvenida').hidden) cerrarBienvenida(); });
+  $('#b-bienvenida').addEventListener('click', abrirBienvenida);
+  (function () {
+    var q = new URLSearchParams(location.search), vista = null;
+    try { vista = sessionStorage.getItem('pnlq-bienvenida-' + parque); } catch (e) { /* sin almacenamiento */ }
+    if (!ajustes.bienvenidaOculta && !vista && !q.has('simular') && !q.has('sinbienvenida')) abrirBienvenida();
+  })();
 
   // ── Simulación para pruebas: ?simular=<id del sendero>[&velocidad=1.2] ──
   function iniciarSimulacionSiSePide() {
