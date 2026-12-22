@@ -76,6 +76,12 @@ Las elevaciones son del modelo de superficie (ver nota arriba).
 - La página se sirve primero desde lo guardado (desde 1.1.0), para que abra al instante con señal débil; las versiones nuevas se ofrecen con el aviso «Hay una versión nueva».
 - Los paneles **Capas** y **Fuentes y método** muestran si todo está guardado, cuántas piezas de OpenStreetMap o de la imagen satelital hay guardadas y si el navegador podría borrar lo guardado por falta de espacio. Instalado en la pantalla de inicio, el visor pide almacenamiento persistente.
 
+## Cambios en 1.6.8: punto de referencia B (final de Barajas sobre Ojo de Agua)
+
+- El final de Barajas cae sobre la línea de Ojo de Agua (a 0,0 m de ella en los datos), a 876 m del inicio de Ojo de Agua y a 685 m de su final. Ese punto lleva ahora la letra **B** en el mapa: un punto blanco con borde café y la B en un círculo café, visible con cualquier sendero elegido. Al tocarlo se abre una ventana con su nombre («B · Final de Barajas»), las distancias a los extremos de Ojo de Agua y la altura del modelo. En el perfil de Ojo de Agua una línea punteada con la B marca el mismo punto, y la F de Barajas se llama «Final · punto B sobre Ojo de Agua».
+- La posición se toma del final del trazado de Barajas, así sigue al dato si se redibuja; si alguna vez quedara a más de 10 m de Ojo de Agua, la B no se dibuja y la prueba lo avisa. Se define en `PARQUES.quetzales.referencias` (`js/app.js`).
+- Prueba nueva: `prueba_referencias.js` (posición, ventana, perfil de Ojo de Agua, F de Barajas, Zeledonia y Tapantí sin referencias).
+
 ## Cambios en 1.6.7: actualizaciones livianas, saltos del GPS confirmados y pantalla encendida
 
 - **Actualizaciones livianas.** `sw.js` lleva una huella de cada archivo precargado (los primeros 16 caracteres del SHA-256 de su contenido, en `HUELLAS`), que genera `node tools/huellas.js`. Al instalar una versión nueva, el service worker copia de la versión guardada los archivos cuya huella no cambió y baja solo los demás; la página `./` e `index.html` se bajan una vez. Cada archivo, bajado o copiado, se comprueba contra su huella antes de guardarlo, y cada descarga lleva la huella en la consulta (`?h=`) para no recibir una copia vieja de la red. Si algo no coincide, la instalación falla y sigue la versión anterior completa. El registro de huellas se escribe al final, así una caché a medias nunca sirve de fuente. Una actualización que cambia `js/app.js` e `index.html` baja unos 100 KB sin comprimir (unos 31 KB comprimidos), en lugar de 2,8 MB (1,3 MB comprimidos). La 1.6.6 y las anteriores no tienen registro de huellas: el paso a la 1.6.7 baja todo una última vez.
@@ -282,4 +288,6 @@ node prueba_desvios.js "$(cd ../.. && pwd)"
 node prueba_sentido.js "$(cd ../.. && pwd)"
 node prueba_pantalla.js "$(cd ../.. && pwd)"
 node prueba_pantalla.js "$(cd ../.. && pwd)" sin-wakelock
+node prueba_referencias.js "$(cd ../.. && pwd)"
+node prueba_referencias.js "$(cd ../.. && pwd)" tapanti
 ```

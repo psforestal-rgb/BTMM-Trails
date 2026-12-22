@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var N = window.Nucleo;
-  var VERSION = '1.6.7';
+  var VERSION = '1.6.8';
   var CLAVE_AJUSTES = 'pnlq-visor-ajustes';
   var CLAVE_IMPORTADOS = 'pnlq-visor-importados';
   var CERCA = 25; // m desde el trazado, independiente de la precisión
@@ -77,9 +77,13 @@
         'vueltas; las de los primeros 100 m tienen tramos de 4 a 9 m, del orden del error del GPS bajo el bosque. Su perfil ' +
         'conserva el nivel del modelo de elevación, pero la forma se ajustó con el altímetro del GPS de esa misma caminata ' +
         '(ver Elevación y perfil). Barajas incluye el desvío al mirador de ida y de vuelta sobre la misma línea, así que ' +
-        'su largo cuenta la visita al mirador.',
+        'su largo cuenta la visita al mirador. Su final cae sobre Ojo de Agua; en el mapa ese punto lleva la letra B ' +
+        '(«B · Final de Barajas»), y en el perfil de Ojo de Agua una línea punteada con la B marca el mismo lugar.',
       inicio: 'El inicio de cada sendero es el extremo más cercano al acceso común (centroide de las entradas marcadas ' +
-        'en ese catálogo).' },
+        'en ese catálogo).',
+      // Puntos de referencia con letra: el extremo de un sendero que cae sobre otro. La posición se toma del
+      // extremo del trazado («de»), así sigue al dato si se redibuja; se comprueba que esté sobre «sobre».
+      referencias: [{ letra: 'B', nombre: 'Final de Barajas', de: 'Barajas', extremo: 'fin', sobre: 'Ojo de Agua' }] },
     tapanti: { nombre: 'PN Tapantí', centro: [9.747, -83.780],
       ext: { oeste: -83.805, este: -83.755, sur: 9.715, norte: 9.780 },
       trazados: 'Los senderos vienen de recorridos de GPS Garmin grabados el 17 de agosto de 2022 (archivo «senderos», ' +
@@ -163,7 +167,7 @@
       attribution: 'Imagen © Esri, Maxar, Earthstar Geographics y la comunidad de usuarios SIG'
     })
   };
-  var capaCurvas = null, capaLimites = null, capaExtremos = L.layerGroup().addTo(mapa);
+  var capaCurvas = null, capaLimites = null, capaExtremos = L.layerGroup().addTo(mapa), capaReferencias = L.layerGroup().addTo(mapa);
   var marcadorCursor = L.circleMarker([0, 0], { pane: 'posicion', radius: 7, color: '#fff', weight: 2, fillColor: '#7a3cff', fillOpacity: 1, interactive: false });
 
   // ── Área visible del mapa (descontando la hoja, la barra y la botonera) ──
@@ -240,6 +244,7 @@
       // Un trazado importado se muestra en el parque donde cae; si no cae en ninguno, en los dos
       try { var p = parqueDeTrazado(imp.coords); if (p && p !== parque) return; agregarSendero(imp); } catch (e) { console.warn('Trazado importado inválido', e); }
     });
+    crearReferencias();
     grupo = L.featureGroup(estado.senderos.filter(function (s) { return s.oficial; }).map(function (s) { return s.capa; }));
     var elegido = buscar(ajustes.seleccion);
     if (!elegido) ajustes.seleccion = 'auto';
@@ -257,6 +262,34 @@
     $('#cargando').textContent = 'No se pudieron cargar los datos del visor: ' + e.message +
       '. Si es la primera vez que la abrís, necesitás conexión una vez.';
   });
+
+  // ── Puntos de referencia con letra (por ejemplo, B: final de Barajas sobre Ojo de Agua) ──
+  var REF_TOLERANCIA = 10; // m: el extremo debe quedar sobre el otro sendero
+  function crearReferencias() {
+    estado.referencias = [];
+    capaReferencias.clearLayers();
+    (PARQUES[parque].referencias || []).forEach(function (r) {
+      var de = buscar(r.de), sobre = buscar(r.sobre);
+      if (!de || !sobre || !de.oficial || !sobre.oficial) return;
+      var c = de.datos.coords, p = r.extremo === 'inicio' ? c[0] : c[c.length - 1];
+      var pr = N.proyectar(sobre.datos, p[0], p[1]);
+      if (!(pr.dist <= REF_TOLERANCIA)) { console.warn('Referencia ' + r.letra + ' fuera de ' + r.sobre + ': ' + pr.dist.toFixed(1) + ' m'); return; }
+      var ref = { letra: r.letra, nombre: r.nombre, de: de, sobre: sobre, extremo: r.extremo, lon: p[0], lat: p[1], s: pr.s };
+      var texto = r.letra + ' · ' + r.nombre;
+      var mk = L.marker([p[1], p[0]], { pane: 'posicion', keyboard: false, title: texto, alt: texto, riseOnHover: true,
+        icon: L.divIcon({ className: 'referencia', html: '<i></i><b>' + esc(r.letra) + '</b>', iconSize: [14, 14], iconAnchor: [7, 7] }) });
+      var z = estado.dem ? estado.dem.elevacion(p[0], p[1]) : null;
+      mk.bindPopup('<b>' + esc(texto) + '</b><br>' + esc(r.nombre) + ' sobre ' + esc(sobre.nombre) + ', a ' +
+        N.fmtDist(pr.s) + ' del inicio de ' + esc(sobre.nombre) + ' y a ' + N.fmtDist(sobre.datos.longitud - pr.s) +
+        ' de su final.' + (z === null ? '' : '<br>' + miles(z) + ' m s.n.m. (modelo)'), { maxWidth: 260 });
+      mk.addTo(capaReferencias);
+      ref.marcador = mk;
+      estado.referencias.push(ref);
+    });
+  }
+  function referenciaDeExtremo(s, extremo) {
+    return (estado.referencias || []).filter(function (r) { return r.de === s && r.extremo === extremo; })[0];
+  }
 
   function cargarCapasSecundarias() {
     obtener(DATOS + 'limites.geojson').then(function (g) {
@@ -445,8 +478,9 @@
   function iconoExtremo(letra, color) {
     return L.divIcon({ className: 'extremo', html: '<span style="background:' + color + '">' + letra + '</span>', iconSize: [26, 26], iconAnchor: [13, 13] });
   }
-  function rotuloInicio(s) { return s.props.rotulo_inicio || 'Inicio'; }
-  function rotuloFin(s) { return s.props.rotulo_fin || 'Final'; }
+  function rotuloInicio(s) { return conReferencia(s.props.rotulo_inicio || 'Inicio', referenciaDeExtremo(s, 'inicio')); }
+  function rotuloFin(s) { return conReferencia(s.props.rotulo_fin || 'Final', referenciaDeExtremo(s, 'fin')); }
+  function conReferencia(t, r) { return r ? t + ' · punto ' + r.letra + ' sobre ' + r.sobre.nombre : t; }
 
   // ── Posición (GPS) ──────────────────────────────────────────────────────
   var capaPos = L.layerGroup().addTo(mapa);
@@ -935,6 +969,16 @@
     var sMarca = ubicacionValida() || (pos && !estado.vencida && pr && pr.dist <= PERFIL_LEJOS) ? pr.s : null;
     var marca = sMarca === null ? null : { x: X(sMarca), y: Y(N.elevacionEn(d, sMarca)) };
     // Desvíos de ida y vuelta: tramo sombreado y línea punteada en la punta, con su nombre
+    // Puntos de referencia con letra sobre este sendero (B: final de Barajas en Ojo de Agua)
+    (estado.referencias || []).forEach(function (r) {
+      if (r.sobre !== s) return;
+      var xr = X(r.s), yr = Y(N.elevacionEn(d, r.s));
+      var tapaR = marca && Math.abs(marca.x - xr) < 14 && marca.y < arr + 22;
+      var yt = tapaR ? alto - aba - 4 : arr + 11;
+      h += '<line class="p-ref" x1="' + xr.toFixed(1) + '" x2="' + xr.toFixed(1) + '" y1="' + (yt + 3) + '" y2="' + (alto - aba) + '"/>' +
+        '<circle class="p-ref-c" cx="' + xr.toFixed(1) + '" cy="' + yr.toFixed(1) + '" r="3"/>' +
+        '<text class="p-ref-t" x="' + xr.toFixed(1) + '" y="' + yt + '" text-anchor="middle">' + esc(r.letra) + '</text>';
+    });
     s.desvios.forEach(function (v) {
       var xa = X(v.a), xb = X(v.b), xp = X(v.punta), yp = Y(N.elevacionEn(d, v.punta));
       var etq = v.nombre, anchoEtq = etq.length * 6.2 + 4;
