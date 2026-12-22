@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var N = window.Nucleo;
-  var VERSION = '1.7.1';
+  var VERSION = '1.7.2';
   var CLAVE_AJUSTES = 'pnlq-visor-ajustes';
   var CLAVE_IMPORTADOS = 'pnlq-visor-importados';
   var CERCA = 25; // m desde el trazado, independiente de la precisión
@@ -1115,6 +1115,10 @@
     };
     var mpp = 40075016.686 * Math.cos(estado.posicion.lat * Math.PI / 180) / Math.pow(2, mapa.getZoom() + 8);
     var metas = FLECHA_PX.map(function (px, k) { return Math.max(FLECHA_MIN[k], px * mpp); });
+    // Si el sendero termina antes de la última flecha (cerca de un extremo), se juntan para que quepan las tres
+    var disponible = 0, mx = pr.s;
+    while (disponible < metas[2]) { var sx = avanzar(mx, 1); if (sx === mx) break; mx = sx; disponible += 1; }
+    if (disponible < metas[2]) metas = metas.map(function (x) { return x * Math.max(disponible - 3, 0) / metas[2]; });
     var m = pr.s, recorrido = 0, puestos = [];
     for (var n = 0; n < metas.length; n++) {
       var fin = false;
@@ -1127,10 +1131,12 @@
     }
     var etiqueta = (f.opciones > 1 ? 'Más rápido: ' + f.etiqueta.charAt(0).toLowerCase() + f.etiqueta.slice(1) : f.etiqueta) +
       (f.valor.tiempo === null ? ' · ' + N.fmtDist(f.valor.distancia) : ' · ≈ ' + N.fmtTiempo(f.valor.tiempo));
-    var ancho = mapa.getSize().x;
+    var ancho = mapa.getSize().x, xYo = estado.marca ? mapa.latLngToContainerPoint(estado.marca).x : ancho / 2;
+    puestos = puestos.filter(function (p, k) { return k === 0 || Math.abs(p.s - puestos[k - 1].s) >= 6; });
     puestos.forEach(function (p, k) {
-      // La etiqueta va del lado con más espacio en la pantalla, para que no se corte en el borde
-      var izq = k === puestos.length - 1 && mapa.latLngToContainerPoint([p.punto[1], p.punto[0]]).x > ancho * 0.5;
+      // La etiqueta va del lado contrario a tu punto, para no taparlo; si de ese lado no cabe, va del otro
+      var x = mapa.latLngToContainerPoint([p.punto[1], p.punto[0]]).x;
+      var izq = x < xYo ? x > 175 || ancho - x < 175 : ancho - x < 175 && x > 175;
       var txt = k === puestos.length - 1 ? '<span' + (izq ? ' class="izq"' : '') + '>' + esc(etiqueta) + '</span>' : '';
       L.marker([p.punto[1], p.punto[0]], { pane: 'posicion', interactive: false, keyboard: false,
         icon: L.divIcon({ className: 'flecha-salida', iconSize: [22, 22], iconAnchor: [11, 11],
