@@ -76,7 +76,7 @@ Las elevaciones son del modelo de superficie (ver nota arriba).
 - La página se sirve primero desde lo guardado (desde 1.1.0), para que abra al instante con señal débil; las versiones nuevas se ofrecen con el aviso «Hay una versión nueva».
 - Los paneles **Capas** y **Fuentes y método** muestran si todo está guardado, cuántas piezas de OpenStreetMap o de la imagen satelital hay guardadas y si el navegador podría borrar lo guardado por falta de espacio. Instalado en la pantalla de inicio, el visor pide almacenamiento persistente.
 
-## Cambios en 1.8.0 a 1.8.3: botón de emergencias y punto B
+## Cambios en 1.8.0 a 1.8.4: botón de emergencias y punto B
 
 - Botón rojo **SOS** arriba, junto a Opciones. Abre la pantalla **Emergencia** con el texto aprobado por la administración del parque el 22 de diciembre de 2026:
   1. **Llamar al 9-1-1** (enlace `tel:911`). Desde un Android compatible, el 9-1-1 recibe la ubicación durante la llamada (anunciado por el Sistema de Emergencias 9-1-1 en noviembre de 2026); desde iPhone todavía no.
@@ -84,7 +84,7 @@ Las elevaciones son del modelo de superficie (ver nota arriba).
   3. Qué hacer **si estás acompañado** y **si estás solo**.
 - El texto está en `index.html` (`#p-emergencia`); la ubicación la arma `textoUbicacion()` en `js/app.js`. No agrega archivos a la precarga.
 - 1.8.1: el nombre del parque en el botón de arriba ya no se parte en dos líneas a 360 px con el botón SOS, y la etiqueta de la flecha queda encima de las flechas.
-- 1.8.3: el punto B también se ve con Barajas elegido: en el mapa queda encima de la F y apartado de su círculo, y en el perfil de Barajas aparece en el final (antes solo se veía en el perfil de Ojo de Agua).
+- 1.8.3 y 1.8.4: el punto B también se ve con Barajas elegido: en el mapa su letra queda junto a la F (sin taparla: con Barajas elegido se oculta el puntito de la B, que coincide con la F), y en el perfil de Barajas aparece en el final (antes solo se veía en el perfil de Ojo de Agua).
 - 1.8.2: la etiqueta de la flecha se coloca en el primero de cuatro lugares (al lado contrario a tu punto, abajo, arriba o al otro lado de cada flecha) que no tape ninguna flecha ni tu punto y quepa en la pantalla.
 - Prueba nueva: `prueba_emergencia.js` (texto aprobado completo, `tel:911`, sin GPS, esperando lectura, sobre Barajas, fuera del sendero, copiar y enviar).
 

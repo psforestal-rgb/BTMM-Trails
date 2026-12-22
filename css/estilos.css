@@ -299,6 +299,7 @@ body.simulando .sin-red{left:auto;right:var(--der)}
 .referencia{background:none;border:0}
 .referencia i{position:absolute;left:2px;top:2px;width:10px;height:10px;border-radius:50%;background:#fff;border:2.5px solid #8a4b00;box-sizing:border-box;box-shadow:0 0 0 1.5px #fff}
 .referencia b{position:absolute;left:12px;top:-17px;display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#8a4b00;color:#fff;font:700 12px/1 system-ui,sans-serif;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.4)}
+.referencia.junto-extremo i{display:none}
 .referencia.junto-extremo b{left:16px;top:-26px}
 .p-ref{stroke:#8a4b00;stroke-width:1.2;stroke-dasharray:2 3}
 .p-ref-c{fill:#fff;stroke:#8a4b00;stroke-width:2}

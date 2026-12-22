@@ -54,6 +54,8 @@ setTimeout(() => {
     assert.ok(Math.abs(xb - (anchoP - 10)) < 0.2, 'B en el final del perfil de Barajas: x=' + xb + ' de ' + anchoP);
     // En el mapa, la B queda encima de la F y apartada de su círculo
     assert.ok($('.referencia.junto-extremo'), 'B sin apartar del círculo F');
+    // El puntito de la B no tapa la letra F (en jsdom se comprueba la regla del CSS)
+    assert.match(require('fs').readFileSync(process.argv[2] + '/css/estilos.css', 'utf8'), /\.referencia\.junto-extremo i\{display:none\}/);
     const zB = parseInt($('.referencia').style.zIndex, 10);
     const zF = Math.max(...[...w.document.querySelectorAll('.extremo')].map(e => parseInt(e.style.zIndex, 10)));
     assert.ok(zB > zF, 'B debajo de F: ' + zB + ' ≤ ' + zF);
