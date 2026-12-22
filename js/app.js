@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var N = window.Nucleo;
-  var VERSION = '1.8.2';
+  var VERSION = '1.8.3';
   var CLAVE_AJUSTES = 'pnlq-visor-ajustes';
   var CLAVE_IMPORTADOS = 'pnlq-visor-importados';
   var CERCA = 25; // m desde el trazado, independiente de la precisión
@@ -289,7 +289,8 @@
       if (!(pr.dist <= REF_TOLERANCIA)) { console.warn('Referencia ' + r.letra + ' fuera de ' + r.sobre + ': ' + pr.dist.toFixed(1) + ' m'); return; }
       var ref = { letra: r.letra, nombre: r.nombre, de: de, sobre: sobre, extremo: r.extremo, lon: p[0], lat: p[1], s: pr.s };
       var texto = r.letra + ' · ' + r.nombre;
-      var mk = L.marker([p[1], p[0]], { pane: 'posicion', keyboard: false, title: texto, alt: texto, riseOnHover: true,
+      // Va encima de las marcas I y F (que la taparían cuando su sendero está activo) y debajo del punto azul
+      var mk = L.marker([p[1], p[0]], { pane: 'posicion', keyboard: false, title: texto, alt: texto, riseOnHover: true, zIndexOffset: 500,
         icon: L.divIcon({ className: 'referencia', html: '<i></i><b>' + esc(r.letra) + '</b>', iconSize: [14, 14], iconAnchor: [7, 7] }) });
       var z = estado.dem ? estado.dem.elevacion(p[0], p[1]) : null;
       mk.bindPopup('<b>' + esc(texto) + '</b><br>' + esc(r.nombre) + ' sobre ' + esc(sobre.nombre) + ', a ' +
@@ -574,6 +575,13 @@
       .addTo(capaExtremos);
     L.marker([fin[1], fin[0]], { pane: 'posicion', icon: iconoExtremo('F', '#9d2048'), title: rotuloFin(s), keyboard: false })
       .addTo(capaExtremos);
+    // Con su propio sendero activo, la letra de referencia (B) se aparta del círculo I/F para que se vean ambas
+    (estado.referencias || []).forEach(function (r) {
+      if (!r.marcador) return;
+      var el = r.marcador.getElement && r.marcador.getElement();
+      if (el) el.classList.toggle('junto-extremo', r.de === s);
+      r.marcador.options.icon.options.className = 'referencia' + (r.de === s ? ' junto-extremo' : '');
+    });
     s.hitos.forEach(function (h) {
       L.marker([h.lat, h.lon], { pane: 'posicion', keyboard: false, title: h.nombre + ' (ida y vuelta, ' + N.fmtDist(h.s) + ' desde el inicio)',
         icon: L.divIcon({ className: 'hito', html: '<i></i><span>' + esc(h.nombre) + '</span>', iconSize: [14, 14], iconAnchor: [7, 7] }) })
@@ -1232,14 +1240,16 @@
     var marca = sMarca === null ? null : { x: X(sMarca), y: Y(N.elevacionEn(d, sMarca)) };
     // Desvíos de ida y vuelta: tramo sombreado y línea punteada en la punta, con su nombre
     // Puntos de referencia con letra sobre este sendero (B: final de Barajas en Ojo de Agua)
+    // y en el extremo del sendero que termina (o empieza) en ese punto (B: final de Barajas)
     (estado.referencias || []).forEach(function (r) {
-      if (r.sobre !== s) return;
-      var xr = X(r.s), yr = Y(N.elevacionEn(d, r.s));
+      if (r.sobre !== s && r.de !== s) return;
+      var sr = r.sobre === s ? r.s : (r.extremo === 'inicio' ? 0 : L);
+      var xr = X(sr), yr = Y(N.elevacionEn(d, sr)), xtr = Math.min(Math.max(xr, izq + 5), ancho - der - 4);
       var tapaR = marca && Math.abs(marca.x - xr) < 14 && marca.y < arr + 22;
       var yt = tapaR ? alto - aba - 4 : arr + 11;
       h += '<line class="p-ref" x1="' + xr.toFixed(1) + '" x2="' + xr.toFixed(1) + '" y1="' + (yt + 3) + '" y2="' + (alto - aba) + '"/>' +
         '<circle class="p-ref-c" cx="' + xr.toFixed(1) + '" cy="' + yr.toFixed(1) + '" r="3"/>' +
-        '<text class="p-ref-t" x="' + xr.toFixed(1) + '" y="' + yt + '" text-anchor="middle">' + esc(r.letra) + '</text>';
+        '<text class="p-ref-t" x="' + xtr.toFixed(1) + '" y="' + yt + '" text-anchor="middle">' + esc(r.letra) + '</text>';
     });
     s.desvios.forEach(function (v) {
       var xa = X(v.a), xb = X(v.b), xp = X(v.punta), yp = Y(N.elevacionEn(d, v.punta));

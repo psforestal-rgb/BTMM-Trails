@@ -45,14 +45,25 @@ setTimeout(() => {
     assert.strictEqual(t('#perfil .p-ref-t'), 'B');
     const xr = parseFloat($('#perfil .p-ref').getAttribute('x1'));
     console.log('ok   perfil de Ojo de Agua con la marca B en x=' + xr);
+    assert.ok(!$('.referencia.junto-extremo'), 'B apartada con Ojo de Agua activo');
     elegir('Barajas');
-    assert.ok(!$('#perfil .p-ref-t'), 'B en el perfil de Barajas');
+    // Con Barajas activo, la B también se ve en su perfil, en el final (x del borde derecho del perfil)
+    assert.strictEqual(t('#perfil .p-ref-t'), 'B', 'B en el perfil de Barajas');
+    const svg = $('#perfil'), anchoP = parseFloat(svg.getAttribute('viewBox').split(' ')[2]);
+    const xb = parseFloat($('#perfil .p-ref').getAttribute('x1'));
+    assert.ok(Math.abs(xb - (anchoP - 10)) < 0.2, 'B en el final del perfil de Barajas: x=' + xb + ' de ' + anchoP);
+    // En el mapa, la B queda encima de la F y apartada de su círculo
+    assert.ok($('.referencia.junto-extremo'), 'B sin apartar del círculo F');
+    const zB = parseInt($('.referencia').style.zIndex, 10);
+    const zF = Math.max(...[...w.document.querySelectorAll('.extremo')].map(e => parseInt(e.style.zIndex, 10)));
+    assert.ok(zB > zF, 'B debajo de F: ' + zB + ' ≤ ' + zF);
+    console.log('ok   Barajas: B en su perfil (x=' + xb + ') y encima de F en el mapa');
     const titulos = [...w.document.querySelectorAll('.leaflet-marker-icon')].map(e => e.getAttribute('title')).filter(Boolean);
     assert.ok(titulos.includes('Final · punto B sobre Ojo de Agua'), titulos.join(' | '));
     assert.ok($('.referencia'), 'el punto B desapareció al elegir Barajas');
     console.log('ok   Barajas: su F dice «' + 'Final · punto B sobre Ojo de Agua' + '» y la B sigue en el mapa');
     elegir('Zeledonia');
-    assert.ok(!$('#perfil .p-ref-t') && $('.referencia'));
+    assert.ok(!$('#perfil .p-ref-t') && $('.referencia') && !$('.referencia.junto-extremo'));
     console.log('ok   Zeledonia: sin B en su perfil, B visible en el mapa');
   }
   console.log('ERRORES:', err.length ? '\n' + err.join('\n') : 'ninguno');
