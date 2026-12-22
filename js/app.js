@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var N = window.Nucleo;
-  var VERSION = '1.8.0';
+  var VERSION = '1.8.1';
   var CLAVE_AJUSTES = 'pnlq-visor-ajustes';
   var CLAVE_IMPORTADOS = 'pnlq-visor-importados';
   var CERCA = 25; // m desde el trazado, independiente de la precisión
@@ -1142,7 +1142,8 @@
       // Al lado contrario a tu punto si caben unos 175 px; si no, debajo de la flecha
       var lado = x < xYo ? (x > 175 ? 'izq' : 'abajo') : (ancho - x > 175 ? '' : 'abajo');
       var txt = k === puestos.length - 1 ? '<span' + (lado ? ' class="' + lado + '"' : '') + '>' + esc(etiqueta) + '</span>' : '';
-      L.marker([p.punto[1], p.punto[0]], { pane: 'posicion', interactive: false, keyboard: false,
+      // La última (con la etiqueta) va encima de las otras, para que ninguna flecha tape el texto
+      L.marker([p.punto[1], p.punto[0]], { pane: 'posicion', interactive: false, keyboard: false, zIndexOffset: txt ? 1000 : 0,
         icon: L.divIcon({ className: 'flecha-salida', iconSize: [22, 22], iconAnchor: [11, 11],
           html: '<i style="transform:rotate(' + p.rumbo.toFixed(0) + 'deg)"></i>' + txt }) }).addTo(capaFlecha);
     });
