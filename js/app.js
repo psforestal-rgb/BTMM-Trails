@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var N = window.Nucleo;
-  var VERSION = '1.9.2';
+  var VERSION = '1.10.0';
   var CLAVE_AJUSTES = 'pnlq-visor-ajustes';
   var CLAVE_IMPORTADOS = 'pnlq-visor-importados';
   var CERCA = 25; // m desde el trazado, independiente de la precisión
@@ -19,7 +19,7 @@
   function miles(n) { return Math.round(n).toLocaleString('es-CR'); }
 
   // ── Estado ──────────────────────────────────────────────────────────────
-  var ajustes = Object.assign({ base: 'relieve', curvas: true, limites: true, seleccion: 'auto', adherir: true, pantalla: true, flecha: true },
+  var ajustes = Object.assign({ base: 'relieve', curvas: true, limites: true, vias: true, seleccion: 'auto', adherir: true, pantalla: true, flecha: true },
     leerJSON(CLAVE_AJUSTES) || {});
   var RITMOS = {
     '0': 'Con GPS, el tiempo se adapta a tu avance y a la pendiente. Las pausas detectadas se excluyen.',
@@ -64,6 +64,8 @@
   // si tu ubicación cae en el otro parque.
   var PARQUES = {
     quetzales: { nombre: 'PN Los Quetzales', centro: [9.609, -83.818],
+      // Carretera Interamericana y camino a Providencia (OpenStreetMap, data/quetzales/vias.geojson)
+      vias: true,
       // Pantalla de bienvenida: horario, recomendaciones y prohibiciones copiadas de la página oficial del parque
       // en el sitio del SINAC (consultada el 22 de diciembre de 2026). No se agrega ninguna norma que no esté ahí.
       bienvenida: {
@@ -201,6 +203,7 @@
 
   mapa.createPane('relieve'); mapa.getPane('relieve').style.zIndex = 150;
   mapa.createPane('curvas'); mapa.getPane('curvas').style.zIndex = 380;
+  mapa.createPane('vias'); mapa.getPane('vias').style.zIndex = 400;
   mapa.createPane('senderos'); mapa.getPane('senderos').style.zIndex = 420;
   mapa.createPane('posicion'); mapa.getPane('posicion').style.zIndex = 640;
 
@@ -215,7 +218,7 @@
       attribution: 'Imagen © Esri, Maxar, Earthstar Geographics y la comunidad de usuarios SIG'
     })
   };
-  var capaCurvas = null, capaLimites = null, capaExtremos = L.layerGroup().addTo(mapa), capaReferencias = L.layerGroup().addTo(mapa),
+  var capaCurvas = null, capaLimites = null, capaVias = null, capaExtremos = L.layerGroup().addTo(mapa), capaReferencias = L.layerGroup().addTo(mapa),
     capaFlecha = L.layerGroup().addTo(mapa);
   var marcadorCursor = L.circleMarker([0, 0], { pane: 'posicion', radius: 7, color: '#fff', weight: 2, fillColor: '#7a3cff', fillOpacity: 1, interactive: false });
 
@@ -451,6 +454,39 @@
         }
       });
       if (ajustes.limites) capaLimites.addTo(mapa);
+    }).catch(function (e) { console.warn(e); });
+    if (PARQUES[parque].vias) obtener(DATOS + 'vias.geojson').then(function (g) {
+      // Carreteras y caminos de acceso: solo de referencia. No cuentan para el sendero activo, la distancia ni el aviso de salida.
+      var lienzoVias = L.canvas({ pane: 'vias', padding: 0.3 });
+      var ATR = 'Vías © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>';
+      var borde = L.geoJSON(g, { pane: 'vias', renderer: lienzoVias, interactive: false,
+        style: function (f) { return { color: '#ffffff', weight: f.properties.clase === 'carretera' ? 7 : 5, opacity: 0.9, lineCap: 'round', lineJoin: 'round' }; } });
+      var linea = L.geoJSON(g, { pane: 'vias', renderer: lienzoVias, attribution: ATR,
+        style: function (f) {
+          return f.properties.clase === 'carretera' ? { color: '#5b5f66', weight: 3.6, opacity: 0.95, lineCap: 'round', lineJoin: 'round' }
+            : { color: '#8a6440', weight: 2.6, opacity: 0.95, dashArray: '7 5', lineCap: 'butt', lineJoin: 'round' };
+        },
+        onEachFeature: function (f, capa) {
+          var p = f.properties;
+          capa.bindPopup('<b>' + esc(p.nombre) + (p.ref ? ' (ruta ' + esc(p.ref) + ')' : '') + '</b><br>' +
+            (p.clase === 'carretera' ? 'Carretera asfaltada' : 'Camino de lastre') +
+            (p.nombre_osm ? ' · en OpenStreetMap: «' + esc(p.nombre_osm) + '»' : '') +
+            '<br><small>Trazado de OpenStreetMap, leído el 22-12-2026. Referencia, no es un sendero del parque.</small>', { maxWidth: 260 });
+        } });
+      // Rótulos en un punto fijo de cada vía (el más cercano a «rotulo» en cada una)
+      var ROTULOS = { interamericana: { lonlat: [-83.8053, 9.6135], texto: 'Interamericana (ruta 2)' },
+        providencia: { lonlat: [-83.8318, 9.5955], texto: 'Camino a Providencia' } };
+      var rotulos = [];
+      g.features.forEach(function (f) {
+        var r = ROTULOS[f.properties.id]; if (!r) return;
+        var mejor = null, dm = Infinity;
+        f.geometry.coordinates.forEach(function (t) { t.forEach(function (c) { var dd = Math.hypot(c[0] - r.lonlat[0], c[1] - r.lonlat[1]); if (dd < dm) { dm = dd; mejor = c; } }); });
+        if (mejor) rotulos.push(L.marker([mejor[1], mejor[0]], { pane: 'vias', interactive: false, keyboard: false,
+          icon: L.divIcon({ className: 'rotulo-via ' + f.properties.clase, html: '<span>' + esc(r.texto) + '</span>', iconSize: [0, 0] }) }));
+      });
+      capaVias = L.layerGroup([borde, linea].concat(rotulos));
+      estado.vias = g.features.map(function (f) { return f.properties.id; });
+      if (ajustes.vias) capaVias.addTo(mapa);
     }).catch(function (e) { console.warn(e); });
     obtener(DATOS + 'curvas.geojson').then(function (g) {
       capaCurvas = L.geoJSON(g, {
@@ -1547,6 +1583,12 @@
   });
   pintarPantalla();
   $('#chk-curvas').checked = ajustes.curvas;
+  $('#chk-vias').checked = ajustes.vias;
+  $('#o-vias').hidden = !PARQUES[parque].vias;
+  $('#chk-vias').addEventListener('change', function (ev) {
+    ajustes.vias = ev.target.checked; guardarAjustes();
+    if (capaVias) { if (ajustes.vias) capaVias.addTo(mapa); else mapa.removeLayer(capaVias); }
+  });
   $('#chk-limites').checked = ajustes.limites;
   $('#chk-curvas').addEventListener('change', function (ev) {
     ajustes.curvas = ev.target.checked; guardarAjustes();
@@ -1682,7 +1724,7 @@
     'vendor/leaflet/leaflet.css', 'vendor/leaflet/images/layers.png', 'vendor/leaflet/images/layers-2x.png', 'vendor/leaflet/images/marker-icon.png',
     'vendor/leaflet/images/marker-icon-2x.png', 'vendor/leaflet/images/marker-shadow.png',
     'data/quetzales/senderos.geojson', 'data/quetzales/dem.json', 'data/quetzales/dem.bin', 'data/quetzales/relieve.json',
-    'data/quetzales/relieve.jpg', 'data/quetzales/curvas.geojson', 'data/quetzales/limites.geojson', 'data/quetzales/meta.json',
+    'data/quetzales/relieve.jpg', 'data/quetzales/curvas.geojson', 'data/quetzales/limites.geojson', 'data/quetzales/vias.geojson', 'data/quetzales/meta.json',
     'data/tapanti/senderos.geojson', 'data/tapanti/dem.json', 'data/tapanti/dem.bin', 'data/tapanti/relieve.json',
     'data/tapanti/relieve.jpg', 'data/tapanti/curvas.geojson', 'data/tapanti/limites.geojson', 'data/tapanti/meta.json',
     'icons/icono-180.png', 'icons/icono-192.png', 'icons/icono-512.png', 'icons/icono-maskable-512.png'

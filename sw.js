@@ -7,7 +7,7 @@
    - Teselas de OpenStreetMap y Esri: se guardan solo las que la persona ya vio (sin descarga masiva,
      por las políticas de uso de esos servicios), con un tope de entradas. */
 'use strict';
-var VERSION = '1.9.2';
+var VERSION = '1.10.0';
 var CACHE_APP = 'pnlq-app-' + VERSION;
 var CACHE_TESELAS = 'pnlq-teselas-v1';
 var MAX_TESELAS = 1500;
@@ -34,6 +34,7 @@ var ARCHIVOS = [
   'data/quetzales/relieve.jpg',
   'data/quetzales/curvas.geojson',
   'data/quetzales/limites.geojson',
+  'data/quetzales/vias.geojson',
   'data/quetzales/meta.json',
   'data/tapanti/senderos.geojson',
   'data/tapanti/dem.json',
@@ -53,13 +54,13 @@ var ARCHIVOS = [
 // la prueba del núcleo falla si alguna no coincide con su archivo.
 // HUELLAS-INICIO
 var HUELLAS = {
-  './': '73ec21ee41bb5166',
-  'index.html': '73ec21ee41bb5166',
+  './': '70a85043840e3553',
+  'index.html': '70a85043840e3553',
   'manifest.webmanifest': 'e3a146da6d33541c',
-  'css/estilos.css': 'e1bba9528a9d0b8a',
+  'css/estilos.css': '9987b3e6567cebc7',
   'js/nucleo.js': '3d85d7bcb38ee136',
   'js/importar.js': '144976a7b5c008f4',
-  'js/app.js': '787889e8a07ce8dd',
+  'js/app.js': '1c5b67986ac3fb26',
   'vendor/leaflet/leaflet.js': 'db49d009c841f5ca',
   'vendor/leaflet/leaflet.css': 'a783710282418482',
   'vendor/leaflet/images/layers.png': '1dbbe9d028e292f3',
@@ -74,6 +75,7 @@ var HUELLAS = {
   'data/quetzales/relieve.jpg': 'abe3f212f9e0ec75',
   'data/quetzales/curvas.geojson': '454adf16fa814a72',
   'data/quetzales/limites.geojson': '02f3fb88753ba9a2',
+  'data/quetzales/vias.geojson': 'ed4f4eaa986591b4',
   'data/quetzales/meta.json': '3986faa4d0e6ac70',
   'data/tapanti/senderos.geojson': '82468156c3336e07',
   'data/tapanti/dem.json': '1405da1f80d87adf',

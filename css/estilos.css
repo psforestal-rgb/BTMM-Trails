@@ -339,3 +339,7 @@ body.simulando .sin-red{left:auto;right:var(--der)}
 .bv-puntos i.act{background:var(--verde)}
 /* El aviso de versión nueva queda visible también sobre la bienvenida */
 .actualizar{z-index:1900}
+/* Rótulos de carreteras y caminos */
+.rotulo-via{pointer-events:none}
+.rotulo-via span{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;font:700 11.5px/1.2 system-ui,sans-serif;color:#45484d;text-shadow:0 0 2px #fff,0 0 2px #fff,0 0 3px #fff,0 0 4px #fff}
+.rotulo-via.camino span{color:#6d4c2e;font-style:italic}
