@@ -76,13 +76,13 @@ Las elevaciones son del modelo de superficie (ver nota arriba).
 - La página se sirve primero desde lo guardado (desde 1.1.0), para que abra al instante con señal débil; las versiones nuevas se ofrecen con el aviso «Hay una versión nueva».
 - Los paneles **Capas** y **Fuentes y método** muestran si todo está guardado, cuántas piezas de OpenStreetMap o de la imagen satelital hay guardadas y si el navegador podría borrar lo guardado por falta de espacio. Instalado en la pantalla de inicio, el visor pide almacenamiento persistente.
 
-## Cambios en 1.10.0 y 1.10.1: carretera Interamericana y camino a Providencia
+## Cambios en 1.10.0 a 1.10.2: carretera Interamericana y camino a Providencia
 
 - En Los Quetzales se dibujan la carretera Interamericana (ruta 2, gris) y el camino a Providencia (café discontinuo, de lastre; en OpenStreetMap se llama «Calle Los Quetzales»), con rótulo y una ventana al tocarlos.
 - Fuente: OpenStreetMap, leído el 22 de diciembre de 2026 con la API de OSM y Nominatim: vías 31735054 (Interamericana), 114471467, 860760090 y 860760089 (camino). © colaboradores de OpenStreetMap, licencia ODbL 1.0; el archivo `data/quetzales/vias.geojson` conserva esa licencia y el mapa muestra la atribución.
 - La Interamericana está simplificada a unos 9 m y el tramo de Providencia a unos 3 m (simplificación de Nominatim); el tramo junto a los senderos (vía 860760089) conserva todos sus puntos. Todo se recorta a la extensión del parque. `tools/construir_vias.py` reconstruye el archivo.
 - Se guardan con el visor y se ven sin conexión. Son de referencia: no cuentan para el sendero activo, las distancias, la flecha ni el aviso de salida. Casilla en Capas → «Sobre el mapa» (no aparece en Tapantí).
-- 1.10.1: los rótulos de las dos vías quedan dentro de la vista inicial del parque a 360 px.
+- 1.10.1 y 1.10.2: los rótulos de las dos vías quedan dentro de la vista inicial del parque a 360 px, sin tapar el de Zeledonia.
 - Prueba nueva: `prueba_vias.js`.
 
 ## Cambios en 1.9.0 a 1.9.2: pantalla de bienvenida
