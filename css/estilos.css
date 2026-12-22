@@ -45,6 +45,16 @@ body.simulando .sin-red{left:auto;right:var(--der)}
 .boton{height:46px;width:46px;flex:none;padding:0}
 #b-menu{height:54px;width:54px}
 #b-menu svg{width:25px;height:25px}
+/* Emergencia */
+.boton.sos{height:54px;width:50px;background:#c62828;color:#fff;font:800 14px/1 system-ui,sans-serif;letter-spacing:.5px}
+.e-pasos{margin:4px 0 0;padding-left:20px}
+.e-pasos>li{margin:6px 0 10px}
+.b-911{display:flex;align-items:center;justify-content:center;min-height:52px;border-radius:14px;background:#c62828;color:#fff;font-size:18px;font-weight:800;text-decoration:none;box-shadow:var(--sombra)}
+.e-ubicacion{white-space:pre-line;background:#fff;border:1.5px solid #e0b4b4;border-radius:12px;padding:10px 12px;font-size:14.5px;line-height:1.45;color:#18352b;margin:6px 0 8px;user-select:text;-webkit-user-select:text}
+.e-acciones{display:flex;flex-wrap:wrap;gap:8px}
+.e-acciones button{min-height:44px;padding:0 14px;border-radius:12px;border:1.5px solid var(--verde-2);background:#fff;color:var(--verde);font-weight:700;font-size:14px}
+.e-lista{padding-left:20px;margin:4px 0 8px;font-size:14.5px;line-height:1.45}
+.e-lista li{margin:4px 0}
 .botonera{right:var(--der);bottom:calc(var(--hoja-alto) + 87px);flex-direction:column}
 .zoom-grupo{flex-direction:column;overflow:hidden}
 .boton.zoom{height:44px;box-shadow:none;border-radius:0;font-size:24px;font-weight:500}

@@ -76,6 +76,15 @@ Las elevaciones son del modelo de superficie (ver nota arriba).
 - La página se sirve primero desde lo guardado (desde 1.1.0), para que abra al instante con señal débil; las versiones nuevas se ofrecen con el aviso «Hay una versión nueva».
 - Los paneles **Capas** y **Fuentes y método** muestran si todo está guardado, cuántas piezas de OpenStreetMap o de la imagen satelital hay guardadas y si el navegador podría borrar lo guardado por falta de espacio. Instalado en la pantalla de inicio, el visor pide almacenamiento persistente.
 
+## Cambios en 1.8.0: botón de emergencias
+
+- Botón rojo **SOS** arriba, junto a Opciones. Abre la pantalla **Emergencia** con el texto aprobado por la administración del parque el 22 de diciembre de 2026:
+  1. **Llamar al 9-1-1** (enlace `tel:911`). Desde un Android compatible, el 9-1-1 recibe la ubicación durante la llamada (anunciado por el Sistema de Emergencias 9-1-1 en noviembre de 2026); desde iPhone todavía no.
+  2. **Tu ubicación para dictar**: parque y sendero, la salida más rápida con distancia y tiempo (o la distancia al sendero si estás fuera), coordenadas WGS84 con la precisión y la hora de la lectura, y CRTM05. Funciona sin conexión. Botones **Copiar** y **Enviar por mensaje** (menú de compartir del teléfono, o un SMS si no hay). Si el GPS está apagado, **Obtener mi ubicación** lo enciende.
+  3. Qué hacer **si estás acompañado** y **si estás solo**.
+- El texto está en `index.html` (`#p-emergencia`); la ubicación la arma `textoUbicacion()` en `js/app.js`. No agrega archivos a la precarga.
+- Prueba nueva: `prueba_emergencia.js` (texto aprobado completo, `tel:911`, sin GPS, esperando lectura, sobre Barajas, fuera del sendero, copiar y enviar).
+
 ## Cambios en 1.7.0 a 1.7.3: flecha hacia la salida más rápida y salida de Tapantí
 
 - **Flecha hacia la salida más rápida (1.7.1 a 1.7.3: espaciado según el acercamiento).** Con GPS válido sobre un sendero, tres flechas sobre la línea delante de tu punto, a 36, 72 y 108 px en la pantalla (al menos 14, 30 y 46 m de sendero; más juntas si el sendero termina antes), con la etiqueta del lado contrario a tu punto o debajo de la flecha si no cabe, señalan hacia dónde caminar para salir antes; la última dice, por ejemplo, «Más rápido: salida por I · ≈ 6 min». Se elige el lado con menor tiempo estimado al ritmo actual (o menor distancia si no hay perfil) entre los lados que llevan a la salida: en el sendero de la salida, su inicio; en los demás senderos del circuito, cada extremo que cae sobre él; en un sendero fuera del circuito (Zeledonia), su inicio. Las flechas siguen la línea del sendero y saltan un desvío ya visitado (el mirador de Barajas) o de solo ida. Opción en **Capas → GPS**, activada por defecto. Sin GPS, con GPS de más de ±30 m o a más de 25 m del sendero no se dibujan.
@@ -307,4 +316,5 @@ node prueba_referencias.js "$(cd ../.. && pwd)"
 node prueba_referencias.js "$(cd ../.. && pwd)" tapanti
 node prueba_circuito.js "$(cd ../.. && pwd)"
 node prueba_flecha.js "$(cd ../.. && pwd)"
+node prueba_emergencia.js "$(cd ../.. && pwd)"
 ```

@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var N = window.Nucleo;
-  var VERSION = '1.7.3';
+  var VERSION = '1.8.0';
   var CLAVE_AJUSTES = 'pnlq-visor-ajustes';
   var CLAVE_IMPORTADOS = 'pnlq-visor-importados';
   var CERCA = 25; // m desde el trazado, independiente de la precisión
@@ -1007,6 +1007,7 @@
       valores = N.haciaExtremos(d, pr.s, factor, N.omitirDesvios(desviosVigentes(s), pr.s));
       porCircuito = hastaLaSalida(s, valores, factor);
       flecha = salidaMasRapida(s, valores, etq);
+      estado.salidaRapida = flecha;
     } else {
       var fuera = pos && pos.precision <= PRECISION_BAJA && pr && pr.dist > CERCA;
       lugar.className = fuera ? 'lugar fuera' : 'lugar';
@@ -1047,6 +1048,8 @@
       t.classList.toggle('circuito', !!pc);
     });
     pintarFlecha(flecha);
+    if (!cerca) estado.salidaRapida = null;
+    if (!$('#p-emergencia').hidden) pintarEmergencia();
     var ficha = $('#perfil-dato');
     ficha.classList.toggle('aqui', cerca);
     ficha.textContent = !e ? 'Sin elevación' : cerca ?
@@ -1367,6 +1370,50 @@
     i.addEventListener('change', function () { if (i.checked) cambiarParque(i.value); });
   });
   $('#b-menu').addEventListener('click', function () { pintarSinConexion('#m-sin-conexion'); abrirPanel('#p-menu'); });
+
+  // ── Emergencia: llamar al 9-1-1 y la ubicación para dictar (funciona sin conexión) ──
+  function textoUbicacion() {
+    var pos = estado.vencida ? null : estado.posicion;
+    if (!pos) return null;
+    var s = estado.activo, pr = estado.proy, lineas = [PARQUES[parque].nombre + (s ? ', sendero ' + s.nombre : '') + '.'];
+    var f = estado.salidaRapida;
+    if (ubicacionValida() && f) {
+      lineas.push(f.etiqueta + ': ' + N.fmtDist(f.valor.distancia) +
+        (f.valor.tiempo === null ? '' : ' (≈ ' + N.fmtTiempo(f.valor.tiempo) + ')') + '.');
+    } else if (s && pr && pr.dist <= PERFIL_LEJOS) {
+      lineas.push('A ' + miles(pr.dist) + ' m del sendero ' + s.nombre + ' en línea recta.');
+    }
+    var hora = new Date(pos.hora).toLocaleTimeString('es-CR', { hour: '2-digit', minute: '2-digit' });
+    lineas.push('Coordenadas: ' + pos.lat.toFixed(6) + ', ' + pos.lon.toFixed(6) + ' (WGS84, GPS ±' + miles(pos.precision) + ' m, ' + hora + ').');
+    var en = N.CRTM05.adelante(pos.lon, pos.lat);
+    lineas.push('CRTM05: ' + miles(en[0]) + ' E, ' + miles(en[1]) + ' N.');
+    return lineas.join('\n');
+  }
+  function pintarEmergencia() {
+    var t = textoUbicacion();
+    $('#e-ubicacion').textContent = t || (estado.vigilancia === null ?
+      'Sin ubicación: el GPS está apagado. Tocá «Obtener mi ubicación».' :
+      'Esperando una lectura del GPS. Si tarda, salí a un lugar más abierto del sendero.');
+    $('#e-gps').hidden = estado.vigilancia !== null || !!estado.simulacion;
+    $('#e-copiar').disabled = $('#e-enviar').disabled = !t;
+  }
+  $('#b-emergencia').addEventListener('click', function () { pintarEmergencia(); abrirPanel('#p-emergencia'); });
+  $('#e-gps').addEventListener('click', function () { iniciarGPS(); pintarEmergencia(); });
+  $('#e-copiar').addEventListener('click', function () {
+    var t = textoUbicacion(); if (!t) return;
+    var listo = function () { aviso('Ubicación copiada', 2500); };
+    var aMano = function () { // sin portapapeles: se selecciona el texto para copiarlo a mano
+      var r = document.createRange(); r.selectNodeContents($('#e-ubicacion'));
+      var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r);
+      aviso('Mantené el dedo sobre el texto seleccionado para copiarlo', 4000);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(listo, aMano); else aMano();
+  });
+  $('#e-enviar').addEventListener('click', function () {
+    var t = textoUbicacion(); if (!t) return;
+    if (navigator.share) navigator.share({ title: 'Mi ubicación', text: t }).catch(function () { /* cancelado */ });
+    else location.href = 'sms:?&body=' + encodeURIComponent(t);
+  });
   $('#b-sendero').addEventListener('click', function () { pintarSelector(); abrirPanel('#p-senderos'); });
   $('#b-capas').addEventListener('click', function () { pintarSinConexion('#c-sin-conexion'); abrirPanel('#p-capas'); });
   $('#b-info').addEventListener('click', function () { pintarInfo(); pintarSinConexion('#i-sin-conexion'); abrirPanel('#p-info'); });

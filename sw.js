@@ -7,7 +7,7 @@
    - Teselas de OpenStreetMap y Esri: se guardan solo las que la persona ya vio (sin descarga masiva,
      por las políticas de uso de esos servicios), con un tope de entradas. */
 'use strict';
-var VERSION = '1.7.3';
+var VERSION = '1.8.0';
 var CACHE_APP = 'pnlq-app-' + VERSION;
 var CACHE_TESELAS = 'pnlq-teselas-v1';
 var MAX_TESELAS = 1500;
@@ -53,13 +53,13 @@ var ARCHIVOS = [
 // la prueba del núcleo falla si alguna no coincide con su archivo.
 // HUELLAS-INICIO
 var HUELLAS = {
-  './': '6122e33d009d1c74',
-  'index.html': '6122e33d009d1c74',
+  './': 'b64cb07decac74b3',
+  'index.html': 'b64cb07decac74b3',
   'manifest.webmanifest': 'e3a146da6d33541c',
-  'css/estilos.css': '867b58ba8b5e9a77',
+  'css/estilos.css': '7068415bafca60c3',
   'js/nucleo.js': '3d85d7bcb38ee136',
   'js/importar.js': '144976a7b5c008f4',
-  'js/app.js': '5ac7206f27edcfc5',
+  'js/app.js': 'a6812096beb7d123',
   'vendor/leaflet/leaflet.js': 'db49d009c841f5ca',
   'vendor/leaflet/leaflet.css': 'a783710282418482',
   'vendor/leaflet/images/layers.png': '1dbbe9d028e292f3',

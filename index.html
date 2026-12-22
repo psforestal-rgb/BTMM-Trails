@@ -32,6 +32,7 @@
     <span class="identidad"><span id="b-parque-txt" class="chip-etq">PN Los Quetzales</span><strong id="b-sendero-txt">Senderos</strong></span>
     <svg class="flecha" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
   </button>
+  <button id="b-emergencia" class="boton sos" aria-haspopup="dialog" aria-label="Emergencia" aria-controls="p-emergencia" title="Emergencia">SOS</button>
   <button id="b-menu" class="boton" aria-haspopup="dialog" aria-label="Opciones" aria-controls="p-menu" title="Opciones">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h5m4 0h7M4 17h10m4 0h2"/><circle cx="11" cy="7" r="2.5"/><circle cx="16" cy="17" r="2.5"/></svg>
   </button>
@@ -122,6 +123,34 @@
   </div>
   <p id="m-sin-conexion" role="status" class="offline"></p>
   <small class="version">Senderos PN Los Quetzales y PN Tapantí · <span id="m-version"></span></small>
+</div>
+
+<div id="p-emergencia" class="panel emergencia" role="dialog" aria-modal="true" aria-labelledby="t-emergencia" hidden>
+  <div class="p-cab"><h2 id="t-emergencia">Emergencia</h2><button class="cerrar" aria-label="Cerrar">✕</button></div>
+  <ol class="e-pasos">
+    <li><a id="e-911" class="b-911" href="tel:911">Llamar al 9-1-1</a>
+      <p class="p-nota">Desde un Android compatible, el 9-1-1 recibe tu ubicación durante la llamada. Desde iPhone todavía no, así que hay que dictarla.</p></li>
+    <li><h3 class="p-sub">Tu ubicación para dictar</h3>
+      <p id="e-ubicacion" class="e-ubicacion" role="status"></p>
+      <div class="e-acciones">
+        <button id="e-gps" type="button" hidden>Obtener mi ubicación</button>
+        <button id="e-copiar" type="button">Copiar</button>
+        <button id="e-enviar" type="button">Enviar por mensaje</button>
+      </div></li>
+  </ol>
+  <h3 class="p-sub">Si estás acompañado</h3>
+  <ul class="e-lista">
+    <li>Una persona se queda con quien necesita ayuda. Si está herida, no la muevan, salvo que corra un peligro mayor.</li>
+    <li>Otra persona llama al 9-1-1 y da la ubicación de esta pantalla. Si no hay señal, camina por el sendero hacia la salida hasta tenerla y vuelve a llamar.</li>
+    <li>Mantengan a la persona abrigada y seca: en estos bosques de altura, la lluvia y el viento enfrían rápido.</li>
+  </ul>
+  <h3 class="p-sub">Si estás solo</h3>
+  <ul class="e-lista">
+    <li>Detenete y quedate en el sendero. No tomés atajos por el bosque ni bajés por quebradas.</li>
+    <li>Llamá al 9-1-1. Si la llamada no entra, mandá tu ubicación por mensaje a alguien de confianza. El mensaje puede salir cuando aparezca señal.</li>
+    <li>Si estás perdido o no podés caminar, quedate en un lugar visible, abrigate y usá un silbato o la luz del teléfono.</li>
+    <li>Ahorrá batería: bajá el brillo y, cuando ya diste tu ubicación, tocá «Detener GPS».</li>
+  </ul>
 </div>
 
 <div id="p-senderos" class="panel" role="dialog" aria-modal="true" aria-labelledby="t-senderos" hidden>
