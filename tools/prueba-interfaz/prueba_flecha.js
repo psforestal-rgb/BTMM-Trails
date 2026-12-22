@@ -48,6 +48,10 @@ const espera = ms => new Promise(r => setTimeout(r, ms));
       assert.ok(dir > 0 ? f.ss[0] > E.proy.s : f.ss[0] < E.proy.s, nombre + ': las flechas no van hacia ' + lado);
       assert.strictEqual(w.document.querySelectorAll('.flecha-salida').length, f.flechas);
       assert.match(w.document.querySelector('.flecha-salida span').textContent, texto, nombre + ': etiqueta');
+      // La etiqueta va en una sola flecha y en uno de los cuatro lugares probados
+      assert.ok(f.lugarEtiqueta && ['der', 'izq', 'abajo', 'arriba'].includes(f.lugarEtiqueta.lado), nombre + ': lugar de la etiqueta');
+      assert.strictEqual(w.document.querySelectorAll('.flecha-salida span').length, 1, nombre + ': una sola etiqueta');
+      assert.ok(w.document.querySelector('.flecha-salida span').classList.contains(f.lugarEtiqueta.lado), nombre + ': clase de la etiqueta');
       console.log('ok   ' + nombre + ': ' + f.etiqueta + ' (' + f.flechas + ' flechas)');
     };
     const S = id => E.senderos.find(s => s.id === id);

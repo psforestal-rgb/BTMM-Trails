@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var N = window.Nucleo;
-  var VERSION = '1.8.1';
+  var VERSION = '1.8.2';
   var CLAVE_AJUSTES = 'pnlq-visor-ajustes';
   var CLAVE_IMPORTADOS = 'pnlq-visor-importados';
   var CERCA = 25; // m desde el trazado, independiente de la precisión
@@ -1134,20 +1134,49 @@
     }
     var etiqueta = (f.opciones > 1 ? 'Más rápido: ' + f.etiqueta.charAt(0).toLowerCase() + f.etiqueta.slice(1) : f.etiqueta) +
       (f.valor.tiempo === null ? ' · ' + N.fmtDist(f.valor.distancia) : ' · ≈ ' + N.fmtTiempo(f.valor.tiempo));
-    var ancho = mapa.getSize().x, xYo = estado.marca ? mapa.latLngToContainerPoint(estado.marca).x : ancho / 2;
     puestos = puestos.filter(function (p, k) { return k === 0 || Math.abs(p.s - puestos[k - 1].s) >= 6; });
+    var tam = mapa.getSize(), yo = estado.marca ? mapa.latLngToContainerPoint(estado.marca) : null;
+    var centros = puestos.map(function (p) { return mapa.latLngToContainerPoint([p.punto[1], p.punto[0]]); });
+    // Lo que la etiqueta no debe tapar: las tres flechas (círculos de 22 px) y tu punto
+    var obstaculos = centros.map(function (c) { return [c.x - 13, c.y - 13, c.x + 13, c.y + 13]; });
+    if (yo) obstaculos.push([yo.x - 14, yo.y - 14, yo.x + 14, yo.y + 14]);
+    var w = anchoTexto(etiqueta), h = 15;
+    var cruce = function (a, b) { return Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1])); };
+    // Se prueban cuatro lugares junto a cada flecha, empezando por la más lejana, y se elige el que no tape nada y quepa en pantalla
+    var mejor = null;
+    for (var q = centros.length - 1; q >= 0; q--) {
+      var c = centros[q];
+      var lados = (yo && c.x < yo.x) ? ['izq', 'abajo', 'arriba', 'der'] : ['der', 'abajo', 'arriba', 'izq'];
+      lados.forEach(function (ld, orden) {
+        var caja = ld === 'der' ? [c.x + 16, c.y - 9, c.x + 16 + w, c.y - 9 + h] :
+          ld === 'izq' ? [c.x - 16 - w, c.y - 9, c.x - 16, c.y - 9 + h] :
+          ld === 'abajo' ? [c.x - w / 2, c.y + 15, c.x + w / 2, c.y + 15 + h] : [c.x - w / 2, c.y - 15 - h, c.x + w / 2, c.y - 15];
+        var fuera = Math.max(0, 4 - caja[0]) + Math.max(0, caja[2] - (tam.x - 4)) + Math.max(0, 4 - caja[1]) + Math.max(0, caja[3] - (tam.y - 4));
+        var tapa = obstaculos.reduce(function (t, o) { return t + cruce(caja, o); }, 0);
+        // Salirse de la pantalla pesa más que rozar una flecha; a igualdad, gana la flecha más lejana y el orden preferido
+        var costo = fuera * h * 4 + tapa + (centros.length - 1 - q) * 2 + orden;
+        if (!mejor || costo < mejor.costo) mejor = { costo: costo, k: q, lado: ld, limpio: !fuera && !tapa };
+      });
+    }
     puestos.forEach(function (p, k) {
-      // La etiqueta va del lado contrario a tu punto, para no taparlo; si de ese lado no cabe, va del otro
-      var x = mapa.latLngToContainerPoint([p.punto[1], p.punto[0]]).x;
-      // Al lado contrario a tu punto si caben unos 175 px; si no, debajo de la flecha
-      var lado = x < xYo ? (x > 175 ? 'izq' : 'abajo') : (ancho - x > 175 ? '' : 'abajo');
-      var txt = k === puestos.length - 1 ? '<span' + (lado ? ' class="' + lado + '"' : '') + '>' + esc(etiqueta) + '</span>' : '';
-      // La última (con la etiqueta) va encima de las otras, para que ninguna flecha tape el texto
+      var txt = mejor && k === mejor.k ? '<span class="' + mejor.lado + '">' + esc(etiqueta) + '</span>' : '';
+      // La que lleva la etiqueta va encima de las otras
       L.marker([p.punto[1], p.punto[0]], { pane: 'posicion', interactive: false, keyboard: false, zIndexOffset: txt ? 1000 : 0,
         icon: L.divIcon({ className: 'flecha-salida', iconSize: [22, 22], iconAnchor: [11, 11],
           html: '<i style="transform:rotate(' + p.rumbo.toFixed(0) + 'deg)"></i>' + txt }) }).addTo(capaFlecha);
     });
-    estado.flecha = { lado: f.lado, etiqueta: etiqueta, flechas: puestos.length, rumbos: puestos.map(function (p) { return p.rumbo; }), ss: puestos.map(function (p) { return p.s; }) };
+    estado.flecha = { lado: f.lado, etiqueta: etiqueta, lugarEtiqueta: mejor && { flecha: mejor.k, lado: mejor.lado, limpio: mejor.limpio }, flechas: puestos.length, rumbos: puestos.map(function (p) { return p.rumbo; }), ss: puestos.map(function (p) { return p.s; }) };
+  }
+
+  // Ancho del texto de la etiqueta en px (con la misma letra que usa el CSS); sin canvas, una estimación por carácter
+  var lienzoTexto = null;
+  function anchoTexto(t) {
+    if (lienzoTexto === null) {
+      try { var cv = document.createElement('canvas'); lienzoTexto = (cv.getContext && !/jsdom/i.test(navigator.userAgent) && cv.getContext('2d')) || false; }
+      catch (e) { lienzoTexto = false; }
+    }
+    if (lienzoTexto) { lienzoTexto.font = '700 11.5px system-ui, sans-serif'; var m = lienzoTexto.measureText(t).width; if (m > 0) return m + 6; }
+    return t.length * 6.2 + 6;
   }
 
   mapa.on('zoomend moveend', function () { if (ultimaFlecha) pintarFlecha(ultimaFlecha); });
