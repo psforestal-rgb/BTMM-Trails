@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var N = window.Nucleo;
-  var VERSION = '1.7.0';
+  var VERSION = '1.7.1';
   var CLAVE_AJUSTES = 'pnlq-visor-ajustes';
   var CLAVE_IMPORTADOS = 'pnlq-visor-importados';
   var CERCA = 25; // m desde el trazado, independiente de la precisión
@@ -1096,8 +1096,11 @@
     var j = Math.min(i + 1, P.lon.length - 1);
     return [P.lon[i] + (P.lon[j] - P.lon[i]) * k, P.lat[i] + (P.lat[j] - P.lat[i]) * k];
   }
-  var FLECHA_A = [14, 30, 46]; // m delante de tu posición, sobre el sendero
+  // Delante de tu posición, sobre el sendero: a 36, 72 y 108 px en la pantalla (al menos 14, 30 y 46 m), para que
+  // las flechas no se amontonen sobre tu punto con el mapa alejado
+  var FLECHA_PX = [36, 72, 108], FLECHA_MIN = [14, 30, 46], ultimaFlecha = null;
   function pintarFlecha(f) {
+    ultimaFlecha = f;
     capaFlecha.clearLayers();
     estado.flecha = null;
     var s = estado.activo, pr = estado.proy;
@@ -1110,10 +1113,12 @@
       omit.forEach(function (t) { if (dir < 0 && x < t[1] && x > t[0] && m >= t[1] - 0.01) x = t[0] - (t[1] - x); if (dir > 0 && x > t[0] && x < t[1] && m <= t[0] + 0.01) x = t[1] + (x - t[0]); });
       return Math.max(0, Math.min(d.longitud, x));
     };
+    var mpp = 40075016.686 * Math.cos(estado.posicion.lat * Math.PI / 180) / Math.pow(2, mapa.getZoom() + 8);
+    var metas = FLECHA_PX.map(function (px, k) { return Math.max(FLECHA_MIN[k], px * mpp); });
     var m = pr.s, recorrido = 0, puestos = [];
-    for (var n = 0; n < FLECHA_A.length; n++) {
+    for (var n = 0; n < metas.length; n++) {
       var fin = false;
-      while (recorrido < FLECHA_A[n]) { var sig = avanzar(m, 1); if (sig === m) { fin = true; break; } m = sig; recorrido += 1; }
+      while (recorrido < metas[n]) { var sig = avanzar(m, 1); if (sig === m) { fin = true; break; } m = sig; recorrido += 1; }
       if (fin) break;
       var a = puntoEnS(d, m), b = puntoEnS(d, avanzar(m, 3));
       var dx = (b[0] - a[0]) * Math.cos(a[1] * Math.PI / 180), dy = b[1] - a[1];
@@ -1122,14 +1127,19 @@
     }
     var etiqueta = (f.opciones > 1 ? 'Más rápido: ' + f.etiqueta.charAt(0).toLowerCase() + f.etiqueta.slice(1) : f.etiqueta) +
       (f.valor.tiempo === null ? ' · ' + N.fmtDist(f.valor.distancia) : ' · ≈ ' + N.fmtTiempo(f.valor.tiempo));
+    var ancho = mapa.getSize().x;
     puestos.forEach(function (p, k) {
-      var txt = k === puestos.length - 1 ? '<span>' + esc(etiqueta) + '</span>' : '';
+      // La etiqueta va del lado con más espacio en la pantalla, para que no se corte en el borde
+      var izq = k === puestos.length - 1 && mapa.latLngToContainerPoint([p.punto[1], p.punto[0]]).x > ancho * 0.5;
+      var txt = k === puestos.length - 1 ? '<span' + (izq ? ' class="izq"' : '') + '>' + esc(etiqueta) + '</span>' : '';
       L.marker([p.punto[1], p.punto[0]], { pane: 'posicion', interactive: false, keyboard: false,
         icon: L.divIcon({ className: 'flecha-salida', iconSize: [22, 22], iconAnchor: [11, 11],
           html: '<i style="transform:rotate(' + p.rumbo.toFixed(0) + 'deg)"></i>' + txt }) }).addTo(capaFlecha);
     });
     estado.flecha = { lado: f.lado, etiqueta: etiqueta, flechas: puestos.length, rumbos: puestos.map(function (p) { return p.rumbo; }), ss: puestos.map(function (p) { return p.s; }) };
   }
+
+  mapa.on('zoomend moveend', function () { if (ultimaFlecha) pintarFlecha(ultimaFlecha); });
 
   function pintarTarjeta(sel, v, nota) {
     var el = $(sel);
