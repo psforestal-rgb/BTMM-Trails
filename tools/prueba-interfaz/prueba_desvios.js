@@ -41,6 +41,10 @@ const espera = ms => new Promise(r => setTimeout(r, ms));
       $('#b-sendero').click(); $('#lista-senderos [data-id="' + sen.id + '"]').click();
       const d = sen.datos, v = sen.desvios[0], L = d.longitud;
       v.visitado = null; v.pasada = null; sen.ultimaS = null;
+      // En el circuito Barajas–Ojo de Agua las tarjetas suman el tramo de Ojo de Agua del empalme a la salida
+      const C = E.circuito;
+      const cola = k => { if (!C || sen === C.salida || !C.miembros.includes(sen)) return 0; const e = C.empalmes.find(x => x.sendero === sen && x.extremo === k); return e ? e.s : 0; };
+      const colaI = cola('inicio'), colaF = cola('fin');
       const posicion = m => {
         ahora += 1000;
         const f = N.indicePerfil(d, m), i = Math.floor(f), k = f - i, val = a => a[i] + ((a[i + 1] === undefined ? a[i] : a[i + 1]) - a[i]) * k;
@@ -58,7 +62,7 @@ const espera = ms => new Promise(r => setTimeout(r, ms));
         if (Math.abs(m - v.punta) < 2) enPunta++;
         // Distancias verdaderas: al final, todo lo que falta del trazado (con el desvío si aún no se hizo);
         // al inicio, sin el desvío una vez visitado (el regreso no lo repite)
-        const verdadFin = L - m, verdadIni = m <= v.punta ? m : m <= v.b ? 2 * v.punta - m : m - (v.b - v.a);
+        const verdadFin = L - m + colaF, verdadIni = (m <= v.punta ? m : m <= v.b ? 2 * v.punta - m : m - (v.b - v.a)) + colaI;
         if (m > 40 && m < L - 40 && Math.abs(m - v.punta) > 15) {
           const e = Math.max(Math.abs(leer('#h-inicio .t-dist') - verdadIni), Math.abs(leer('#h-fin .t-dist') - verdadFin));
           peorErr = Math.max(peorErr, e);
@@ -80,7 +84,7 @@ const espera = ms => new Promise(r => setTimeout(r, ms));
       for (let m = 0; m <= L; m += 1.2) {
         if (m > v.a && m < v.b) continue;
         posicion(m);
-        const verdadFin = L - m, verdadIni = m >= v.b && v.soloIda ? m - (v.b - v.a) : m;
+        const verdadFin = L - m + colaF, verdadIni = (m >= v.b && v.soloIda ? m - (v.b - v.a) : m) + colaI;
         if (m > 40 && m < L - 40 && Math.abs(m - v.a) > 20 && Math.abs(m - v.b) > 20) {
           const e = Math.max(Math.abs(leer('#h-inicio .t-dist') - verdadIni), Math.abs(leer('#h-fin .t-dist') - verdadFin));
           peorSin = Math.max(peorSin, e);

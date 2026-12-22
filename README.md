@@ -76,6 +76,15 @@ Las elevaciones son del modelo de superficie (ver nota arriba).
 - La página se sirve primero desde lo guardado (desde 1.1.0), para que abra al instante con señal débil; las versiones nuevas se ofrecen con el aviso «Hay una versión nueva».
 - Los paneles **Capas** y **Fuentes y método** muestran si todo está guardado, cuántas piezas de OpenStreetMap o de la imagen satelital hay guardadas y si el navegador podría borrar lo guardado por falta de espacio. Instalado en la pantalla de inicio, el visor pide almacenamiento persistente.
 
+## Cambios en 1.6.9: circuito Barajas–Ojo de Agua con distancia y tiempo a la salida
+
+- Barajas empieza sobre Ojo de Agua a 113 m de su inicio (el «I» de Barajas) y termina sobre Ojo de Agua en B, a 876 m. Muchas personas entran por Barajas y salen por Ojo de Agua, o al revés. Se toma como **salida** el inicio de Ojo de Agua (el acceso).
+- **En Barajas con GPS**, cada tarjeta da la distancia, el tiempo y el desnivel hasta la salida por ese lado: lo que falta de Barajas hasta su extremo (con el mirador si todavía no se visitó) más el tramo de Ojo de Agua desde ese empalme hasta su inicio, al mismo ritmo. Las tarjetas dicen «Salida por B» y «Salida por I»; la del sentido de la marcha dice «Vas a la salida por B» (o por I) y debajo, por ejemplo, «B a 230 m, luego 876 m por Ojo de Agua». En Ojo de Agua la tarjeta del inicio dice «A la salida».
+- **Paso de un sendero al otro.** Con selección automática, al pasar por un empalme (a 60 m o menos de él) el visor cambia de sendero, avisa «Pasaste de Barajas a Ojo de Agua en el punto B» (o «en el inicio de Barajas») y conserva el ritmo medido; antes el ritmo automático se reiniciaba con cada cambio de sendero. Con Barajas u Ojo de Agua elegido a mano, si la persona sigue por el otro sendero desde un empalme (a más de 25 m del elegido y a 25 m o menos del otro), la selección pasa al otro en vez de quedar «fuera del sendero». El sentido de la marcha en el sendero nuevo se mide como siempre: en la prueba se notó tras 23 m.
+- **Sin GPS**, en Opciones, Barajas y Ojo de Agua muestran el circuito completo desde la salida: 2,34 km y el tiempo entrando por cada lado, al ritmo elegido.
+- Se define en `PARQUES.quetzales.circuito` (`js/app.js`). Prueba nueva: `prueba_circuito.js` (entrar por Barajas, entrar por Ojo de Agua y Barajas elegido a mano: cambio de sendero a 7 m de cada empalme, sentido tras 23 m, distancias a la salida dentro de 12 m de las verdaderas, ritmo conservado y sin aviso de salida). `prueba_sentido.js`, `prueba_desvios.js` y `prueba_paneles.js` cuentan ahora el tramo de Ojo de Agua en Barajas.
+- Sin probar todavía en el parque con GPS real.
+
 ## Cambios en 1.6.8: punto de referencia B (final de Barajas sobre Ojo de Agua)
 
 - El final de Barajas cae sobre la línea de Ojo de Agua (a 0,0 m de ella en los datos), a 876 m del inicio de Ojo de Agua y a 685 m de su final. Ese punto lleva ahora la letra **B** en el mapa: un punto blanco con borde café y la B en un círculo café, visible con cualquier sendero elegido. Al tocarlo se abre una ventana con su nombre («B · Final de Barajas»), las distancias a los extremos de Ojo de Agua y la altura del modelo. En el perfil de Ojo de Agua una línea punteada con la B marca el mismo punto, y la F de Barajas se llama «Final · punto B sobre Ojo de Agua».
@@ -290,4 +299,5 @@ node prueba_pantalla.js "$(cd ../.. && pwd)"
 node prueba_pantalla.js "$(cd ../.. && pwd)" sin-wakelock
 node prueba_referencias.js "$(cd ../.. && pwd)"
 node prueba_referencias.js "$(cd ../.. && pwd)" tapanti
+node prueba_circuito.js "$(cd ../.. && pwd)"
 ```

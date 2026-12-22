@@ -84,6 +84,8 @@ body.simulando .sin-red{left:auto;right:var(--der)}
 .t-dist{font-weight:750;letter-spacing:-.7px;font-size:clamp(21px,6.6vw,26px);line-height:1.17}
 .t-tiempo{font-size:15px;color:var(--verde);font-weight:650;line-height:1.2}
 .t-desn,.t-nota{display:none}
+/* Circuito Barajas–Ojo de Agua: en la tarjeta hacia la que se camina, cuánto falta al empalme y cuánto por Ojo de Agua */
+.tarjeta.circuito.destino .t-nota{display:block;font-size:11px;line-height:1.25;color:var(--texto-2)}
 .tarjeta.destino{background:#e1f1e7;box-shadow:inset 0 0 0 2px var(--verde-2)}
 .tarjeta.destino .t-etq{color:var(--verde)}
 .tarjeta.destino .t-etq{font-weight:750}

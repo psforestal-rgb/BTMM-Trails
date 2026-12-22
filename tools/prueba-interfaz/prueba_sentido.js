@@ -40,7 +40,14 @@ const espera = ms => new Promise(r => setTimeout(r, ms));
       const d = sen.datos, L = d.longitud, ramal = sen.tipo === 'ramal';
       (sen.desvios || []).forEach(v => { v.visitado = null; v.pasada = null; }); sen.ultimaS = null;
       const etq = { inicio: ramal ? 'Al cruce' : 'Al inicio', fin: ramal ? (sen.props.etq_fin || 'Al final') : 'Al final' };
-      const vas = k => 'Vas ' + etq[k][0].toLowerCase() + etq[k].slice(1);
+      // Circuito Barajas–Ojo de Agua: el inicio de Ojo de Agua es la salida; en Barajas cada lado lleva a la salida
+      const C = E.circuito;
+      if (C && sen === C.salida) etq[C.extremoSalida] = 'A la salida';
+      if (C && sen !== C.salida && C.miembros.includes(sen)) for (const k of ['inicio', 'fin']) {
+        const e = C.empalmes.find(x => x.sendero === sen && x.extremo === k);
+        if (e) etq[k] = 'Salida por ' + (e.letra || (k === 'inicio' ? 'I' : 'F'));
+      }
+      const vas = k => /^Salida /.test(etq[k]) ? 'Vas a la s' + etq[k].slice(1) : 'Vas ' + etq[k][0].toLowerCase() + etq[k].slice(1);
       const posicion = m => {
         ahora += 1000;
         const f = N.indicePerfil(d, m), i = Math.floor(f), k = f - i, val = a => a[i] + ((a[i + 1] === undefined ? a[i] : a[i + 1]) - a[i]) * k;

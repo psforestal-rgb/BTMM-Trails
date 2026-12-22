@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var N = window.Nucleo;
-  var VERSION = '1.6.8';
+  var VERSION = '1.6.9';
   var CLAVE_AJUSTES = 'pnlq-visor-ajustes';
   var CLAVE_IMPORTADOS = 'pnlq-visor-importados';
   var CERCA = 25; // m desde el trazado, independiente de la precisión
@@ -78,12 +78,20 @@
         'conserva el nivel del modelo de elevación, pero la forma se ajustó con el altímetro del GPS de esa misma caminata ' +
         '(ver Elevación y perfil). Barajas incluye el desvío al mirador de ida y de vuelta sobre la misma línea, así que ' +
         'su largo cuenta la visita al mirador. Su final cae sobre Ojo de Agua; en el mapa ese punto lleva la letra B ' +
-        '(«B · Final de Barajas»), y en el perfil de Ojo de Agua una línea punteada con la B marca el mismo lugar.',
+        '(«B · Final de Barajas»), y en el perfil de Ojo de Agua una línea punteada con la B marca el mismo lugar. ' +
+        'Barajas empieza sobre Ojo de Agua a 113 m de su inicio, así que forma un circuito con él: con GPS, en Barajas ' +
+        'cada tarjeta da la distancia y el tiempo hasta la salida (el inicio de Ojo de Agua) por ese lado, y al pasar ' +
+        'de un sendero al otro en un empalme el visor lo detecta y conserva el ritmo medido.',
       inicio: 'El inicio de cada sendero es el extremo más cercano al acceso común (centroide de las entradas marcadas ' +
         'en ese catálogo).',
       // Puntos de referencia con letra: el extremo de un sendero que cae sobre otro. La posición se toma del
       // extremo del trazado («de»), así sigue al dato si se redibuja; se comprueba que esté sobre «sobre».
-      referencias: [{ letra: 'B', nombre: 'Final de Barajas', de: 'Barajas', extremo: 'fin', sobre: 'Ojo de Agua' }] },
+      referencias: [{ letra: 'B', nombre: 'Final de Barajas', de: 'Barajas', extremo: 'fin', sobre: 'Ojo de Agua' }],
+      // Circuito: Barajas empieza y termina sobre Ojo de Agua (a 111 m del inicio y en B). La salida es el inicio de
+      // Ojo de Agua. En Barajas, cada tarjeta da la distancia y el tiempo hasta la salida por ese lado: lo que falta de
+      // Barajas más el tramo de Ojo de Agua desde el empalme hasta su inicio. Al pasar de un sendero al otro por un
+      // empalme, el visor sigue al sendero nuevo (también con la selección fija) y conserva el ritmo medido.
+      circuito: { senderos: ['Ojo de Agua', 'Barajas'], salida: { sendero: 'Ojo de Agua', extremo: 'inicio' } } },
     tapanti: { nombre: 'PN Tapantí', centro: [9.747, -83.780],
       ext: { oeste: -83.805, este: -83.755, sur: 9.715, norte: 9.780 },
       trazados: 'Los senderos vienen de recorridos de GPS Garmin grabados el 17 de agosto de 2022 (archivo «senderos», ' +
@@ -245,6 +253,7 @@
       try { var p = parqueDeTrazado(imp.coords); if (p && p !== parque) return; agregarSendero(imp); } catch (e) { console.warn('Trazado importado inválido', e); }
     });
     crearReferencias();
+    crearCircuito();
     grupo = L.featureGroup(estado.senderos.filter(function (s) { return s.oficial; }).map(function (s) { return s.capa; }));
     var elegido = buscar(ajustes.seleccion);
     if (!elegido) ajustes.seleccion = 'auto';
@@ -287,6 +296,103 @@
       estado.referencias.push(ref);
     });
   }
+  /**
+   * Empalmes del circuito: cada extremo de un sendero del circuito que cae sobre el sendero de la salida.
+   * {sendero, extremo, sobre, s (sobre el sendero de la salida), lon, lat, letra}
+   */
+  var EMPALME_CERCA = 60; // m: una transición entre senderos solo se reconoce cerca de un empalme
+  function crearCircuito() {
+    estado.circuito = null;
+    var C = PARQUES[parque].circuito;
+    if (!C) return;
+    var miembros = C.senderos.map(buscar), salida = buscar(C.salida.sendero);
+    if (!salida || miembros.some(function (x) { return !x || !x.oficial; })) return;
+    var empalmes = [];
+    miembros.forEach(function (x) {
+      if (x === salida) return;
+      ['inicio', 'fin'].forEach(function (k) {
+        var c = x.datos.coords, p = k === 'inicio' ? c[0] : c[c.length - 1];
+        var pr = N.proyectar(salida.datos, p[0], p[1]);
+        if (!(pr.dist <= REF_TOLERANCIA)) { console.warn('El ' + k + ' de ' + x.nombre + ' no cae sobre ' + salida.nombre); return; }
+        var ref = referenciaDeExtremo(x, k);
+        empalmes.push({ sendero: x, extremo: k, sobre: salida, s: pr.s, lon: p[0], lat: p[1], letra: ref ? ref.letra : null });
+      });
+    });
+    estado.circuito = { miembros: miembros, salida: salida, extremoSalida: C.salida.extremo, empalmes: empalmes };
+  }
+  function enCircuito(s) { return !!(estado.circuito && estado.circuito.miembros.indexOf(s) !== -1); }
+  function empalmeDe(s, extremo) {
+    return estado.circuito ? estado.circuito.empalmes.filter(function (e) { return e.sendero === s && e.extremo === extremo; })[0] : null;
+  }
+  /** Empalme entre dos senderos del circuito a EMPALME_CERCA m o menos de la posición, o null. */
+  function empalmeEntre(a, b, pos) {
+    if (!estado.circuito || !enCircuito(a) || !enCircuito(b) || a === b) return null;
+    return estado.circuito.empalmes.filter(function (e) {
+      return ((e.sendero === a && e.sobre === b) || (e.sendero === b && e.sobre === a)) &&
+        N.distancia([e.lon, e.lat], [pos.lon, pos.lat]) <= EMPALME_CERCA;
+    })[0] || null;
+  }
+  /**
+   * Para un sendero del circuito que no es el de la salida: suma a cada tarjeta el tramo del sendero de la salida
+   * desde el empalme de ese extremo hasta la salida (distancia, tiempo al mismo ritmo y desnivel).
+   */
+  function hastaLaSalida(s, valores, factor) {
+    var C = estado.circuito;
+    if (!C || !enCircuito(s) || s === C.salida) return null;
+    var extra = {};
+    ['inicio', 'fin'].forEach(function (k) {
+      var e = empalmeDe(s, k); if (!e) return;
+      var cola = N.haciaExtremos(C.salida.datos, e.s, factor, N.omitirDesvios(desviosVigentes(C.salida), e.s))[C.extremoSalida];
+      var v = valores[k];
+      extra[k] = { empalme: e, hastaEmpalme: v.distancia, cola: cola.distancia };
+      valores[k] = {
+        distancia: v.distancia + cola.distancia,
+        tiempo: v.tiempo === null || cola.tiempo === null ? null : v.tiempo + cola.tiempo,
+        sube: v.sube === null || cola.sube === null ? null : v.sube + cola.sube,
+        baja: v.baja === null || cola.baja === null ? null : v.baja + cola.baja
+      };
+    });
+    return extra;
+  }
+  /**
+   * El circuito completo desde la salida, en los dos sentidos, para planear (sin GPS): Ojo de Agua hasta un empalme,
+   * todo Barajas (con el mirador) y Ojo de Agua desde el otro empalme hasta la salida. null si no aplica.
+   */
+  function circuitoCompleto(factor) {
+    var C = estado.circuito; if (!C || C.miembros.length !== 2) return null;
+    var otro = C.miembros.filter(function (x) { return x !== C.salida; })[0];
+    var eI = empalmeDe(otro, 'inicio'), eF = empalmeDe(otro, 'fin');
+    if (!eI || !eF || C.extremoSalida !== 'inicio') return null;
+    var S = C.salida.datos, O = otro.datos;
+    var hastaDesdeSalida = function (x) { // de la salida (s = 0) hasta x por el sendero de la salida
+      var a = N.haciaExtremos(S, 0, factor).fin, b = N.haciaExtremos(S, x, factor).fin;
+      return { distancia: x, tiempo: a.tiempo === null ? null : a.tiempo - b.tiempo };
+    };
+    var aLaSalida = function (x) { return N.haciaExtremos(S, x, factor).inicio; };
+    var suma = function (partes) {
+      return partes.reduce(function (t, p) {
+        return { distancia: t.distancia + p.distancia, tiempo: t.tiempo === null || p.tiempo === null ? null : t.tiempo + p.tiempo };
+      }, { distancia: 0, tiempo: 0 });
+    };
+    var ida = N.recorridoCompleto(O, otro.desvios).ida; // todo el otro sendero de I a F, con sus desvíos
+    var idaT = { distancia: ida.distancia, tiempo: ida.tiempo === null ? null : ida.tiempo / factor };
+    var vuelta = N.haciaExtremos(O, O.longitud, factor).inicio; // de F a I por la misma línea (pasa por los desvíos)
+    return {
+      otro: otro, salida: C.salida,
+      porOtro: suma([hastaDesdeSalida(eI.s), idaT, aLaSalida(eF.s)]),
+      porSalida: suma([hastaDesdeSalida(eF.s), vuelta, aLaSalida(eI.s)])
+    };
+  }
+  function nombreEmpalme(e) { return e.letra || (e.extremo === 'inicio' ? 'I' : 'F'); }
+  function lugarEmpalme(e) {
+    return e.letra ? 'en el punto ' + e.letra : (e.extremo === 'inicio' ? 'en el inicio de ' : 'en el final de ') + e.sendero.nombre;
+  }
+  /** Al pasar de un sendero del circuito al otro: se avisa y se anota (el sentido se vuelve a medir en el nuevo). */
+  function anunciarTransicion(de, a, e, pos) {
+    estado.transicion = { de: de.id, a: a.id, empalme: nombreEmpalme(e), t: pos.hora };
+    if (!estado.simulacion) aviso('Pasaste de ' + de.nombre + ' a ' + a.nombre + ' ' + lugarEmpalme(e) + '.', 5000);
+  }
+
   function referenciaDeExtremo(s, extremo) {
     return (estado.referencias || []).filter(function (r) { return r.de === s && r.extremo === extremo; })[0];
   }
@@ -440,7 +546,7 @@
     reencuadrar();
   }
 
-  function activar(s, conEncuadre) {
+  function activar(s, conEncuadre, transicion) {
     if (!s) return;
     estado.senderos.forEach(function (x) { x.capa.setStyle(estiloSendero(x, x === s)); });
     bordeActivo.setLatLngs(s.capa.getLatLngs());
@@ -450,7 +556,8 @@
     if (estado.activo !== s) {
       estado.historial = [];
       estado.sentido = null;
-      ritmoMedido.reiniciar();
+      // Al pasar a otro sendero del circuito por un empalme se conserva el ritmo medido: es el de la misma persona
+      if (transicion) ritmoMedido.cortar(); else ritmoMedido.reiniciar();
       salirPerfil();
     }
     estado.activo = s;
@@ -691,10 +798,31 @@
       var elegido = (actual && (mejor.pr.dist > CERCA ||
         (!forzar && mejor.s !== actual.s && actual.pr.dist <= CERCA &&
          actual.pr.dist - mejor.pr.dist < Math.min(10, pos.precision)))) ? actual : mejor;
-      if (elegido.s !== estado.activo) activar(elegido.s, false);
+      if (elegido.s !== estado.activo) {
+        var previo = estado.activo, emp = previo ? empalmeEntre(previo, elegido.s, pos) : null;
+        activar(elegido.s, false, !!emp);
+        if (emp) anunciarTransicion(previo, elegido.s, emp, pos);
+      }
       estado.proy = elegido.pr;
     } else if (estado.activo) {
       estado.proy = N.proyectar(estado.activo.datos, pos.lon, pos.lat, sPrevia(estado.activo, pos));
+      // Selección fija en un sendero del circuito: si la persona sigue por el otro sendero desde un empalme,
+      // la selección pasa a ese sendero (en vez de quedar «fuera» del elegido)
+      if (!estado.vencida && pos.precision <= PRECISION_BAJA && estado.proy.dist > CERCA && enCircuito(estado.activo)) {
+        var actual2 = estado.activo, salto = null;
+        estado.circuito.miembros.forEach(function (o) {
+          if (o === actual2 || salto) return;
+          var e2 = empalmeEntre(actual2, o, pos); if (!e2) return;
+          var pr2 = N.proyectar(o.datos, pos.lon, pos.lat, sPrevia(o, pos));
+          if (pr2.dist <= CERCA) salto = { s: o, pr: pr2, e: e2 };
+        });
+        if (salto) {
+          ajustes.seleccion = salto.s.id; guardarAjustes();
+          activar(salto.s, false, true);
+          estado.proy = salto.pr;
+          anunciarTransicion(actual2, salto.s, salto.e, pos);
+        }
+      }
     }
     // Las lecturas imprecisas, alejadas o caducadas no generan distancias restantes.
     if (ubicacionValida()) {
@@ -859,11 +987,19 @@
       destino = sentidoActual();
       // El extremo hacia el que se camina se dice en su tarjeta («Vas al final») y arriba de las tarjetas
       var etq = { inicio: ramal ? 'Al cruce' : 'Al inicio', fin: ramal ? (s.props.etq_fin || 'Al final') : 'Al final' };
-      var vas = function (k) { return 'Vas ' + etq[k].charAt(0).toLowerCase() + etq[k].slice(1); };
+      var C = estado.circuito, porCircuito = null;
+      if (C && s === C.salida) etq[C.extremoSalida] = 'A la salida';
+      if (C && enCircuito(s) && s !== C.salida) ['inicio', 'fin'].forEach(function (k) {
+        var e = empalmeDe(s, k); if (e) etq[k] = 'Salida por ' + nombreEmpalme(e);
+      });
+      var vas = function (k) {
+        return 'Vas ' + (/^Salida /.test(etq[k]) ? 'a la s' + etq[k].slice(1) : etq[k].charAt(0).toLowerCase() + etq[k].slice(1));
+      };
       $('#h-etq-inicio').textContent = destino === 'inicio' ? vas('inicio') : etq.inicio;
       $('#h-etq-fin').textContent = destino === 'fin' ? vas('fin') : etq.fin;
       if (destino) lugar.textContent = vas(destino) + ' · GPS ±' + miles(pos.precision) + ' m';
       valores = N.haciaExtremos(d, pr.s, factor, N.omitirDesvios(desviosVigentes(s), pr.s));
+      porCircuito = hastaLaSalida(s, valores, factor);
     } else {
       var fuera = pos && pos.precision <= PRECISION_BAJA && pr && pr.dist > CERCA;
       lugar.className = fuera ? 'lugar fuera' : 'lugar';
@@ -881,6 +1017,12 @@
     $('#marcha').textContent = nota;
     if (e) $('#h-resumen').textContent += ' · Regreso ≈ ' + N.fmtTiempo(N.recorridoCompleto(d, s.desvios).regreso.tiempo / factor) +
       (!s.desvios.length ? '' : s.desvios.every(function (v) { return v.soloIda; }) ? ' sin pasar por el desvío' : ' sin repetir el desvío');
+    var cc = e && enCircuito(s) ? circuitoCompleto(factor) : null;
+    if (cc && cc.porOtro.tiempo !== null && cc.porSalida.tiempo !== null) {
+      $('#h-resumen').textContent += ' · Circuito ' + cc.otro.nombre + ' y ' + cc.salida.nombre + ' desde la salida: ' +
+        N.fmtDist(cc.porOtro.distancia) + ', ≈ ' + N.fmtTiempo(cc.porOtro.tiempo) + ' entrando por ' + cc.otro.nombre +
+        ' o ≈ ' + N.fmtTiempo(cc.porSalida.tiempo) + ' entrando por ' + cc.salida.nombre;
+    }
     // En la vista previa se lee ida y luego el recorrido de ida y vuelta. Con GPS el orden sigue al perfil.
     var tarjetas = document.querySelector('.tarjetas');
     tarjetas.classList.toggle('plan', !cerca);
@@ -891,7 +1033,11 @@
       var t = $('#h-' + k);
       pintarTarjeta('#h-' + k, valores[k], null);
       t.classList.toggle('destino', destino === k);
-      t.querySelector('.t-nota').textContent = destino === k ? 'Vas hacia acá' : '';
+      var pc = porCircuito && porCircuito[k];
+      // En Barajas: cuánto falta hasta el empalme y cuánto de Ojo de Agua hasta la salida
+      t.querySelector('.t-nota').textContent = pc ? nombreEmpalme(pc.empalme) + ' a ' + N.fmtDist(pc.hastaEmpalme) + ', luego ' +
+        N.fmtDist(pc.cola) + ' por ' + pc.empalme.sobre.nombre : (destino === k ? 'Vas hacia acá' : '');
+      t.classList.toggle('circuito', !!pc);
     });
     var ficha = $('#perfil-dato');
     ficha.classList.toggle('aqui', cerca);

@@ -45,9 +45,12 @@ setTimeout(async () => {
     geo.exito({timestamp: ahora, coords: {latitude: valor(d.perfil.lat), longitude: valor(d.perfil.lon) + dx,
       accuracy: precision, altitude: null, altitudeAccuracy: null, heading: null, speed: 0.75}});
   };
+  // Barajas es parte del circuito con Ojo de Agua: cada tarjeta suma el tramo de Ojo de Agua del empalme a la salida
+  const Cc = w.VisorPNLQ.estado.circuito, emp = k => Cc.empalmes.find(e => e.sendero.id === 'Barajas' && e.extremo === k);
+  const colaI = emp('inicio').s, colaF = emp('fin').s;
   posicion(0, 500);
-  assert.strictEqual(t('#h-inicio .t-dist'), '500 m');
-  assert.strictEqual(t('#h-etq-fin'), 'Al final');
+  assert.strictEqual(t('#h-inicio .t-dist'), w.Nucleo.fmtDist(500 + colaI));
+  assert.strictEqual(t('#h-etq-fin'), 'Salida por B');
   assert.ok($('#perfil .p-yo') && $('.yo-punto'));
   const previo = t('#h-fin .t-tiempo');
   for (let seg = 1; seg <= 60; seg++) posicion(seg, 500 + seg * 0.75);
@@ -119,9 +122,9 @@ setTimeout(async () => {
   assert.ok(v.visitado, 'mirador visitado');
   const ida = control[v.punta - 20], vuelta = control[v.punta + 20], despues = control[v.b + 30];
   const cerca = (x, y, msg) => assert.ok(Math.abs(x - y) <= 12, msg + ': ' + x + ' vs ' + y);
-  cerca(ida.ini, ida.m, 'ida, al inicio'); cerca(ida.fin, L - ida.m, 'ida, al final con la visita al mirador');
-  cerca(vuelta.ini, 2 * v.punta - vuelta.m, 'vuelta, al inicio sin repetir el desvío'); cerca(vuelta.fin, L - vuelta.m, 'vuelta, al final');
-  cerca(despues.ini, despues.m - (v.b - v.a), 'después del desvío, al inicio sin él'); cerca(despues.fin, L - despues.m, 'después, al final');
+  cerca(ida.ini, ida.m + colaI, 'ida, al inicio'); cerca(ida.fin, L - ida.m + colaF, 'ida, al final con la visita al mirador');
+  cerca(vuelta.ini, 2 * v.punta - vuelta.m + colaI, 'vuelta, al inicio sin repetir el desvío'); cerca(vuelta.fin, L - vuelta.m + colaF, 'vuelta, al final');
+  cerca(despues.ini, despues.m - (v.b - v.a) + colaI, 'después del desvío, al inicio sin él'); cerca(despues.fin, L - despues.m + colaF, 'después, al final');
   assert.ok($('#fuera-sendero').hidden, 'sin aviso de salida en el desvío');
   console.log('ok   desvío al mirador: ida', JSON.stringify(ida), 'vuelta', JSON.stringify(vuelta), 'después', JSON.stringify(despues));
   // Un salto lejano confirmado por una segunda lectura sí mueve el punto: a más de 500 m no se marca en el perfil
