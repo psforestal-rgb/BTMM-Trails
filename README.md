@@ -76,6 +76,12 @@ Las elevaciones son del modelo de superficie (ver nota arriba).
 - La página se sirve primero desde lo guardado (desde 1.1.0), para que abra al instante con señal débil; las versiones nuevas se ofrecen con el aviso «Hay una versión nueva».
 - Los paneles **Capas** y **Fuentes y método** muestran si todo está guardado, cuántas piezas de OpenStreetMap o de la imagen satelital hay guardadas y si el navegador podría borrar lo guardado por falta de espacio. Instalado en la pantalla de inicio, el visor pide almacenamiento persistente.
 
+## Cambios en 1.7.0: flecha hacia la salida más rápida y salida de Tapantí
+
+- **Flecha hacia la salida más rápida.** Con GPS válido sobre un sendero, tres flechas sobre la línea, a 14, 30 y 46 m delante de tu punto, señalan hacia dónde caminar para salir antes; la última dice, por ejemplo, «Más rápido: salida por I · ≈ 6 min». Se elige el lado con menor tiempo estimado al ritmo actual (o menor distancia si no hay perfil) entre los lados que llevan a la salida: en el sendero de la salida, su inicio; en los demás senderos del circuito, cada extremo que cae sobre él; en un sendero fuera del circuito (Zeledonia), su inicio. Las flechas siguen la línea del sendero y saltan un desvío ya visitado (el mirador de Barajas) o de solo ida. Opción en **Capas → GPS**, activada por defecto. Sin GPS, con GPS de más de ±30 m o a más de 25 m del sendero no se dibujan.
+- **Salida de Tapantí.** La salida es el inicio de Principal (la entrada del parque). Árboles Caídos (sus dos extremos), Oropéndola, Pava-Catarata y el ramal Mirador de la Catarata (su inicio) empiezan sobre Principal, a 0,0 m de su línea en los datos: con GPS, sus tarjetas suman el tramo de Principal desde el empalme hasta la entrada, y al pasar de uno a Principal el visor lo detecta como en Los Quetzales. Por ejemplo, en Árboles Caídos a 80 m de su final la salida por F (≈ 20 min) es más rápida que por I.
+- Prueba nueva: `prueba_flecha.js` (lado elegido y rumbo de cada flecha en los dos parques, salto del mirador visitado, opción apagada y GPS impreciso).
+
 ## Cambios en 1.6.9: circuito Barajas–Ojo de Agua con distancia y tiempo a la salida
 
 - Barajas empieza sobre Ojo de Agua a 113 m de su inicio (el «I» de Barajas) y termina sobre Ojo de Agua en B, a 876 m. Muchas personas entran por Barajas y salen por Ojo de Agua, o al revés. Se toma como **salida** el inicio de Ojo de Agua (el acceso).
@@ -300,4 +306,5 @@ node prueba_pantalla.js "$(cd ../.. && pwd)" sin-wakelock
 node prueba_referencias.js "$(cd ../.. && pwd)"
 node prueba_referencias.js "$(cd ../.. && pwd)" tapanti
 node prueba_circuito.js "$(cd ../.. && pwd)"
+node prueba_flecha.js "$(cd ../.. && pwd)"
 ```

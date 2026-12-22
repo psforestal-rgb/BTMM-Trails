@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var N = window.Nucleo;
-  var VERSION = '1.6.9';
+  var VERSION = '1.7.0';
   var CLAVE_AJUSTES = 'pnlq-visor-ajustes';
   var CLAVE_IMPORTADOS = 'pnlq-visor-importados';
   var CERCA = 25; // m desde el trazado, independiente de la precisión
@@ -19,7 +19,7 @@
   function miles(n) { return Math.round(n).toLocaleString('es-CR'); }
 
   // ── Estado ──────────────────────────────────────────────────────────────
-  var ajustes = Object.assign({ base: 'relieve', curvas: true, limites: true, seleccion: 'auto', adherir: true, pantalla: true },
+  var ajustes = Object.assign({ base: 'relieve', curvas: true, limites: true, seleccion: 'auto', adherir: true, pantalla: true, flecha: true },
     leerJSON(CLAVE_AJUSTES) || {});
   var RITMOS = {
     '0': 'Con GPS, el tiempo se adapta a tu avance y a la pendiente. Las pausas detectadas se excluyen.',
@@ -107,7 +107,10 @@
       inicio: 'Principal empieza en la entrada del parque (extremo norte) y termina en el mirador de la catarata. ' +
         'Árboles Caídos, Oropéndola y Pava-Catarata empiezan en su empalme con Principal: Árboles Caídos vuelve a ' +
         'Principal más al sur y Oropéndola es un circuito que vuelve al mismo empalme. El ramal Mirador de la Catarata ' +
-        'empieza en su empalme.' }
+        'empieza en su empalme. La salida es el inicio de Principal (la entrada del parque): con GPS, en los demás ' +
+        'senderos cada tarjeta suma el tramo de Principal desde su empalme hasta la entrada.',
+      circuito: { senderos: ['Principal', 'Arboles_Caidos', 'Oropendola', 'Pava_Catarata', 'Mirador_Catarata'],
+        salida: { sendero: 'Principal', extremo: 'inicio' } } }
   };
   var parque = (function () {
     var p = null;
@@ -175,7 +178,8 @@
       attribution: 'Imagen © Esri, Maxar, Earthstar Geographics y la comunidad de usuarios SIG'
     })
   };
-  var capaCurvas = null, capaLimites = null, capaExtremos = L.layerGroup().addTo(mapa), capaReferencias = L.layerGroup().addTo(mapa);
+  var capaCurvas = null, capaLimites = null, capaExtremos = L.layerGroup().addTo(mapa), capaReferencias = L.layerGroup().addTo(mapa),
+    capaFlecha = L.layerGroup().addTo(mapa);
   var marcadorCursor = L.circleMarker([0, 0], { pane: 'posicion', radius: 7, color: '#fff', weight: 2, fillColor: '#7a3cff', fillOpacity: 1, interactive: false });
 
   // ── Área visible del mapa (descontando la hoja, la barra y la botonera) ──
@@ -310,13 +314,15 @@
     var empalmes = [];
     miembros.forEach(function (x) {
       if (x === salida) return;
+      var antes = empalmes.length;
       ['inicio', 'fin'].forEach(function (k) {
         var c = x.datos.coords, p = k === 'inicio' ? c[0] : c[c.length - 1];
         var pr = N.proyectar(salida.datos, p[0], p[1]);
-        if (!(pr.dist <= REF_TOLERANCIA)) { console.warn('El ' + k + ' de ' + x.nombre + ' no cae sobre ' + salida.nombre); return; }
+        if (!(pr.dist <= REF_TOLERANCIA)) return; // ese extremo no toca el sendero de la salida (un mirador, un final)
         var ref = referenciaDeExtremo(x, k);
         empalmes.push({ sendero: x, extremo: k, sobre: salida, s: pr.s, lon: p[0], lat: p[1], letra: ref ? ref.letra : null });
       });
+      if (empalmes.length === antes) console.warn('Ningún extremo de ' + x.nombre + ' cae sobre ' + salida.nombre);
     });
     estado.circuito = { miembros: miembros, salida: salida, extremoSalida: C.salida.extremo, empalmes: empalmes };
   }
@@ -977,7 +983,7 @@
     var ritmoFijo = { '1.2': 'Rápido', '1': 'Normal', '0.6': 'Lento' };
     var nota = ajustes.ritmo ? 'Ritmo ' + ritmoFijo[ajustes.ritmo].toLowerCase() : 'Ritmo automático';
     $('#b-detener').hidden = estado.vigilancia === null;
-    var valores, destino;
+    var valores, destino, flecha = null;
     if (cerca) {
       lugar.className = 'lugar sobre';
       lugar.textContent = 'Desde aquí · GPS ±' + miles(pos.precision) + ' m';
@@ -1000,6 +1006,7 @@
       if (destino) lugar.textContent = vas(destino) + ' · GPS ±' + miles(pos.precision) + ' m';
       valores = N.haciaExtremos(d, pr.s, factor, N.omitirDesvios(desviosVigentes(s), pr.s));
       porCircuito = hastaLaSalida(s, valores, factor);
+      flecha = salidaMasRapida(s, valores, etq);
     } else {
       var fuera = pos && pos.precision <= PRECISION_BAJA && pr && pr.dist > CERCA;
       lugar.className = fuera ? 'lugar fuera' : 'lugar';
@@ -1039,6 +1046,7 @@
         N.fmtDist(pc.cola) + ' por ' + pc.empalme.sobre.nombre : (destino === k ? 'Vas hacia acá' : '');
       t.classList.toggle('circuito', !!pc);
     });
+    pintarFlecha(flecha);
     var ficha = $('#perfil-dato');
     ficha.classList.toggle('aqui', cerca);
     ficha.textContent = !e ? 'Sin elevación' : cerca ?
@@ -1063,6 +1071,64 @@
     $('#chk-elev-archivo').checked = !!s.usaElevArchivo;
     $('#h-borrar').hidden = s.oficial;
     dibujarPerfil();
+  }
+
+  // ── Flecha hacia la salida más rápida ───────────────────────────────────
+  /**
+   * Hacia qué extremo del sendero activo conviene caminar para salir antes. Solo cuentan los lados que llevan
+   * a la salida: en el sendero de la salida, su inicio; en los demás senderos del circuito, cada extremo que cae
+   * sobre el sendero de la salida; en un sendero fuera del circuito, su inicio. Gana el menor tiempo (o la menor
+   * distancia si no hay perfil). Devuelve {lado, valor, etiqueta, opciones} o null.
+   */
+  function salidaMasRapida(s, valores, etq) {
+    var C = estado.circuito, lados;
+    if (C && s === C.salida) lados = [C.extremoSalida];
+    else if (C && enCircuito(s)) lados = ['inicio', 'fin'].filter(function (k) { return !!empalmeDe(s, k); });
+    else lados = ['inicio'];
+    if (!lados.length) lados = ['inicio'];
+    var clave = function (k) { var v = valores[k]; return v.tiempo === null ? v.distancia : v.tiempo; };
+    var lado = lados.reduce(function (a, b) { return clave(b) < clave(a) ? b : a; });
+    return { lado: lado, valor: valores[lado], etiqueta: etq[lado], opciones: lados.length };
+  }
+  /** Punto del perfil a m metros del inicio (lon, lat). */
+  function puntoEnS(d, m) {
+    var f = N.indicePerfil(d, Math.max(0, Math.min(d.longitud, m))), i = Math.floor(f), k = f - i, P = d.perfil;
+    var j = Math.min(i + 1, P.lon.length - 1);
+    return [P.lon[i] + (P.lon[j] - P.lon[i]) * k, P.lat[i] + (P.lat[j] - P.lat[i]) * k];
+  }
+  var FLECHA_A = [14, 30, 46]; // m delante de tu posición, sobre el sendero
+  function pintarFlecha(f) {
+    capaFlecha.clearLayers();
+    estado.flecha = null;
+    var s = estado.activo, pr = estado.proy;
+    if (!f || !ajustes.flecha || !s || !s.datos.perfil || !ubicacionValida()) return;
+    var d = s.datos, dir = f.lado === 'fin' ? 1 : -1;
+    // Los desvíos que no se cuentan en ese sentido (ya visitados o solo de ida) se saltan: la flecha sigue el camino real
+    var omit = N.omitirDesvios(desviosVigentes(s), pr.s)[f.lado];
+    var avanzar = function (m, paso) {
+      var x = m + dir * paso;
+      omit.forEach(function (t) { if (dir < 0 && x < t[1] && x > t[0] && m >= t[1] - 0.01) x = t[0] - (t[1] - x); if (dir > 0 && x > t[0] && x < t[1] && m <= t[0] + 0.01) x = t[1] + (x - t[0]); });
+      return Math.max(0, Math.min(d.longitud, x));
+    };
+    var m = pr.s, recorrido = 0, puestos = [];
+    for (var n = 0; n < FLECHA_A.length; n++) {
+      var fin = false;
+      while (recorrido < FLECHA_A[n]) { var sig = avanzar(m, 1); if (sig === m) { fin = true; break; } m = sig; recorrido += 1; }
+      if (fin) break;
+      var a = puntoEnS(d, m), b = puntoEnS(d, avanzar(m, 3));
+      var dx = (b[0] - a[0]) * Math.cos(a[1] * Math.PI / 180), dy = b[1] - a[1];
+      if (!dx && !dy) break;
+      puestos.push({ punto: a, s: m, rumbo: Math.atan2(dx, dy) * 180 / Math.PI });
+    }
+    var etiqueta = (f.opciones > 1 ? 'Más rápido: ' + f.etiqueta.charAt(0).toLowerCase() + f.etiqueta.slice(1) : f.etiqueta) +
+      (f.valor.tiempo === null ? ' · ' + N.fmtDist(f.valor.distancia) : ' · ≈ ' + N.fmtTiempo(f.valor.tiempo));
+    puestos.forEach(function (p, k) {
+      var txt = k === puestos.length - 1 ? '<span>' + esc(etiqueta) + '</span>' : '';
+      L.marker([p.punto[1], p.punto[0]], { pane: 'posicion', interactive: false, keyboard: false,
+        icon: L.divIcon({ className: 'flecha-salida', iconSize: [22, 22], iconAnchor: [11, 11],
+          html: '<i style="transform:rotate(' + p.rumbo.toFixed(0) + 'deg)"></i>' + txt }) }).addTo(capaFlecha);
+    });
+    estado.flecha = { lado: f.lado, etiqueta: etiqueta, flechas: puestos.length, rumbos: puestos.map(function (p) { return p.rumbo; }), ss: puestos.map(function (p) { return p.s; }) };
   }
 
   function pintarTarjeta(sel, v, nota) {
@@ -1332,6 +1398,8 @@
       if (estado.siguiendo && estado.marca) centrarEn(estado.marca, undefined, true);
     }
   });
+  $('#chk-flecha').checked = ajustes.flecha;
+  $('#chk-flecha').addEventListener('change', function (ev) { ajustes.flecha = ev.target.checked; guardarAjustes(); pintarHoja(); });
   $('#chk-pantalla').checked = ajustes.pantalla;
   $('#chk-pantalla').addEventListener('change', function (ev) {
     ajustes.pantalla = ev.target.checked; guardarAjustes(); pantallaEncendida();
