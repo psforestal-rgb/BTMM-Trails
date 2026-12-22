@@ -282,6 +282,7 @@ body.simulando .sin-red{left:auto;right:var(--der)}
 .flecha-salida i::before{content:"";position:absolute;left:5px;top:4px;width:12px;height:14px;background:#1d5c3a;clip-path:polygon(50% 0,100% 60%,68% 60%,68% 100%,32% 100%,32% 60%,0 60%)}
 .flecha-salida span{position:absolute;left:27px;top:2px;white-space:nowrap;font:700 11.5px/1.2 system-ui,sans-serif;color:#1d5c3a;paint-order:stroke;-webkit-text-stroke:3px #fff;text-shadow:0 0 2px #fff}
 .flecha-salida span.izq{left:auto;right:27px}
+.flecha-salida span.abajo{left:50%;top:26px;transform:translateX(-50%)}
 /* Puntos de referencia con letra (B: final de Barajas sobre Ojo de Agua) */
 .referencia{background:none;border:0}
 .referencia i{position:absolute;left:2px;top:2px;width:10px;height:10px;border-radius:50%;background:#fff;border:2.5px solid #8a4b00;box-sizing:border-box;box-shadow:0 0 0 1.5px #fff}
