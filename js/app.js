@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var N = window.Nucleo;
-  var VERSION = '1.10.2';
+  var VERSION = '1.10.3';
   var CLAVE_AJUSTES = 'pnlq-visor-ajustes';
   var CLAVE_IMPORTADOS = 'pnlq-visor-importados';
   var CERCA = 25; // m desde el trazado, independiente de la precisión
@@ -475,7 +475,7 @@
         } });
       // Rótulos en un punto fijo de cada vía (el más cercano a «rotulo» en cada una)
       var ROTULOS = { interamericana: { lonlat: [-83.8124, 9.6161], texto: 'Interamericana (ruta 2)' },
-        providencia: { lonlat: [-83.8229, 9.6084], texto: 'Camino a Providencia' } };
+        providencia: { lonlat: [-83.8226, 9.6069], texto: 'Camino a Providencia' } };
       var rotulos = [];
       g.features.forEach(function (f) {
         var r = ROTULOS[f.properties.id]; if (!r) return;
