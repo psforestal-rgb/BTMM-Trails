@@ -39,7 +39,7 @@ const NORMAS = {
     assert.strictEqual(t('#bv-titulo'), 'Bienvenido al ' + NORMAS.nombre);
     assert.ok(t('#bv-cuerpo').includes(NORMAS.horario), 'horario');
     assert.ok($('#bv-cuerpo a[href="https://serviciosenlinea.sinac.go.cr/"]'), 'enlace de compra');
-    assert.match(t('#bv-parque'), / · 1 de 3$/);
+    assert.strictEqual(t('#bv-parque'), 'Paso 1 de 3');
     assert.ok($('#bv-atras').disabled);
     assert.strictEqual(t('#bv-siguiente'), 'Siguiente');
     assert.strictEqual(w.sessionStorage.getItem('pnlq-bienvenida-' + parque), '1');
@@ -71,7 +71,7 @@ const NORMAS = {
     // 4) Volver a abrirla desde Opciones, saltar con «Ir directo a los senderos»
     $('#b-menu').click(); $('#b-bienvenida').click();
     assert.ok(!$('#bienvenida').hidden && $('#p-menu').hidden, 'no se abrió desde Opciones');
-    assert.match(t('#bv-parque'), / · 1 de 3$/);
+    assert.strictEqual(t('#bv-parque'), 'Paso 1 de 3');
     $('#bv-saltar').click();
     assert.ok($('#bienvenida').hidden);
     // Escape la cierra

@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var N = window.Nucleo;
-  var VERSION = '1.9.0';
+  var VERSION = '1.9.1';
   var CLAVE_AJUSTES = 'pnlq-visor-ajustes';
   var CLAVE_IMPORTADOS = 'pnlq-visor-importados';
   var CERCA = 25; // m desde el trazado, independiente de la precisión
@@ -1746,7 +1746,7 @@
     var n = bv.pasos.length;
     $('#bv-cuerpo').innerHTML = bv.pasos[bv.paso];
     $('#bv-cuerpo').scrollTop = 0;
-    $('#bv-parque').textContent = PARQUES[parque].nombre + ' · ' + (bv.paso + 1) + ' de ' + n;
+    $('#bv-parque').textContent = 'Paso ' + (bv.paso + 1) + ' de ' + n;
     $('#bv-atras').disabled = bv.paso === 0;
     $('#bv-siguiente').textContent = bv.paso === n - 1 ? 'Ir a los senderos' : 'Siguiente';
     $('#bv-puntos').innerHTML = bv.pasos.map(function (x, k) { return '<i' + (k === bv.paso ? ' class="act"' : '') + '></i>'; }).join('');
