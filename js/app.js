@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var N = window.Nucleo;
-  var VERSION = '1.10.0';
+  var VERSION = '1.10.1';
   var CLAVE_AJUSTES = 'pnlq-visor-ajustes';
   var CLAVE_IMPORTADOS = 'pnlq-visor-importados';
   var CERCA = 25; // m desde el trazado, independiente de la precisión
@@ -474,8 +474,8 @@
             '<br><small>Trazado de OpenStreetMap, leído el 22-12-2026. Referencia, no es un sendero del parque.</small>', { maxWidth: 260 });
         } });
       // Rótulos en un punto fijo de cada vía (el más cercano a «rotulo» en cada una)
-      var ROTULOS = { interamericana: { lonlat: [-83.8053, 9.6135], texto: 'Interamericana (ruta 2)' },
-        providencia: { lonlat: [-83.8318, 9.5955], texto: 'Camino a Providencia' } };
+      var ROTULOS = { interamericana: { lonlat: [-83.8135, 9.6161], texto: 'Interamericana (ruta 2)' },
+        providencia: { lonlat: [-83.8268, 9.6036], texto: 'Camino a Providencia' } };
       var rotulos = [];
       g.features.forEach(function (f) {
         var r = ROTULOS[f.properties.id]; if (!r) return;
