@@ -7,7 +7,7 @@ window.Idiomas.listo(function () {
   var I = window.Idiomas, T = I.T, IDIOMA = I.actual();
   I.aplicar();
   I.traducirDOM(document.body);
-  var VERSION = '1.13.4';
+  var VERSION = '1.14.0';
   var CLAVE_AJUSTES = 'pnlq-visor-ajustes';
   var CLAVE_IMPORTADOS = 'pnlq-visor-importados';
   var CERCA = 25; // m desde el trazado, independiente de la precisión
@@ -1584,7 +1584,10 @@ window.Idiomas.listo(function () {
   function textoUbicacionEn(tr, pos) {
     var s = estado.activo, pr = estado.proy, en = N.CRTM05.adelante(pos.lon, pos.lat);
     var mil = function (n) { return tr === T ? miles(n) : Math.round(n).toLocaleString('es-CR'); };
-    var lineas = [s ? tr('{p}, sendero {s}.', { p: tr(PARQUES[parque].nombre), s: s.nombre }) : tr(PARQUES[parque].nombre) + '.'];
+    // En la simulación (?simular=, solo para pruebas) la posición es ficticia: el texto lo dice al principio,
+    // en los dos idiomas, para que nunca se comparta como una ubicación real
+    var lineas = estado.simulacion ? [tr('SIMULACIÓN: posición ficticia de prueba, no es una ubicación real.')] : [];
+    lineas.push(s ? tr('{p}, sendero {s}.', { p: tr(PARQUES[parque].nombre), s: s.nombre }) : tr(PARQUES[parque].nombre) + '.');
     var f = estado.salidaRapida;
     var dist = function (m) { return tr === T ? N.fmtDist(m) : (m < 1000 ? Math.round(m) + ' m' : (m / 1000).toFixed(2).replace('.', ',') + ' km'); };
     var tiempo = function (sg) { var mn = Math.round(sg / 60); return tr === T ? N.fmtTiempo(sg) : mn < 1 ? '< 1 min' : mn < 60 ? mn + ' min' : Math.floor(mn / 60) + ' h ' + (mn % 60 < 10 ? '0' : '') + mn % 60 + ' min'; };
@@ -2027,10 +2030,10 @@ window.Idiomas.listo(function () {
     activar(s, true);
     document.body.classList.add('simulando');
     $('#simulacion').hidden = false;
-    $('#simulacion').textContent = 'Simulación · Salir ×';
+    $('#simulacion').textContent = T('Simulación · Salir ×');
     $('#simulacion').href = './?parque=' + parque;
     $('#gps-boton').textContent = T('Centrar');
-    $('#simulacion').title = 'Posición ficticia que recorre el sendero ida y vuelta; el GPS real no se usa.';
+    $('#simulacion').title = T('Posición ficticia que recorre el sendero ida y vuelta; el GPS real no se usa.');
     function paso() {
       var t = (Date.now() - estado.simulacion.inicio) / 1000;
       var L = s.datos.longitud, ciclo = 2 * L;

@@ -7,7 +7,7 @@
    - Teselas de OpenStreetMap y Esri: se guardan solo las que la persona ya vio (sin descarga masiva,
      por las políticas de uso de esos servicios), con un tope de entradas. */
 'use strict';
-var VERSION = '1.13.4';
+var VERSION = '1.14.0';
 var CACHE_APP = 'pnlq-app-' + VERSION;
 var CACHE_TESELAS = 'pnlq-teselas-v1';
 var MAX_TESELAS = 1500;
@@ -71,16 +71,16 @@ var HUELLAS = {
   'js/nucleo.js': 'c16165721df292bd',
   'js/importar.js': '144976a7b5c008f4',
   'js/idiomas.js': 'e481677f031a5b5a',
-  'js/i18n/en.js': '3908ecabd237b49f',
-  'js/i18n/fr.js': '6936baee9d504ea9',
-  'js/i18n/de.js': '6acc64e2c860dc98',
-  'js/i18n/it.js': '031fcd781f43d148',
-  'js/i18n/ru.js': '3cbf38bc92e5d7cd',
-  'js/i18n/he.js': '065441d0aaf9ca61',
-  'js/i18n/ar.js': 'da6971fa0cbe616f',
-  'js/i18n/ja.js': '392b8a6b0b616cc2',
-  'js/i18n/zh.js': '02144004a434ac04',
-  'js/app.js': '77245486fac1040f',
+  'js/i18n/en.js': 'b73d5c5f9e79c666',
+  'js/i18n/fr.js': '7b912cc4258443ed',
+  'js/i18n/de.js': 'c7eb29ec7f51850d',
+  'js/i18n/it.js': '69d5617026a10e71',
+  'js/i18n/ru.js': '4f931871e757a81f',
+  'js/i18n/he.js': '96b32b770e1552c1',
+  'js/i18n/ar.js': '4706f3e92360f356',
+  'js/i18n/ja.js': '313e351018a6c79d',
+  'js/i18n/zh.js': '5166202a114c7054',
+  'js/app.js': '074f8b5af0149172',
   'vendor/leaflet/leaflet.js': 'db49d009c841f5ca',
   'vendor/leaflet/leaflet.css': 'a783710282418482',
   'vendor/leaflet/images/layers.png': '1dbbe9d028e292f3',

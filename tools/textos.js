@@ -64,6 +64,9 @@ const bloque = app.match(/var PARQUES = \{([\s\S]*?)\n  \};/)[1];
 // Mensajes de importar.js que se muestran (los que no llevan datos variables)
 const imp = fs.readFileSync(path.join(raiz, 'js/importar.js'), 'utf8');
 [...imp.matchAll(/new Error\('([^'+]*)'\)/g), ...imp.matchAll(/avisos\.push\('([^'+]*)'\)/g)].forEach(m => extra.push(m[1]));
+// Errores de nucleo.js que llegan al aviso de importación (T(e.message))
+const nuc = fs.readFileSync(path.join(raiz, 'js/nucleo.js'), 'utf8');
+[...nuc.matchAll(/throw new Error\('([^'+]*)'\)/g)].forEach(m => extra.push(m[1]));
 extra.forEach(t => claves.add(t));
 // HTML fijo
 const jsdomRuta = process.argv[3] || 'jsdom';

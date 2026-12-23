@@ -55,11 +55,18 @@ const NOMBRES = /^(Ojo de Agua|Barajas|Zeledonia|Principal|Mirador|Oropéndola|P
       assert.deepStrictEqual(sobran, [], c + ': traducciones de textos que ya no existen');
     });
     console.log('ok   ' + CODIGOS.length + ' diccionarios con las ' + claves.length + ' claves, mismas marcas y formato propio');
+    // En árabe, «9-1-1» tras letras árabes se vería 1-1-9 (los dígitos pasan a ser arábigos para el algoritmo
+    // bidireccional): cada aparición va en un aislamiento de izquierda a derecha (U+2066…U+2069)
+    Object.keys(dic.ar).filter(k => k !== '_formato').forEach(k => {
+      const v = dic.ar[k];
+      if (v.includes('9-1-1')) assert.strictEqual(v.split('9-1-1').length - 1, v.split('\u20669-1-1\u2069').length - 1, 'ar: 9-1-1 sin aislar en «' + k + '»');
+    });
+    console.log('ok   ar: el 9-1-1 siempre aislado de izquierda a derecha');
 
     // 2) Cada idioma abre traducido
     for (const c of CODIGOS) {
       const w = abrir('?parque=quetzales&idioma=' + c);
-      const $ = s => w.document.querySelector(s), t = s => $(s).textContent.replace(/[\u2066-\u2069]/g, '').replace(/\s+/g, ' ').trim();
+      const $ = s => w.document.querySelector(s), t = s => $(s).textContent.replace(/[\u2066-\u2069]/g, '').replace(/[ \t\r\n]+/g, ' ').trim();  // conserva los espacios duros
       await espera(2500);
       const L = w.Idiomas.LISTA.filter(x => x.c === c)[0];
       assert.strictEqual(w.Idiomas.actual(), c);
@@ -159,6 +166,20 @@ const NOMBRES = /^(Ojo de Agua|Barajas|Zeledonia|Principal|Mirador|Oropéndola|P
       await espera(2500);
       assert.strictEqual(w2.Idiomas.actual(), 'es'); assert.ok(w2.document.querySelector('#bienvenida').hidden, 'la bienvenida volvió tras cambiar desde Opciones');
       console.log('ok   idioma guardado al abrir; cambio desde Opciones sin repetir la bienvenida');
+    }
+    {
+      // Simulación: rótulo traducido y la ubicación de SOS avisa, en los dos idiomas, que la posición es ficticia
+      const w = abrir('?parque=quetzales&idioma=en&sinbienvenida&simular=barajas&desde=500&velocidad=0'); const $ = s => w.document.querySelector(s);
+      await espera(3000);
+      assert.strictEqual($('#simulacion').textContent, dic.en['Simulación · Salir ×']);
+      $('#b-emergencia').click(); await espera(300);
+      const u = $('#e-ubicacion').textContent, partes = u.split(dic.en['En español, para el 9-1-1:']);
+      assert.ok(partes[0].startsWith(dic.en['SIMULACIÓN: posición ficticia de prueba, no es una ubicación real.']), 'simulación sin aviso: ' + u);
+      assert.ok(partes[1].trim().startsWith('SIMULACIÓN: posición ficticia de prueba, no es una ubicación real.'), 'simulación sin aviso en español');
+      const w2 = abrir('?parque=quetzales&sinbienvenida&simular=barajas&desde=500&velocidad=0'); await espera(3000);
+      w2.document.querySelector('#b-emergencia').click(); await espera(300);
+      assert.ok(w2.document.querySelector('#e-ubicacion').textContent.startsWith('SIMULACIÓN: posición ficticia de prueba'), 'simulación en español sin aviso');
+      console.log('ok   simulación: rótulo traducido y SOS marca la posición como ficticia (en y es)');
     }
     {
       // Un código desconocido, o un diccionario que no carga, deja la interfaz en español
