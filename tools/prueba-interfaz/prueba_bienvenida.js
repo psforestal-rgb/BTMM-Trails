@@ -1,13 +1,13 @@
 // Pantalla de bienvenida en jsdom: aparece al abrir, tres pasos con las normas oficiales del parque, «Siguiente»,
-// «Atrás», «Ir directo a los senderos», «No mostrar al abrir», volver a abrirla desde Opciones, una vez por sesión,
-// y nunca en simulación. Uso: node prueba_bienvenida.js <raíz del visor> [quetzales|tapanti]
+// «Atrás», «Ir directo a los senderos» con la pregunta de deberes («Sí, los conozco» / «Leerlos»), SOS desde la
+// bienvenida, volver a abrirla desde Opciones, siempre al abrir, y nunca en simulación ni al recargar por una versión nueva. Uso: node prueba_bienvenida.js <raíz del visor> [quetzales|tapanti]
 const assert = require('node:assert/strict');
 const { JSDOM, VirtualConsole, ResourceLoader } = require('jsdom');
 const fs = require('fs'), path = require('path');
 const raiz = process.argv[2], parque = process.argv[3] || 'quetzales';
 class Cargador extends ResourceLoader { fetch(u) { return Promise.resolve(fs.readFileSync(path.join(raiz, u.replace(/^https:\/\/prueba.test\//, '').replace(/[?].*/, '')))); } }
 const err = [];
-function abrir(consulta, ajustes, sesion) {
+function abrir(consulta, ajustes, sesion, recarga) {
   const vc = new VirtualConsole();
   vc.on('jsdomError', e => { if (!/getContext/.test(e.message)) err.push(String(e.stack || e).split('\n').slice(0, 4).join(' / ')); });
   vc.on('error', (...a) => err.push(a.map(x => (x && x.stack) || x).join(' ')));
@@ -16,6 +16,7 @@ function abrir(consulta, ajustes, sesion) {
     beforeParse(w) {
       w.localStorage.setItem('pnlq-visor-ajustes', JSON.stringify(Object.assign({ parque, seleccion: 'auto', ritmo: 1 }, ajustes || {})));
       if (sesion) w.sessionStorage.setItem('pnlq-bienvenida-' + parque, '1');
+      if (recarga) w.sessionStorage.setItem('pnlq-recarga-version', '1');
       w.fetch = u => { const p = path.join(raiz, String(u).replace(/^https:\/\/prueba.test\//, '').replace(/[?].*/, '')); try { const b = fs.readFileSync(p); return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(JSON.parse(b)), arrayBuffer: () => Promise.resolve(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength)) }); } catch (e) { return Promise.resolve({ ok: false, status: 404 }); } };
       w.SVGSVGElement.prototype.createSVGRect = () => ({}); w.HTMLCanvasElement.prototype.getContext = function () { return new Proxy({}, { get: (o, k) => (k in o ? o[k] : () => ({ data: [] })), set: (o, k, v) => { o[k] = v; return true; } }); }; w.SVGElement.prototype.getBBox = () => ({ x: 0, y: 0, width: 40, height: 12 });
       Object.defineProperty(w.navigator, 'geolocation', { value: { watchPosition() { return 7; }, clearWatch() {} } });
@@ -42,7 +43,6 @@ const NORMAS = {
     assert.strictEqual(t('#bv-parque'), 'Paso 1 de 3');
     assert.ok($('#bv-atras').disabled);
     assert.strictEqual(t('#bv-siguiente'), 'Siguiente');
-    assert.strictEqual(w.sessionStorage.getItem('pnlq-bienvenida-' + parque), '1');
     const textos = [t('#bv-cuerpo')];
     // 2) Siguiente: recomendaciones
     $('#bv-siguiente').click();
@@ -68,32 +68,57 @@ const NORMAS = {
     $('#bv-siguiente').click(); $('#bv-siguiente').click();
     assert.ok($('#bienvenida').hidden, 'Ir a los senderos no la cerró');
     console.log('ok   ' + parque + ': aparece al abrir, 3 pasos, fuente citada, Atrás y «Ir a los senderos»');
-    // 4) Volver a abrirla desde Opciones, saltar con «Ir directo a los senderos»
+    // 4) Volver a abrirla desde Opciones; «Ir directo a los senderos» pregunta por los deberes
     $('#b-menu').click(); $('#b-bienvenida').click();
     assert.ok(!$('#bienvenida').hidden && $('#p-menu').hidden, 'no se abrió desde Opciones');
     assert.strictEqual(t('#bv-parque'), 'Paso 1 de 3');
+    assert.ok(!$('#bv-no-mostrar'), 'sigue la casilla «No mostrar al abrir»');
     $('#bv-saltar').click();
-    assert.ok($('#bienvenida').hidden);
-    // Escape la cierra
+    assert.ok(!$('#bienvenida').hidden, '«Ir directo» cerró sin preguntar');
+    assert.ok($('#bienvenida').classList.contains('pregunta'));
+    assert.strictEqual(t('#bv-titulo'), '¿Conocés los deberes y responsabilidades para ingresar al parque?');
+    assert.ok($('#bv-saltar').hidden);
+    assert.strictEqual(t('#bv-si'), 'Sí, los conozco'); assert.strictEqual(t('#bv-leer'), 'Leerlos');
+    assert.strictEqual(w.document.activeElement, $('#bv-si'));
+    // «Leerlos» lleva a las recomendaciones (paso 2) y de ahí a lo que no se permite
+    $('#bv-leer').click();
+    assert.ok(!$('#bienvenida').classList.contains('pregunta'));
+    assert.strictEqual(t('#bv-titulo'), 'Recomendaciones'); assert.strictEqual(t('#bv-parque'), 'Paso 2 de 3');
+    $('#bv-siguiente').click(); assert.strictEqual(t('#bv-titulo'), 'En el parque no se permite');
+    $('#bv-siguiente').click(); assert.ok($('#bienvenida').hidden, '«Ir a los senderos» no la cerró tras leer');
+    // «Sí, los conozco» va a los senderos
+    $('#b-menu').click(); $('#b-bienvenida').click(); $('#bv-saltar').click(); $('#bv-si').click();
+    assert.ok($('#bienvenida').hidden, '«Sí, los conozco» no la cerró');
+    // Escape muestra la pregunta, no la salta
     $('#b-menu').click(); $('#b-bienvenida').click();
     w.document.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Escape' }));
-    assert.ok($('#bienvenida').hidden, 'Escape no la cerró');
-    // 5) «No mostrar al abrir» se guarda
+    assert.ok(!$('#bienvenida').hidden && $('#bienvenida').classList.contains('pregunta'), 'Escape no mostró la pregunta');
+    $('#bv-si').click();
+    // 5) SOS desde la bienvenida abre la ventana de emergencia
     $('#b-menu').click(); $('#b-bienvenida').click();
-    $('#bv-no-mostrar').click();
-    assert.strictEqual(JSON.parse(w.localStorage.getItem('pnlq-visor-ajustes')).bienvenidaOculta, true);
-    console.log('ok   se abre desde Opciones, «Ir directo a los senderos» y Escape la cierran, «No mostrar al abrir» se guarda');
+    $('#bv-sos').click();
+    assert.ok($('#bienvenida').hidden && !$('#p-emergencia').hidden, 'SOS desde la bienvenida no abrió la emergencia');
+    $('#p-emergencia .cerrar').click();
+    console.log('ok   se abre desde Opciones; «Ir directo» pregunta por los deberes («Sí, los conozco» / «Leerlos»), Escape pregunta, SOS abre la emergencia');
     w.close();
-    // 6) Con la opción marcada no aparece; en la misma sesión tampoco; en simulación tampoco
-    for (const [nombre, consulta, aj, ses] of [['oculta', '?parque=' + parque, { bienvenidaOculta: true }, false],
-      ['misma sesión', '?parque=' + parque, {}, true], ['simulación', '?parque=' + parque + '&simular=' + (parque === 'quetzales' ? 'barajas' : 'principal'), {}, false],
-      ['?sinbienvenida', '?parque=' + parque + '&sinbienvenida', {}, false]]) {
-      w = abrir(consulta, aj, ses); $ = s => w.document.querySelector(s);
+    // 6) Aparece siempre al abrir, aunque se haya visto en la sesión o se hubiera guardado «No mostrar» en 1.11
+    for (const [nombre, aj, ses] of [['ya vista en la sesión', {}, true], ['«No mostrar» guardado antes', { bienvenidaOculta: true }, false]]) {
+      w = abrir('?parque=' + parque, aj, ses); $ = s => w.document.querySelector(s);
       await espera(1500);
-      assert.ok($('#bienvenida').hidden, 'apareció con ' + nombre);
+      assert.ok(!$('#bienvenida').hidden, 'no apareció con ' + nombre);
+      assert.ok(!('bienvenidaOculta' in JSON.parse(w.localStorage.getItem('pnlq-visor-ajustes'))), 'quedó bienvenidaOculta');
       w.close();
     }
-    console.log('ok   no aparece si se pidió no mostrarla, ya se vio en la sesión, en simulación ni con ?sinbienvenida');
+    // No aparece en simulación, con ?sinbienvenida ni al recargar por una versión nueva (y solo esa vez)
+    for (const [nombre, consulta, recarga] of [['simulación', '?parque=' + parque + '&simular=' + (parque === 'quetzales' ? 'barajas' : 'principal'), false],
+      ['?sinbienvenida', '?parque=' + parque + '&sinbienvenida', false], ['recarga por versión nueva', '?parque=' + parque, true]]) {
+      w = abrir(consulta, {}, false, recarga); $ = s => w.document.querySelector(s);
+      await espera(1500);
+      assert.ok($('#bienvenida').hidden, 'apareció con ' + nombre);
+      if (recarga) assert.strictEqual(w.sessionStorage.getItem('pnlq-recarga-version'), null, 'la marca de recarga no se borró');
+      w.close();
+    }
+    console.log('ok   aparece siempre al abrir; no en simulación, con ?sinbienvenida ni al recargar por una versión nueva');
   } catch (e) { err.push(String(e.stack || e).split('\n').slice(0, 3).join(' / ')); }
   console.log(parque + ' ERRORES:', err.length ? '\n' + err.join('\n') : 'ninguno');
   process.exit(err.length ? 1 : 0);

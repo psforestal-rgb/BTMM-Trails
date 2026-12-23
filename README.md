@@ -76,6 +76,14 @@ Las elevaciones son del modelo de superficie (ver nota arriba).
 - La página se sirve primero desde lo guardado (desde 1.1.0), para que abra al instante con señal débil; las versiones nuevas se ofrecen con el aviso «Hay una versión nueva».
 - Los paneles **Capas** y **Fuentes y método** muestran si todo está guardado, cuántas piezas de OpenStreetMap o de la imagen satelital hay guardadas y si el navegador podría borrar lo guardado por falta de espacio. Instalado en la pantalla de inicio, el visor pide almacenamiento persistente.
 
+## Cambios en 1.12.0: bienvenida siempre al abrir y pregunta de deberes
+
+- **Siempre al abrir.** Se quitó la casilla «No mostrar al abrir»: la bienvenida sale cada vez que se abre el visor, también al cambiar de parque. Si alguien la había marcado, la opción guardada se borra. No sale en simulación, con `?sinbienvenida` ni en la recarga que aplica una versión nueva (para no interrumpir a media caminata; solo esa vez).
+- **«Ir directo a los senderos» pregunta primero:** «¿Conocés los deberes y responsabilidades para ingresar al parque?», con «Sí, los conozco», que va al mapa, y «Leerlos», que va a las recomendaciones (paso 2) y luego a lo que no se permite (paso 3). Escape también muestra la pregunta en lugar de cerrar.
+- **SOS en la bienvenida.** La cabecera de la bienvenida tiene su propio botón SOS, que la cierra y abre la ventana de emergencia (con la flecha a la salida).
+
+Prueba: `prueba_bienvenida.js` actualizada.
+
 ## Cambios en 1.11.1: inicio de Ojo de Agua, flecha desde SOS y propiedad privada
 
 **Inicio de Ojo de Agua sobre el camino a Providencia.** El inicio quedaba a 9,8 m del eje del camino de OpenStreetMap, del lado oeste, y la línea corría 30 m junto al camino antes de entrar al bosque. Se revisó cuál de los dos estaba corrido:

@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var N = window.Nucleo;
-  var VERSION = '1.11.1';
+  var VERSION = '1.12.0';
   var CLAVE_AJUSTES = 'pnlq-visor-ajustes';
   var CLAVE_IMPORTADOS = 'pnlq-visor-importados';
   var CERCA = 25; // m desde el trazado, independiente de la precisión
@@ -1842,8 +1842,11 @@
   }
 
   // ── Bienvenida: mensaje, horario, recomendaciones y prohibiciones oficiales del parque ──
-  // Se muestra al abrir (una vez por parque y sesión) salvo que se marque «No mostrar al abrir»; se vuelve a abrir
-  // desde Opciones. No se muestra en simulación ni con ?sinbienvenida. Todo el texto viaja con la app: funciona sin señal.
+  // Se muestra cada vez que se abre el visor (también al cambiar de parque); se vuelve a abrir desde Opciones. «Ir directo a
+  // los senderos» pregunta antes si se conocen los deberes y responsabilidades de ingreso: «Sí, los conozco» va al mapa y
+  // «Leerlos» a las recomendaciones y lo que no se permite. El SOS de su cabecera abre la ventana de emergencia. No se
+  // muestra en simulación, con ?sinbienvenida ni al recargar para aplicar una versión nueva (una vez). Todo el texto viaja
+  // con la app: funciona sin señal.
   var BV_COMPRA = 'https://serviciosenlinea.sinac.go.cr/';
   var bv = { paso: 0, pasos: [] };
   function pasosBienvenida() {
@@ -1864,13 +1867,24 @@
   }
   function pintarBienvenida() {
     var n = bv.pasos.length;
+    $('#bienvenida').classList.remove('pregunta');
+    $('#bv-saltar').hidden = false;
     $('#bv-cuerpo').innerHTML = bv.pasos[bv.paso];
     $('#bv-cuerpo').scrollTop = 0;
     $('#bv-parque').textContent = 'Paso ' + (bv.paso + 1) + ' de ' + n;
     $('#bv-atras').disabled = bv.paso === 0;
     $('#bv-siguiente').textContent = bv.paso === n - 1 ? 'Ir a los senderos' : 'Siguiente';
     $('#bv-puntos').innerHTML = bv.pasos.map(function (x, k) { return '<i' + (k === bv.paso ? ' class="act"' : '') + '></i>'; }).join('');
-    $('#bv-no-mostrar').checked = !!ajustes.bienvenidaOculta;
+  }
+  /** Antes de ir directo a los senderos: ¿conocés los deberes y responsabilidades de ingreso? */
+  function preguntarDeberes() {
+    $('#bienvenida').classList.add('pregunta');
+    $('#bv-saltar').hidden = true;
+    $('#bv-parque').textContent = PARQUES[parque].nombre;
+    $('#bv-cuerpo').innerHTML = '<h2 id="bv-titulo">¿Conocés los deberes y responsabilidades para ingresar al parque?</h2>' +
+      '<p>Son el horario, las recomendaciones y lo que no se permite en el ' + esc(PARQUES[parque].bienvenida.nombreLargo) + '.</p>';
+    $('#bv-cuerpo').scrollTop = 0;
+    $('#bv-si').focus();
   }
   function abrirBienvenida() {
     cerrarPaneles();
@@ -1879,7 +1893,6 @@
     $('#bienvenida').hidden = false;
     pintarBienvenida();
     $('#bv-cuerpo').focus();
-    try { sessionStorage.setItem('pnlq-bienvenida-' + parque, '1'); } catch (e) { /* sin almacenamiento */ }
   }
   function cerrarBienvenida() {
     $('#bienvenida').hidden = true;
@@ -1890,14 +1903,21 @@
     if (bv.paso < bv.pasos.length - 1) { bv.paso++; pintarBienvenida(); $('#bv-cuerpo').focus(); } else cerrarBienvenida();
   });
   $('#bv-atras').addEventListener('click', function () { if (bv.paso > 0) { bv.paso--; pintarBienvenida(); $('#bv-cuerpo').focus(); } });
-  $('#bv-saltar').addEventListener('click', cerrarBienvenida);
-  $('#bv-no-mostrar').addEventListener('change', function (ev) { ajustes.bienvenidaOculta = ev.target.checked; guardarAjustes(); });
-  document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape' && !$('#bienvenida').hidden) cerrarBienvenida(); });
+  $('#bv-saltar').addEventListener('click', preguntarDeberes);
+  $('#bv-si').addEventListener('click', cerrarBienvenida);
+  $('#bv-leer').addEventListener('click', function () { bv.paso = 1; pintarBienvenida(); $('#bv-cuerpo').focus(); });
+  $('#bv-sos').addEventListener('click', function () { cerrarBienvenida(); $('#b-emergencia').click(); });
+  // Escape no se salta la pregunta: la muestra
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Escape' && !$('#bienvenida').hidden && !$('#bienvenida').classList.contains('pregunta')) preguntarDeberes();
+  });
   $('#b-bienvenida').addEventListener('click', abrirBienvenida);
+  // La opción «No mostrar al abrir» (hasta 1.11) ya no existe: la bienvenida sale siempre al abrir
+  if ('bienvenidaOculta' in ajustes) { delete ajustes.bienvenidaOculta; guardarAjustes(); }
   (function () {
-    var q = new URLSearchParams(location.search), vista = null;
-    try { vista = sessionStorage.getItem('pnlq-bienvenida-' + parque); } catch (e) { /* sin almacenamiento */ }
-    if (!ajustes.bienvenidaOculta && !vista && !q.has('simular') && !q.has('sinbienvenida')) abrirBienvenida();
+    var q = new URLSearchParams(location.search), trasActualizar = null;
+    try { trasActualizar = sessionStorage.getItem('pnlq-recarga-version'); sessionStorage.removeItem('pnlq-recarga-version'); } catch (e) { /* sin almacenamiento */ }
+    if (!trasActualizar && !q.has('simular') && !q.has('sinbienvenida')) abrirBienvenida();
   })();
 
   // ── Simulación para pruebas: ?simular=<id del sendero>[&velocidad=1.2] ──
@@ -1973,7 +1993,10 @@
     var habiaControlador = !!navigator.serviceWorker.controller, recargando = false;
     navigator.serviceWorker.addEventListener('controllerchange', function () {
       if (!habiaControlador) { habiaControlador = true; return; }
-      if (recargando) return; recargando = true; location.reload();
+      if (recargando) return; recargando = true;
+      // Al aplicar una versión nueva (quizá a media caminata) no se repite la bienvenida
+      try { sessionStorage.setItem('pnlq-recarga-version', '1'); } catch (e) { /* sin almacenamiento */ }
+      location.reload();
     });
   }
   window.addEventListener('online', function () { $('#sin-red').hidden = true; });

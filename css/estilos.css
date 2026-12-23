@@ -327,8 +327,15 @@ body.simulando .sin-red{left:auto;right:var(--der)}
 .bv-fuente{font-size:12.5px;color:var(--texto-2);line-height:1.4;margin-top:14px!important}
 .bv-fuente a{color:var(--texto-2)}
 .bv-pie{border-top:1px solid var(--borde);padding-top:8px}
-.bv-no{display:flex;align-items:center;gap:8px;font-size:13.5px;color:var(--texto-2);min-height:40px}
-.bv-no input{width:20px;height:20px;margin:0}
+.bv-sos{flex:none;height:40px;width:48px;border:0;border-radius:12px;background:#c62828;color:#fff;font:800 13px/1 system-ui,sans-serif;letter-spacing:.5px;cursor:pointer}
+.bv-cab .bv-parque{flex:1;min-width:0}
+.bv-saltar[hidden]{display:none}
+/* Pregunta de deberes: dos respuestas en lugar de Atrás / Siguiente */
+.bv-resp{display:none;grid-template-columns:auto 1fr;gap:10px;align-items:center}
+.bienvenida.pregunta .bv-resp{display:grid}
+.bienvenida.pregunta .bv-nav{display:none}
+.bv-resp .bv-siguiente{justify-self:stretch}
+.bv-pie{padding-top:10px}
 .bv-nav{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:8px}
 .bv-atras,.bv-siguiente{min-height:50px;border-radius:14px;font:700 16px/1.1 system-ui,sans-serif;cursor:pointer;padding:0 14px}
 .bv-atras{justify-self:start;border:2px solid var(--borde);background:var(--fondo);color:var(--texto)}

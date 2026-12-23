@@ -130,12 +130,16 @@
 <div id="bienvenida" class="bienvenida" role="dialog" aria-modal="true" aria-labelledby="bv-titulo" hidden>
   <div class="bv-caja">
     <div class="bv-cab">
+      <button id="bv-sos" class="bv-sos" type="button" aria-label="Emergencia">SOS</button>
       <span id="bv-parque" class="bv-parque"></span>
       <button id="bv-saltar" class="bv-saltar" type="button">Ir directo a los senderos</button>
     </div>
     <div id="bv-cuerpo" class="bv-cuerpo" tabindex="-1"></div>
     <div class="bv-pie">
-      <label class="bv-no"><input id="bv-no-mostrar" type="checkbox"> No mostrar al abrir</label>
+      <div class="bv-resp">
+        <button id="bv-leer" class="bv-atras" type="button">Leerlos</button>
+        <button id="bv-si" class="bv-siguiente" type="button">Sí, los conozco</button>
+      </div>
       <div class="bv-nav">
         <button id="bv-atras" class="bv-atras" type="button">Atrás</button>
         <span id="bv-puntos" class="bv-puntos" aria-hidden="true"></span>
@@ -245,7 +249,7 @@
     <p>Aviso de salida: aparece si estás a más de 25 m de todos los senderos oficiales durante al menos 10 segundos seguidos, con lecturas de ±30 m o mejor, después de haber estado a 20 m o menos de un sendero. No aparece antes de llegar al sendero ni más allá de su inicio o su final (accesos y parqueos). Se oculta solo al volver a 20 m o menos. «Cerrar» lo oculta hasta que vuelvas al sendero; si salís de nuevo, aparece otra vez. Con precisión de ±30 m la distancia puede tener un error parecido, por eso se espera a que la salida se mantenga.</p>
     <p>Cuando avanzás al menos 15 m en el mismo sentido durante 30 s, la tarjeta del extremo hacia el que vas se resalta en verde. El visor calcula tu avance en el teléfono y no guarda tu historial de posiciones. Los mapas externos solicitan imágenes de la zona visible cuando hay conexión.</p>
     <h3>Bienvenida y normas</h3>
-    <p>La pantalla de bienvenida copia el horario, las recomendaciones y las prohibiciones de la página oficial de cada parque en el sitio del SINAC (consultadas el 22 de diciembre de 2026). No agrega normas que no estén ahí. Si cambian, vale lo que diga la administración del parque. Se muestra al abrir, una vez por sesión, salvo que marques «No mostrar al abrir»; se vuelve a abrir en Opciones → Bienvenida y normas del parque.</p>
+    <p>La pantalla de bienvenida copia el horario, las recomendaciones y las prohibiciones de la página oficial de cada parque en el sitio del SINAC (consultadas el 22 de diciembre de 2026). No agrega normas que no estén ahí. Si cambian, vale lo que diga la administración del parque. Se muestra cada vez que se abre el visor. «Ir directo a los senderos» pregunta antes si conocés los deberes y responsabilidades para ingresar al parque: «Sí, los conozco» va al mapa y «Leerlos», a las recomendaciones y lo que no se permite. Desde la bienvenida, el botón SOS abre la ventana de emergencia. Se vuelve a abrir en Opciones → Bienvenida y normas del parque.</p>
     <h3>Sin conexión</h3>
     <p id="i-sin-conexion" class="offline"></p>
     <p>La primera vez que se abre con señal, el visor guarda la aplicación y los datos de los dos parques (unos 2,8 MB; menos si el servidor los comprime). Cada archivo lleva una huella de su contenido: al publicar una versión nueva, el teléfono baja solo los archivos que cambiaron y copia los demás de lo ya guardado. Todo lo guardado se comprueba contra su huella, así no se mezclan archivos de dos versiones; si algo no coincide, se sigue usando la versión anterior completa y la actualización se intenta otra vez más tarde.</p>
