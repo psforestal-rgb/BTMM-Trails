@@ -12,8 +12,20 @@
     { c: 'ru', nombre: 'Русский', lang: 'ru', locale: 'ru-RU', dir: 'ltr' },
     { c: 'he', nombre: 'עברית', lang: 'he', locale: 'he-IL', dir: 'rtl' },
     { c: 'ar', nombre: 'العربية', lang: 'ar', locale: 'ar-u-nu-latn', dir: 'rtl' },
+    { c: 'fa', nombre: 'فارسی', lang: 'fa', locale: 'fa-IR-u-nu-latn', dir: 'rtl' },
     { c: 'ja', nombre: '日本語', lang: 'ja', locale: 'ja-JP', dir: 'ltr' },
     { c: 'zh', nombre: '中文（简体）', lang: 'zh-Hans', locale: 'zh-CN', dir: 'ltr' }
+  ];
+  /* Lenguas indígenas de Costa Rica con hablantes, preparadas para agregarse cuando haya traducción hecha por
+   * hablantes (código ISO 639-3). No tienen diccionario ni texto: no aparecen en el selector ni se pueden elegir con
+   * ?idioma=. Para activar una, ver «Agregar una lengua indígena» en README.md. El nombre que se mostrará en el
+   * selector, la escritura y el formato de números los confirman los hablantes que traduzcan. */
+  var PREPARADOS = [
+    { c: 'bzd', lengua: 'bribri' },
+    { c: 'cjp', lengua: 'cabécar' },
+    { c: 'gym', lengua: 'ngäbere' },
+    { c: 'gut', lengua: 'maléku jaíka' },
+    { c: 'sab', lengua: 'buglere' }
   ];
   var CLAVE_AJUSTES = 'pnlq-visor-ajustes';
   var porCodigo = {};
@@ -97,6 +109,7 @@
 
   window.Idiomas = {
     LISTA: LISTA,
+    PREPARADOS: PREPARADOS,
     actual: function () { return codigo; },
     datos: function (c) { return porCodigo[c || codigo]; },
     locale: function () { return porCodigo[codigo].locale; },

@@ -7,7 +7,7 @@ window.Idiomas.listo(function () {
   var I = window.Idiomas, T = I.T, IDIOMA = I.actual();
   I.aplicar();
   I.traducirDOM(document.body);
-  var VERSION = '1.14.2';
+  var VERSION = '1.15.0';
   var CLAVE_AJUSTES = 'pnlq-visor-ajustes';
   var CLAVE_IMPORTADOS = 'pnlq-visor-importados';
   var CERCA = 25; // m desde el trazado, independiente de la precisión
@@ -1853,7 +1853,7 @@ window.Idiomas.listo(function () {
   var CLAVES_OFFLINE = [
     './', 'index.html', 'manifest.webmanifest', 'css/estilos.css',
     'js/nucleo.js', 'js/importar.js', 'js/idiomas.js',
-    'js/i18n/en.js', 'js/i18n/fr.js', 'js/i18n/de.js', 'js/i18n/it.js', 'js/i18n/ru.js', 'js/i18n/he.js', 'js/i18n/ar.js', 'js/i18n/ja.js', 'js/i18n/zh.js', 'js/app.js', 'vendor/leaflet/leaflet.js',
+    'js/i18n/en.js', 'js/i18n/fr.js', 'js/i18n/de.js', 'js/i18n/it.js', 'js/i18n/ru.js', 'js/i18n/he.js', 'js/i18n/ar.js', 'js/i18n/fa.js', 'js/i18n/ja.js', 'js/i18n/zh.js', 'js/app.js', 'vendor/leaflet/leaflet.js',
     'vendor/leaflet/leaflet.css', 'vendor/leaflet/images/layers.png', 'vendor/leaflet/images/layers-2x.png', 'vendor/leaflet/images/marker-icon.png',
     'vendor/leaflet/images/marker-icon-2x.png', 'vendor/leaflet/images/marker-shadow.png',
     'data/quetzales/senderos.geojson', 'data/quetzales/dem.json', 'data/quetzales/dem.bin', 'data/quetzales/relieve.json',

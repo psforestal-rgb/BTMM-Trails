@@ -76,6 +76,20 @@ Las elevaciones son del modelo de superficie (ver nota arriba).
 - La página se sirve primero desde lo guardado (desde 1.1.0), para que abra al instante con señal débil; las versiones nuevas se ofrecen con el aviso «Hay una versión nueva».
 - Los paneles **Capas** y **Fuentes y método** muestran si todo está guardado, cuántas piezas de OpenStreetMap o de la imagen satelital hay guardadas y si el navegador podría borrar lo guardado por falta de espacio. Instalado en la pantalla de inicio, el visor pide almacenamiento persistente.
 
+## Cambios en 1.15.0: persa y espacio para lenguas indígenas
+
+- **Persa (فارسی, `fa`)** se agrega como undécimo idioma, después del árabe: de derecha a izquierda, con cifras latinas (`fa-IR-u-nu-latn`) para que las coordenadas y el 9-1-1 se lean igual que en español, «متر» y «کیلومتر» como unidades, el «9-1-1» en un aislamiento de izquierda a derecha (como en árabe), los nombres oficiales en español y los mismos avisos de que vale el texto en español. La traducción la hizo una IA siguiendo los criterios de la revisión aplicada en 1.14.0; nadie que hable persa la ha revisado.
+- **Lenguas indígenas de Costa Rica (solo el espacio):** `js/idiomas.js` tiene la lista `PREPARADOS` con bribri (`bzd`), cabécar (`cjp`), ngäbere (`gym`), maléku jaíka (`gut`) y buglere (`sab`), con su código ISO 639-3. No tienen diccionario ni ningún texto: no aparecen en el selector y `?idioma=` no las activa. `prueba_idiomas.js` comprueba que sigan así mientras no tengan traducción. Ver «Agregar una lengua indígena».
+
+### Agregar una lengua indígena
+
+Solo con una traducción hecha o revisada por hablantes de la lengua, sobre todo de las normas y de la ventana de emergencia.
+
+1. Con `node tools/textos.js . <ruta a jsdom>` se obtiene la lista de los 296 textos en español (claves). La traducción va en `js/i18n/<código>.js` con la misma forma que los demás diccionarios: `window.Idiomas.agregar('<código>', { _formato: {...}, '<texto en español>': '<traducción>', ... })`. Cada traducción conserva las marcas `{…}` de su clave. Los nombres oficiales (Parque Nacional Los Quetzales, PN Los Quetzales, Carretera Interamericana, Providencia, nombres de senderos) quedan en español.
+2. En `js/idiomas.js`, pasar la lengua de `PREPARADOS` a `LISTA`, con `nombre` (como la escriben sus hablantes en el selector), `lang` (el código), `locale` (`es-CR` si los números se escriben como en español) y `dir: 'ltr'`.
+3. Agregar `js/i18n/<código>.js` a la lista de precarga en `js/app.js` (`CLAVES_OFFLINE`) y en `sw.js` (`ARCHIVOS`), y a `CODIGOS` en `tools/prueba-interfaz/prueba_idiomas.js`.
+4. Subir la versión, correr `node tools/huellas.js` y todas las pruebas, y publicar.
+
 ## Cambios en 1.14.0 a 1.14.2: correcciones de la revisión de las traducciones
 
 - Se aplicaron las 442 sustituciones marcadas como seguras en una revisión externa de las nueve traducciones (hecha sobre el commit 2ed3524, con los doce archivos leídos completos), después de cotejar cada una con su clave en español y con el uso en el código. Entre ellas: «quebrada» como arroyo en SOS («no bajar siguiendo el cauce», antes «barrancos» o «valles»), «transitar» sin limitarlo a caminar, mascotas además de animales domésticos, nadar en vez de bañarse, «tocá SOS» para ver las coordenadas, la salida «pasando por» la letra (no «desde» la letra), espacios indivisibles en francés y concordancias.
@@ -97,7 +111,7 @@ Las elevaciones son del modelo de superficie (ver nota arriba).
 - De derecha a izquierda, cada dato que se inserta en una frase (nombre de sendero, letra, cifra) va aislado con los caracteres Unicode U+2068…U+2069, las coordenadas van juntas en un aislamiento de izquierda a derecha (no se invierte el orden latitud, longitud) y cada línea de la ubicación para dictar toma su propio sentido, así la parte en español se lee de izquierda a derecha.
 - Los nombres de los senderos y lugares (Ojo de Agua, Barajas, Principal…) quedan como están en el parque.
 - **Las traducciones se hicieron con ayuda de IA** y no las ha revisado una persona que hable cada idioma. Conviene revisarlas, sobre todo las normas del parque y la ventana de emergencia.
-- `tools/textos.js` extrae todos los textos traducibles (296 desde 1.14.0); `prueba_idiomas.js` comprueba que cada diccionario los tenga todos con las mismas marcas `{…}` y que cada idioma abra traducido.
+- `tools/textos.js` extrae todos los textos traducibles (296 desde 1.14.0; persa desde 1.15.0); `prueba_idiomas.js` comprueba que cada diccionario los tenga todos con las mismas marcas `{…}` y que cada idioma abra traducido.
 
 ## Cambios en 1.12.0: bienvenida siempre al abrir y pregunta de deberes
 

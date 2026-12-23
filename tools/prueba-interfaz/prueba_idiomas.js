@@ -8,7 +8,7 @@ const assert = require('node:assert/strict');
 const { JSDOM, VirtualConsole, ResourceLoader } = require('jsdom');
 const fs = require('fs'), path = require('path'), vm = require('vm'), { execFileSync } = require('child_process');
 const raiz = process.argv[2];
-const CODIGOS = ['en', 'fr', 'de', 'it', 'ru', 'he', 'ar', 'ja', 'zh'];
+const CODIGOS = ['en', 'fr', 'de', 'it', 'ru', 'he', 'ar', 'fa', 'ja', 'zh'];
 let fallar = null;
 class Cargador extends ResourceLoader { fetch(u) { if (fallar && fallar.test(u)) return Promise.reject(new Error('sin red')); return Promise.resolve(fs.readFileSync(path.join(raiz, u.replace(/^https:\/\/prueba.test\//, '').replace(/[?].*/, '')))); } }
 const err = []; let navegaciones = 0;
@@ -55,13 +55,13 @@ const NOMBRES = /^(Ojo de Agua|Barajas|Zeledonia|Principal|Mirador|Oropéndola|P
       assert.deepStrictEqual(sobran, [], c + ': traducciones de textos que ya no existen');
     });
     console.log('ok   ' + CODIGOS.length + ' diccionarios con las ' + claves.length + ' claves, mismas marcas y formato propio');
-    // En árabe, «9-1-1» tras letras árabes se vería 1-1-9 (los dígitos pasan a ser arábigos para el algoritmo
-    // bidireccional): cada aparición va en un aislamiento de izquierda a derecha (U+2066…U+2069)
-    Object.keys(dic.ar).filter(k => k !== '_formato').forEach(k => {
-      const v = dic.ar[k];
-      if (v.includes('9-1-1')) assert.strictEqual(v.split('9-1-1').length - 1, v.split('\u20669-1-1\u2069').length - 1, 'ar: 9-1-1 sin aislar en «' + k + '»');
-    });
-    console.log('ok   ar: el 9-1-1 siempre aislado de izquierda a derecha');
+    // En árabe y persa, «9-1-1» tras letras de escritura árabe se vería 1-1-9 (los dígitos pasan a ser arábigos para el
+    // algoritmo bidireccional): cada aparición va en un aislamiento de izquierda a derecha (U+2066…U+2069)
+    ['ar', 'fa'].forEach(c => Object.keys(dic[c]).filter(k => k !== '_formato').forEach(k => {
+      const v = dic[c][k];
+      if (v.includes('9-1-1')) assert.strictEqual(v.split('9-1-1').length - 1, v.split('\u20669-1-1\u2069').length - 1, c + ': 9-1-1 sin aislar en «' + k + '»');
+    }));
+    console.log('ok   ar y fa: el 9-1-1 siempre aislado de izquierda a derecha');
 
     // 2) Cada idioma abre traducido
     for (const c of CODIGOS) {
@@ -143,13 +143,13 @@ const NOMBRES = /^(Ojo de Agua|Barajas|Zeledonia|Principal|Mirador|Oropéndola|P
       const bs = [...w.document.querySelectorAll('#lista-idiomas button')];
       assert.deepStrictEqual(bs.map(b => b.getAttribute('data-idioma')), ['es', ...CODIGOS]);
       assert.strictEqual(bs[0].getAttribute('aria-current'), 'true');
-      assert.strictEqual(w.document.querySelector('#lista-idiomas [data-idioma="he"]').getAttribute('dir'), 'rtl');
+      ['he', 'ar', 'fa'].forEach(c => assert.strictEqual(w.document.querySelector('#lista-idiomas [data-idioma="' + c + '"]').getAttribute('dir'), 'rtl'));
       const antes = navegaciones;
       w.document.querySelector('#lista-idiomas [data-idioma="ja"]').click();
       assert.strictEqual(JSON.parse(w.localStorage.getItem('pnlq-visor-ajustes')).idioma, 'ja');
       assert.strictEqual(w.sessionStorage.getItem('pnlq-recarga-version'), null, 'desde la bienvenida debe volver a mostrarse');
       assert.strictEqual(navegaciones, antes + 1, 'no recargó');
-      console.log('ok   cambio desde la bienvenida: panel encima, 10 idiomas, se guarda y recarga');
+      console.log('ok   cambio desde la bienvenida: panel encima, ' + (CODIGOS.length + 1) + ' idiomas, se guarda y recarga');
     }
     {
       // Al volver a abrir sin ?idioma se usa el guardado; desde Opciones se salta la bienvenida al recargar
@@ -185,6 +185,15 @@ const NOMBRES = /^(Ojo de Agua|Barajas|Zeledonia|Principal|Mirador|Oropéndola|P
       // Un código desconocido, o un diccionario que no carga, deja la interfaz en español
       let w = abrir('?parque=quetzales&idioma=xx'); await espera(2000);
       assert.strictEqual(w.Idiomas.actual(), 'es'); assert.ok(w.VisorPNLQ);
+      // Las lenguas indígenas preparadas no tienen diccionario: no se pueden elegir ni aparecen en el selector
+      assert.deepStrictEqual(Array.from(w.Idiomas.PREPARADOS, x => x.c), ['bzd', 'cjp', 'gym', 'gut', 'sab']);
+      w.Idiomas.PREPARADOS.forEach(x => {
+        assert.ok(!w.Idiomas.datos(x.c), x.c + ' está activa sin traducción');
+        assert.ok(!fs.existsSync(path.join(raiz, 'js/i18n/' + x.c + '.js')) || w.Idiomas.datos(x.c), x.c + ': hay diccionario pero no está en la lista');
+        assert.ok(!w.document.querySelector('#lista-idiomas [data-idioma="' + x.c + '"]'), x.c + ' aparece en el selector');
+      });
+      w = abrir('?parque=quetzales&idioma=bzd'); await espera(2000);
+      assert.strictEqual(w.Idiomas.actual(), 'es');
       fallar = /i18n\/fr\.js/;
       const n = err.length;
       w = abrir('?parque=quetzales&idioma=fr'); await espera(2500);
