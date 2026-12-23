@@ -76,6 +76,13 @@ Las elevaciones son del modelo de superficie (ver nota arriba).
 - La página se sirve primero desde lo guardado (desde 1.1.0), para que abra al instante con señal débil; las versiones nuevas se ofrecen con el aviso «Hay una versión nueva».
 - Los paneles **Capas** y **Fuentes y método** muestran si todo está guardado, cuántas piezas de OpenStreetMap o de la imagen satelital hay guardadas y si el navegador podría borrar lo guardado por falta de espacio. Instalado en la pantalla de inicio, el visor pide almacenamiento persistente.
 
+## Cambios en 1.17.1: correcciones verificadas de la revisión de localización de 1.17.0
+
+- Se aplicaron 37 de las 38 sustituciones marcadas como seguras en una revisión externa de la localización hecha sobre el commit e3a8213 (persa 18 de 19, portugués 11, inglés, francés, alemán, italiano, ruso y hebreo 1 cada uno, japonés 2), después de cotejar cada una con su clave en español, con el texto anterior y con el uso en `js/app.js`. Entre ellas: en persa, el aviso para iPhone dice que la ubicación se lee al operador; el título «Tu ubicación para dictar» dice que se comunica por teléfono; «Sobre el mapa» ya no se lee «acerca del mapa»; «un trazado» ya no se puede leer «turco»; la salida «pasando por» la letra; y el aviso de riesgo de Tapantí (también en portugués) describe una zona peligrosa ante los fenómenos naturales. En hebreo y japonés la aceptación dice que la persona confirma al continuar. No cambia ninguna norma, horario, distancia ni nombre oficial.
+- Persa: el signo ± de la precisión del GPS iba al otro lado de la cifra («8± GPS») en tres textos (distancia al sendero, GPS impreciso y la línea de coordenadas de SOS), porque T() aísla el valor y el ± ya no se une a él. Ahora el ± y su valor van dentro de un aislamiento de izquierda a derecha (U+2066…U+2069) y se ven «GPS ±8». El mismo defecto sigue en árabe y hebreo, que esa revisión no cubrió: `tools/prueba_diccionarios.js` lo informa como aviso.
+- No se aplicó la que quitaba un ZWNJ sin efecto visible en «importado» (persa). Tampoco ninguna de las 12 propuestas que la revisión dejó como dudosas.
+- Nueva prueba `node tools/prueba_diccionarios.js`, sin dependencias: sintaxis, claves iguales y sin repetir en los 11 idiomas, marcas `{…}` con sus repeticiones, caracteres invisibles previstos, controles bidireccionales equilibrados antes y después de T(), 9-1-1 y coordenadas aislados en persa y árabe, ± junto a su cifra en persa, cifras latinas, unidades de persa y portugués, nombres oficiales y letras I, F y B, y las frases que arma `js/app.js` (etiquetas «Vas…», salida más rápida, desvíos y paso de un sendero a otro).
+
 ## Cambios en 1.17.0: aceptación de las normas y el navegador recuerda idioma y aceptación
 
 - **Aceptación:** al final de la bienvenida y en la pregunta de «Ir directo a los senderos» aparece el texto «Al continuar, confirmás que leíste el horario, las recomendaciones y lo que no se permite en el {parque}, y que estás de acuerdo en cumplirlos.», y el botón dice «Los leí y estoy de acuerdo» (antes «Ir a los senderos» y «Sí, los conozco»). En otro idioma, la pregunta también avisa que vale el texto en español. No hay casilla para marcar: el botón es la aceptación.
@@ -399,6 +406,7 @@ Después de cambiar datos o código, subí `VERSION` en `sw.js` y en `js/app.js`
 node tools/huellas.js --revisar
 node tools/pruebas_nucleo.js
 node tools/prueba_sw.js
+node tools/prueba_diccionarios.js
 ```
 
 ## Licencias y atribución

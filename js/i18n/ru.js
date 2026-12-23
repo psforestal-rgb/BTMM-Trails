@@ -301,7 +301,7 @@ window.Idiomas.agregar("ru", {
  "El trazado necesita al menos dos puntos distintos.": "В треке должно быть не меньше двух разных точек.",
  "Posición ficticia que recorre el sendero ida y vuelta; el GPS real no se usa.": "Имитация положения: точка проходит тропу туда и обратно; настоящий GPS не используется.",
  "Simulación · Salir ×": "Имитация · Выйти ×",
- "SIMULACIÓN: posición ficticia de prueba, no es una ubicación real.": "ИМИТАЦИЯ: тестовое вымышленное положение, это не реальное местоположение.",
+ "SIMULACIÓN: posición ficticia de prueba, no es una ubicación real.": "ИМИТАЦИЯ: это вымышленное местоположение для проверки, а не реальное местоположение.",
  "Al continuar, confirmás que leíste el horario, las recomendaciones y lo que no se permite en el {p}, y que estás de acuerdo en cumplirlos.": "Продолжая, вы подтверждаете, что прочитали часы работы, рекомендации и то, что запрещено в {p}, и согласны их соблюдать.",
  "Los leí y estoy de acuerdo": "Я прочитал(а) и согласен(на)"
 });

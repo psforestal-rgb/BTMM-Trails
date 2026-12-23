@@ -302,6 +302,6 @@ window.Idiomas.agregar("he", {
  "Posición ficticia que recorre el sendero ida y vuelta; el GPS real no se usa.": "מיקום מדומה שעובר לאורך השביל הלוך ושוב; ה-GPS האמיתי אינו בשימוש.",
  "Simulación · Salir ×": "הדמיה · יציאה ×",
  "SIMULACIÓN: posición ficticia de prueba, no es una ubicación real.": "הדמיה: מיקום בדיוני לבדיקה, זה אינו מיקום אמיתי.",
- "Al continuar, confirmás que leíste el horario, las recomendaciones y lo que no se permite en el {p}, y que estás de acuerdo en cumplirlos.": "בהמשך, אתם מאשרים שקראתם את שעות הפתיחה, ההמלצות ומה שאסור בתחום {p}, ושאתם מסכימים לפעול לפיהם.",
+ "Al continuar, confirmás que leíste el horario, las recomendaciones y lo que no se permite en el {p}, y que estás de acuerdo en cumplirlos.": "בבחירה להמשיך אתם מאשרים שקראתם את שעות הפתיחה, את ההמלצות ואת מה שאסור בתחום {p}, ושאתם מסכימים לפעול בהתאם לכל אלה.",
  "Los leí y estoy de acuerdo": "קראתי ואני מסכים/ה"
 });

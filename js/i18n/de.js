@@ -297,7 +297,7 @@ window.Idiomas.agregar("de", {
  "PN Los Quetzales": "PN Los Quetzales",
  "PN Tapantí": "PN Tapantí",
  "El trazado necesita al menos dos puntos distintos.": "Der Track braucht mindestens zwei verschiedene Punkte.",
- "Posición ficticia que recorre el sendero ida y vuelta; el GPS real no se usa.": "Simulierte Position, die den Weg hin und zurück abläuft; das echte GPS wird nicht verwendet.",
+ "Posición ficticia que recorre el sendero ida y vuelta; el GPS real no se usa.": "Simulierte Position, die sich auf dem Weg hin und zurück bewegt. Das echte GPS wird nicht verwendet.",
  "Simulación · Salir ×": "Simulation · Beenden ×",
  "SIMULACIÓN: posición ficticia de prueba, no es una ubicación real.": "SIMULATION: fiktive Testposition, kein echter Standort.",
  "Al continuar, confirmás que leíste el horario, las recomendaciones y lo que no se permite en el {p}, y que estás de acuerdo en cumplirlos.": "Wenn Sie fortfahren, bestätigen Sie, dass Sie die Öffnungszeiten, die Empfehlungen und das, was im {p} nicht erlaubt ist, gelesen haben und damit einverstanden sind, sie einzuhalten.",

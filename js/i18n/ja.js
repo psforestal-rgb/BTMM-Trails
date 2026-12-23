@@ -300,6 +300,6 @@ window.Idiomas.agregar("ja", {
  "Posición ficticia que recorre el sendero ida y vuelta; el GPS real no se usa.": "トレイルを往復する模擬的な位置です。実際のGPSは使用していません。",
  "Simulación · Salir ×": "シミュレーション · 終了 ×",
  "SIMULACIÓN: posición ficticia de prueba, no es una ubicación real.": "シミュレーション：テスト用の架空の位置で、実際の現在地ではありません。",
- "Al continuar, confirmás que leíste el horario, las recomendaciones y lo que no se permite en el {p}, y que estás de acuerdo en cumplirlos.": "続行すると、{p}の開園時間、推奨事項、禁止事項を読み、それらを守ることに同意したものとみなされます。",
- "Los leí y estoy de acuerdo": "読んで同意します"
+ "Al continuar, confirmás que leíste el horario, las recomendaciones y lo que no se permite en el {p}, y que estás de acuerdo en cumplirlos.": "続行することで、{p}の開園時間、推奨事項、禁止事項を読んだこと、およびそれらを守ることに同意していることを確認します。",
+ "Los leí y estoy de acuerdo": "読みました。同意します"
 });

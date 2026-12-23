@@ -297,7 +297,7 @@ window.Idiomas.agregar("en", {
  "PN Los Quetzales": "PN Los Quetzales",
  "PN Tapantí": "PN Tapantí",
  "El trazado necesita al menos dos puntos distintos.": "The track needs at least two distinct points.",
- "Posición ficticia que recorre el sendero ida y vuelta; el GPS real no se usa.": "Simulated position that walks the trail there and back; the real GPS is not used.",
+ "Posición ficticia que recorre el sendero ida y vuelta; el GPS real no se usa.": "A simulated position moves along the trail and back. The real GPS is not used.",
  "Simulación · Salir ×": "Simulation · Exit ×",
  "SIMULACIÓN: posición ficticia de prueba, no es una ubicación real.": "SIMULATION: test position only, not a real location.",
  "Al continuar, confirmás que leíste el horario, las recomendaciones y lo que no se permite en el {p}, y que estás de acuerdo en cumplirlos.": "By continuing, you confirm that you have read the opening hours, the recommendations and what is not allowed in {p}, and that you agree to comply with them.",
