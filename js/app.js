@@ -7,7 +7,7 @@ window.Idiomas.listo(function () {
   var I = window.Idiomas, T = I.T, IDIOMA = I.actual();
   I.aplicar();
   I.traducirDOM(document.body);
-  var VERSION = '1.14.1';
+  var VERSION = '1.14.2';
   var CLAVE_AJUSTES = 'pnlq-visor-ajustes';
   var CLAVE_IMPORTADOS = 'pnlq-visor-importados';
   var CERCA = 25; // m desde el trazado, independiente de la precisión
@@ -1609,31 +1609,11 @@ window.Idiomas.listo(function () {
     if (IDIOMA !== 'es') t += '\n\n' + T('En español, para el 9-1-1:') + '\n' + textoUbicacionEn(I.ES, pos);
     return t;
   }
-  /**
-   * Cada línea de la ubicación va en su propio bloque con dirección explícita: la del idioma elegido para la parte
-   * traducida y de izquierda a derecha para la parte en español. Con un solo bloque «unicode-bidi: plaintext»,
-   * Chromium ignoraba los aislamientos en hebreo y árabe (coordenadas invertidas, «9-1-1» visto como «1-1-9»).
-   * Cada línea termina en un salto de línea para que el texto copiado a mano conserve los renglones.
-   */
-  function pintarLineasUbicacion(texto) {
-    var caja = $('#e-ubicacion'), dirIdioma = document.documentElement.dir === 'rtl' ? 'rtl' : 'ltr';
-    // Tras la línea en blanco viene el título traducido («En español, para el 9-1-1:») y luego el texto en español
-    var lineas = texto.split('\n'), sep = IDIOMA === 'es' ? -1 : lineas.indexOf('');
-    caja.textContent = '';
-    lineas.forEach(function (l, i) {
-      var d = document.createElement('div'), enEspanol = sep >= 0 && i > sep + 1;
-      if (l === '') d.className = 'e-separador';
-      d.dir = enEspanol ? 'ltr' : dirIdioma;
-      if (enEspanol) d.lang = 'es-CR';
-      d.textContent = l + (i < lineas.length - 1 ? '\n' : '');
-      caja.appendChild(d);
-    });
-  }
   function pintarEmergencia() {
     var t = textoUbicacion();
-    pintarLineasUbicacion(t || T(estado.vigilancia === null ?
+    $('#e-ubicacion').textContent = t || T(estado.vigilancia === null ?
       'Sin ubicación: el GPS está apagado. Tocá «Obtener mi ubicación».' :
-      'Esperando una lectura del GPS. Si tarda, salí a un lugar más abierto del sendero.'));
+      'Esperando una lectura del GPS. Si tarda, salí a un lugar más abierto del sendero.');
     $('#e-gps').hidden = estado.vigilancia !== null || !!estado.simulacion;
     $('#e-copiar').disabled = $('#e-enviar').disabled = !t;
     // Flecha a la salida: se muestra al abrir SOS y sigue en el mapa al cerrar esta ventana
