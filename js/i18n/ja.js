@@ -319,5 +319,6 @@ window.Idiomas.agregar("ja", {
  "Tres flechas sobre el sendero, delante de tu punto, señalan hacia dónde caminar para llegar antes a la salida, con el tiempo estimado. Aparecen al tocar SOS, o siempre si lo elegís en «GPS y batería».": "トレイル上の現在地の先にある3つの矢印が、出口に早く着くために進む方向と予想時間を示します。SOSをタップすると表示され、「GPSとバッテリー」で選ぶと常に表示されます。",
  "B: el final de Barajas, sobre el sendero Ojo de Agua.": "B：Barajasの終点（Ojo de Aguaのトレイル上）。",
  "Al pasar 25 m del final de Ojo de Agua aparece el aviso «Propiedad privada»: desde ahí el camino es privado. Regresá al sendero.": "Ojo de Aguaの終点から25 m以上進むと「私有地」の警告が表示されます。そこから先の道は私有地です。トレイルに戻ってください。",
- "Para tenerlo como aplicación: en Android, abrí el menú del navegador y elegí instalar o agregar a la pantalla principal. En iPhone, en Safari, tocá Compartir y elegí agregar a la pantalla de inicio.": "アプリとして使うには：Androidではブラウザのメニューを開き、インストールまたはホーム画面への追加を選びます。iPhoneではSafariで共有をタップし、ホーム画面への追加を選びます。"
+ "Para tenerlo como aplicación: en Android, abrí el menú del navegador y elegí instalar o agregar a la pantalla principal. En iPhone, en Safari, tocá Compartir y elegí agregar a la pantalla de inicio.": "アプリとして使うには：Androidではブラウザのメニューを開き、インストールまたはホーム画面への追加を選びます。iPhoneではSafariで共有をタップし、ホーム画面への追加を選びます。",
+ "En los senderos casi no hay señal telefónica, y algunos proveedores no tienen cobertura en esta zona.": "トレイルでは携帯電話の電波がほとんど入らず、一部の通信会社はこの地域で圏外です。"
 });

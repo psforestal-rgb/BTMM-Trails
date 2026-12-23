@@ -12,7 +12,7 @@ window.Idiomas.listo(function () {
   if (IDIOMA === 'ja' || IDIOMA === 'zh') document.querySelectorAll('.e-lista b').forEach(function (b) {
     var n = b.nextSibling; if (n && n.nodeType === 3) n.nodeValue = n.nodeValue.replace(/^\s+/, '');
   });
-  var VERSION = '1.18.0';
+  var VERSION = '1.18.1';
   var CLAVE_AJUSTES = 'pnlq-visor-ajustes';
   var CLAVE_IMPORTADOS = 'pnlq-visor-importados';
   var CERCA = 25; // m desde el trazado, independiente de la precisión
@@ -97,6 +97,8 @@ window.Idiomas.listo(function () {
           'Causar daños a la infraestructura, vegetación, animales u otros recursos del área silvestre.',
           'Instalar o pegar propaganda de cualquier índole.'],
         avisos: [],
+        // Advertencias que no vienen de la página del SINAC: la de la señal la dio el personal del parque (23-dic-2026)
+        avisosParque: ['En los senderos casi no hay señal telefónica, y algunos proveedores no tienen cobertura en esta zona.'],
         cierre: 'Ayúdenos a mantener las áreas silvestres limpias, no dejemos basura ni huella de nuestra visita.',
         fuente: 'https://www.sinac.go.cr/es/ac/accvc/pnlq/paginas/default.aspx' },
       ext: { oeste: -83.882, este: -83.780, sur: 9.520, norte: 9.650 },
@@ -1973,7 +1975,7 @@ window.Idiomas.listo(function () {
         '<div class="bv-dato"><b>' + esc(T('Entradas')) + '</b>' + esc(T(B.entradas)) + ' <a href="' + BV_COMPRA + '" target="_blank" rel="noopener">serviciosenlinea.sinac.go.cr</a></div>' + fuente,
       '<h2 id="bv-titulo">' + esc(T('Recomendaciones')) + '</h2>' + traduccion + lista(B.recomendaciones) + fuente,
       '<h2 id="bv-titulo">' + esc(T('En el parque no se permite')) + '</h2>' + traduccion + lista(B.prohibiciones) +
-        B.avisos.map(function (t) { return '<p class="bv-aviso">' + esc(T(t)) + '</p>'; }).join('') +
+        B.avisos.concat(B.avisosParque || []).map(function (t) { return '<p class="bv-aviso">' + esc(T(t)) + '</p>'; }).join('') +
         (B.cierre ? '<p>' + esc(T(B.cierre)) + '</p>' : '') +
         '<p>' + esc(T('En caso de emergencia, el botón rojo SOS de arriba te ayuda a llamar al 9-1-1 y a dar tu ubicación.')) + '</p>' +
         '<p class="bv-acepta">' + esc(T('Al continuar, confirmás que leíste el horario, las recomendaciones y lo que no se permite en el {p}, y que estás de acuerdo en cumplirlos.', { p: T(B.nombreLargo) })) + '</p>' + fuente

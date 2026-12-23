@@ -26,7 +26,7 @@ function abrir(consulta, ajustes, sesion, recarga) {
 const espera = ms => new Promise(r => setTimeout(r, ms));
 const NORMAS = {
   quetzales: { nombre: 'Parque Nacional Los Quetzales', horario: 'Todos los días de 8:00 a. m. a 4:00 p. m. El último ingreso al parque es a las 2:00 p. m.',
-    recomendaciones: 4, prohibiciones: 6, avisos: 0, frases: ['Portar armas de ningún tipo.', 'Cuidar sus pertenencias.', 'no dejemos basura ni huella de nuestra visita.'] },
+    recomendaciones: 4, prohibiciones: 6, avisos: 1, frases: ['Portar armas de ningún tipo.', 'Cuidar sus pertenencias.', 'no dejemos basura ni huella de nuestra visita.', 'En los senderos casi no hay señal telefónica, y algunos proveedores no tienen cobertura en esta zona.'] },
   tapanti: { nombre: 'Parque Nacional Tapantí-Macizo de la Muerte', horario: 'De lunes a domingo, de 8:00 a. m. a 4:00 p. m., incluidos los días feriados.',
     recomendaciones: 2, prohibiciones: 8, avisos: 2, frases: ['Nadar en el río o quebradas.', 'Fumar (Ley N.º 9028).', 'pero no así las parrillas y el carbón.'] }
 }[parque];
