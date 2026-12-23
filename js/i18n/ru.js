@@ -4,7 +4,9 @@ window.Idiomas.agregar("ru", {
   "dec": ",",
   "hm": "{h} ч {mm} мин",
   "m": "{m} мин",
-  "menos": "< 1 мин"
+  "menos": "< 1 мин",
+  "mt": "{n} м",
+  "km": "{n} км"
  },
  "¿Conocés los deberes y responsabilidades para ingresar al parque?": "Знаете ли вы обязанности и правила посещения парка?",
  "¿Quitar «{s}» del visor? Solo se borra de este teléfono.": "Удалить «{s}» из карты? Он будет удалён только с этого телефона.",

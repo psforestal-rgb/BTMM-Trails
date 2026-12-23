@@ -4,7 +4,9 @@ window.Idiomas.agregar("ar", {
   "dec": ".",
   "hm": "{h} س {mm} د",
   "m": "{m} د",
-  "menos": "أقل من دقيقة"
+  "menos": "أقل من دقيقة",
+  "mt": "{n} م",
+  "km": "{n} كم"
  },
  "¿Conocés los deberes y responsabilidades para ingresar al parque?": "هل تعرفون واجبات ومسؤوليات الدخول إلى المنتزه؟",
  "¿Quitar «{s}» del visor? Solo se borra de este teléfono.": "هل تريد إزالة «{s}» من العارض؟ سيُحذف من هذا الهاتف فقط.",

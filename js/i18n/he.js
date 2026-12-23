@@ -4,7 +4,9 @@ window.Idiomas.agregar("he", {
   "dec": ".",
   "hm": "{h} שע׳ {mm} דק׳",
   "m": "{m} דק׳",
-  "menos": "פחות מדקה"
+  "menos": "פחות מדקה",
+  "mt": "{n} מ׳",
+  "km": "{n} ק״מ"
  },
  "¿Conocés los deberes y responsabilidades para ingresar al parque?": "האם אתם מכירים את החובות ואת האחריות שלכם בכניסה לפארק?",
  "¿Quitar «{s}» del visor? Solo se borra de este teléfono.": "להסיר את „{s}” מהמציג? הוא יימחק רק מהטלפון הזה.",

@@ -7,7 +7,7 @@ window.Idiomas.listo(function () {
   var I = window.Idiomas, T = I.T, IDIOMA = I.actual();
   I.aplicar();
   I.traducirDOM(document.body);
-  var VERSION = '1.13.0';
+  var VERSION = '1.13.1';
   var CLAVE_AJUSTES = 'pnlq-visor-ajustes';
   var CLAVE_IMPORTADOS = 'pnlq-visor-importados';
   var CERCA = 25; // m desde el trazado, independiente de la precisión
@@ -1118,7 +1118,7 @@ window.Idiomas.listo(function () {
     var valores, destino, flecha = null;
     if (cerca) {
       lugar.className = 'lugar sobre';
-      lugar.textContent = T('Desde aquí') + ' · GPS ±' + miles(pos.precision) + ' m';
+      lugar.textContent = T('Desde aquí') + ' · GPS ±' + N.fmtMetros(miles(pos.precision));
       if (!ajustes.ritmo && e) nota = pos.precision > 25 ? T('Esperando más precisión para medir') :
         medido.kmh === null ? T('Midiendo tu ritmo…') :
         T('A tu ritmo') + ' · ' + N.fmtDecimal(medido.kmh, 1) + ' km/h';
@@ -1134,7 +1134,7 @@ window.Idiomas.listo(function () {
       var vas = function (k) { return textoEtiqueta(etq[k], T, true); };
       $('#h-etq-inicio').textContent = destino === 'inicio' ? vas('inicio') : textoEtiqueta(etq.inicio, T);
       $('#h-etq-fin').textContent = destino === 'fin' ? vas('fin') : textoEtiqueta(etq.fin, T);
-      if (destino) lugar.textContent = vas(destino) + ' · GPS ±' + miles(pos.precision) + ' m';
+      if (destino) lugar.textContent = vas(destino) + ' · GPS ±' + N.fmtMetros(miles(pos.precision));
       valores = N.haciaExtremos(d, pr.s, factor, N.omitirDesvios(desviosVigentes(s), pr.s));
       porCircuito = hastaLaSalida(s, valores, factor);
       flecha = salidaMasRapida(s, valores, etq);
@@ -1185,7 +1185,7 @@ window.Idiomas.listo(function () {
     ficha.classList.toggle('aqui', cerca);
     ficha.textContent = !e ? T('Sin elevación') : cerca ?
       T('Aquí ≈ {z} m', { z: miles(N.elevacionEn(d, pr.s)) }) :
-      '↑ ' + miles(e.sube) + ' m   ↓ ' + miles(e.baja) + ' m';
+      '↑ ' + N.fmtMetros(miles(e.sube)) + '   ↓ ' + N.fmtMetros(miles(e.baja));
     $('#perfil').setAttribute('aria-label', T('Perfil altitudinal de {s}.', { s: s.nombre }) + ' ' +
       (cerca ? T('Tu posición a {d} del inicio.', { d: N.fmtDist(pr.s) }) + ' ' :
         (pos && pr && pr.dist <= PERFIL_LEJOS ? T('Estás a {d} m del trazado; el punto más cercano está a {d2} del inicio.', { d: miles(pr.dist), d2: N.fmtDist(pr.s) }) + ' ' : '')) +
@@ -1195,7 +1195,7 @@ window.Idiomas.listo(function () {
     if (pos) {
       var zDem = estado.dem.elevacion(pos.lon, pos.lat);
       if (zDem !== null) extra.push(T('Elevación del modelo aquí: {z} m', { z: miles(zDem) }));
-      if (pos.altitud !== null && isFinite(pos.altitud)) extra.push('GPS: ' + miles(pos.altitud) + ' m' + (pos.precAlt ? ' ±' + miles(pos.precAlt) : ''));
+      if (pos.altitud !== null && isFinite(pos.altitud)) extra.push('GPS: ' + N.fmtMetros(miles(pos.altitud)) + (pos.precAlt ? ' ±' + miles(pos.precAlt) : ''));
       var en = N.CRTM05.adelante(pos.lon, pos.lat);
       extra.push('CRTM05: ' + miles(en[0]) + ' E, ' + miles(en[1]) + ' N');
     }
@@ -1422,7 +1422,7 @@ window.Idiomas.listo(function () {
       var zq = N.elevacionEn(d, pr.s), xq = X(pr.s), yq = Y(zq);
       var dudosa = pos.precision > PRECISION_BAJA;
       var clase = dudosa ? 'dudosa' : 'fuera';
-      var etq = dudosa ? 'GPS ±' + miles(pos.precision) + ' m' : T('Estás a {d} m', { d: miles(pr.dist) });
+      var etq = dudosa ? 'GPS ±' + N.fmtMetros(miles(pos.precision)) : T('Estás a {d} m', { d: miles(pr.dist) });
       var anchoEtq = anchoTexto11(etq);
       var xe = Math.min(Math.max(xq - anchoEtq / 2, izq), ancho - der - anchoEtq);
       var ye = yq - 11 < arr + 8 ? yq + 19 : yq - 11;
@@ -1459,7 +1459,7 @@ window.Idiomas.listo(function () {
     var l = g.querySelector('line'); l.setAttribute('x1', cx); l.setAttribute('x2', cx);
     var c = g.querySelector('circle'); c.setAttribute('cx', cx); c.setAttribute('cy', cy);
     var t = g.querySelector('text');
-    t.textContent = N.fmtDist(m) + ' · ' + miles(z) + ' m';
+    t.textContent = N.fmtDist(m) + ' · ' + N.fmtMetros(miles(z));
     var w = t.textContent.length * 6.4 + 10;
     var tx = Math.min(Math.max(cx - w / 2, e.izq), e.ancho - e.der - w);
     var r = g.querySelector('rect'); r.setAttribute('x', tx); r.setAttribute('y', 0); r.setAttribute('width', w);
@@ -1657,7 +1657,7 @@ window.Idiomas.listo(function () {
   function pintarSelector() {
     var s = estado.activo;
     $('#b-sendero-txt').textContent = s ? (s.tipo === 'ramal' ? (s.props.nombre_corto || s.nombre) : s.nombre) : T('Elegir sendero');
-    $('#b-sendero').setAttribute('aria-label', PARQUES[parque].nombre + '. ' + T('Elegir parque y sendero.') + ' ' + (s ? s.nombre : '') +
+    $('#b-sendero').setAttribute('aria-label', T(PARQUES[parque].nombre) + '. ' + T('Elegir parque y sendero.') + ' ' + (s ? s.nombre : '') +
       (ajustes.seleccion === 'auto' ? '. ' + T('Selección automática') : ''));
     var lista = $('#lista-senderos');
     var h = '<li><button data-id="auto" class="' + (ajustes.seleccion === 'auto' ? 'sel' : '') + '"><b>' + esc(T('Automático')) + '</b><small>' +
