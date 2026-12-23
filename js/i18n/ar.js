@@ -148,7 +148,6 @@ window.Idiomas.agregar("ar", {
  "Inicio del trazado": "بداية المسار",
  "Instalar o pegar propaganda de cualquier índole.": "تركيب أو لصق إعلانات من أي نوع.",
  "Interamericana (ruta 2)": "Interamericana (الطريق 2)",
- "Ir a los senderos": "الذهاب إلى المسارات",
  "Ir directo a los senderos": "الذهاب مباشرة إلى المسارات",
  "La flecha está oculta.": "السهم مخفي.",
  "Las coordenadas venían en CRTM05 y se convirtieron a WGS84.": "كانت الإحداثيات بنظام CRTM05 وحُوِّلت إلى WGS84.",
@@ -243,7 +242,6 @@ window.Idiomas.agregar("ar", {
  "Si estás perdido o no podés caminar, quedate en un lugar visible, abrigate y usá un silbato o la luz del teléfono.": "إذا ضللت الطريق أو لا تستطيع المشي، ابقَ في مكان ظاهر، وتدفّأ، واستخدم صافرة أو ضوء الهاتف.",
  "Si estás solo": "إذا كنت وحدك",
  "Si no, aparece al tocar SOS. Sobre el sendero, delante de tu punto, con el tiempo estimado": "وإلا فإنه يظهر عند الضغط على SOS. على المسار، أمام نقطتك، مع الوقت التقديري",
- "Sí, los conozco": "نعم، أعرفها",
  "Siempre disponible sin conexión": "متاح دائمًا دون اتصال",
  "Siguiendo": "المتابعة نشطة",
  "Siguiente": "التالي",
@@ -303,5 +301,7 @@ window.Idiomas.agregar("ar", {
  "El trazado necesita al menos dos puntos distintos.": "يجب أن يحتوي المسار على نقطتين مختلفتين على الأقل.",
  "Posición ficticia que recorre el sendero ida y vuelta; el GPS real no se usa.": "موقع افتراضي يسير على المسار ذهابًا وإيابًا؛ لا يُستخدم GPS الحقيقي.",
  "Simulación · Salir ×": "محاكاة · خروج ×",
- "SIMULACIÓN: posición ficticia de prueba, no es una ubicación real.": "محاكاة: موقع افتراضي للاختبار، وليس موقعًا حقيقيًا."
+ "SIMULACIÓN: posición ficticia de prueba, no es una ubicación real.": "محاكاة: موقع افتراضي للاختبار، وليس موقعًا حقيقيًا.",
+ "Al continuar, confirmás que leíste el horario, las recomendaciones y lo que no se permite en el {p}, y que estás de acuerdo en cumplirlos.": "بالمتابعة، تؤكد أنك قرأت أوقات الزيارة والتوصيات وما يُمنع في {p}، وأنك توافق على الالتزام بها.",
+ "Los leí y estoy de acuerdo": "قرأتها وأوافق عليها"
 });

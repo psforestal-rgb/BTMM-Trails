@@ -146,7 +146,6 @@ window.Idiomas.agregar("it", {
  "Inicio del trazado": "Inizio della traccia",
  "Instalar o pegar propaganda de cualquier índole.": "Installare o affiggere pubblicità di qualsiasi tipo.",
  "Interamericana (ruta 2)": "Interamericana (strada 2)",
- "Ir a los senderos": "Vai ai sentieri",
  "Ir directo a los senderos": "Vai direttamente ai sentieri",
  "La flecha está oculta.": "La freccia è nascosta.",
  "Las coordenadas venían en CRTM05 y se convirtieron a WGS84.": "Le coordinate erano in CRTM05 e sono state convertite in WGS84.",
@@ -241,7 +240,6 @@ window.Idiomas.agregar("it", {
  "Si estás perdido o no podés caminar, quedate en un lugar visible, abrigate y usá un silbato o la luz del teléfono.": "Se ti sei perso o non puoi camminare, resta in un posto visibile, copriti e usa un fischietto o la luce del telefono.",
  "Si estás solo": "Se sei da solo",
  "Si no, aparece al tocar SOS. Sobre el sendero, delante de tu punto, con el tiempo estimado": "Altrimenti compare toccando SOS. Sul sentiero, davanti al tuo punto, con il tempo stimato",
- "Sí, los conozco": "Sì, li conosco",
  "Siempre disponible sin conexión": "Sempre disponibile offline",
  "Siguiendo": "Seguo la posizione",
  "Siguiente": "Avanti",
@@ -301,5 +299,7 @@ window.Idiomas.agregar("it", {
  "El trazado necesita al menos dos puntos distintos.": "La traccia deve avere almeno due punti distinti.",
  "Posición ficticia que recorre el sendero ida y vuelta; el GPS real no se usa.": "Posizione simulata che percorre il sentiero andata e ritorno; il GPS reale non viene usato.",
  "Simulación · Salir ×": "Simulazione · Esci ×",
- "SIMULACIÓN: posición ficticia de prueba, no es una ubicación real.": "SIMULAZIONE: posizione fittizia di prova, non è una posizione reale."
+ "SIMULACIÓN: posición ficticia de prueba, no es una ubicación real.": "SIMULAZIONE: posizione fittizia di prova, non è una posizione reale.",
+ "Al continuar, confirmás que leíste el horario, las recomendaciones y lo que no se permite en el {p}, y que estás de acuerdo en cumplirlos.": "Continuando, confermi di aver letto gli orari, le raccomandazioni e ciò che non è permesso nel {p}, e di accettare di rispettarli.",
+ "Los leí y estoy de acuerdo": "Li ho letti e sono d’accordo"
 });

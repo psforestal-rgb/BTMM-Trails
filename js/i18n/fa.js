@@ -148,7 +148,6 @@ window.Idiomas.agregar("fa", {
  "Inicio del trazado": "ابتدای ترک",
  "Instalar o pegar propaganda de cualquier índole.": "نصب یا چسباندن هر نوع آگهی تبلیغاتی.",
  "Interamericana (ruta 2)": "Interamericana (جادهٔ 2)",
- "Ir a los senderos": "رفتن به مسیرها",
  "Ir directo a los senderos": "رفتن مستقیم به مسیرها",
  "La flecha está oculta.": "پیکان پنهان است.",
  "Las coordenadas venían en CRTM05 y se convirtieron a WGS84.": "مختصات در CRTM05 بود و به WGS84 تبدیل شد.",
@@ -243,7 +242,6 @@ window.Idiomas.agregar("fa", {
  "Si estás perdido o no podés caminar, quedate en un lugar visible, abrigate y usá un silbato o la luz del teléfono.": "اگر گم شده‌اید یا نمی‌توانید راه بروید، در جایی قابل دیدن بمانید، خود را گرم نگه دارید و از سوت یا چراغ تلفن استفاده کنید.",
  "Si estás solo": "اگر تنها هستید",
  "Si no, aparece al tocar SOS. Sobre el sendero, delante de tu punto, con el tiempo estimado": "در غیر این صورت، با زدن SOS ظاهر می‌شود. روی مسیر، جلوی نقطهٔ شما، با زمان تخمینی",
- "Sí, los conozco": "بله، آن‌ها را می‌دانم",
  "Siempre disponible sin conexión": "همیشه بدون اتصال در دسترس",
  "Siguiendo": "دنبال کردن فعال",
  "Siguiente": "بعدی",
@@ -303,5 +301,7 @@ window.Idiomas.agregar("fa", {
  "El trazado necesita al menos dos puntos distintos.": "ترک باید دست‌کم دو نقطهٔ متفاوت داشته باشد.",
  "Posición ficticia que recorre el sendero ida y vuelta; el GPS real no se usa.": "موقعیت ساختگی که مسیر را رفت و برگشت می‌پیماید؛ از GPS واقعی استفاده نمی‌شود.",
  "Simulación · Salir ×": "شبیه‌سازی · خروج ×",
- "SIMULACIÓN: posición ficticia de prueba, no es una ubicación real.": "شبیه‌سازی: موقعیت ساختگی آزمایشی، نه موقعیت واقعی."
+ "SIMULACIÓN: posición ficticia de prueba, no es una ubicación real.": "شبیه‌سازی: موقعیت ساختگی آزمایشی، نه موقعیت واقعی.",
+ "Al continuar, confirmás que leíste el horario, las recomendaciones y lo que no se permite en el {p}, y que estás de acuerdo en cumplirlos.": "با ادامه دادن، تأیید می‌کنید که ساعات بازدید، توصیه‌ها و مواردی را که در {p} مجاز نیست خوانده‌اید و با رعایت آن‌ها موافقید.",
+ "Los leí y estoy de acuerdo": "خواندم و موافقم"
 });

@@ -84,8 +84,17 @@ const NOMBRES = /^(Ojo de Agua|Barajas|Zeledonia|Principal|Mirador|Oropéndola|P
         if (k < 2) $('#bv-siguiente').click();
       }
       assert.ok(t('#bv-cuerpo').includes(dic[c]['Portar armas de ningún tipo.']), c + ': norma sin traducir');
-      $('#bv-siguiente').click();
+      // Texto de aceptación y botón traducidos, en el último paso y en la pregunta de «Ir directo»
+      const acepta = dic[c]['Al continuar, confirmás que leíste el horario, las recomendaciones y lo que no se permite en el {p}, y que estás de acuerdo en cumplirlos.'].replace('{p}', dic[c]['Parque Nacional Los Quetzales']);
+      assert.strictEqual(t('#bv-cuerpo .bv-acepta'), acepta, c + ': texto de aceptación');
+      assert.strictEqual(t('#bv-siguiente'), dic[c]['Los leí y estoy de acuerdo']);
+      $('#bv-saltar').click();
+      assert.strictEqual(t('#bv-cuerpo .bv-acepta'), acepta, c + ': texto de aceptación en la pregunta');
+      assert.strictEqual(t('#bv-cuerpo .bv-traduccion'), dic[c]['Esta es una traducción. Si hay diferencias, vale el texto en español.'], c + ': pregunta sin aviso de traducción');
+      assert.strictEqual(t('#bv-si'), dic[c]['Los leí y estoy de acuerdo']);
+      $('#bv-si').click();
       assert.ok($('#bienvenida').hidden);
+      assert.ok(JSON.parse(w.localStorage.getItem('pnlq-visor-ajustes')).aceptado.quetzales, c + ': no se guardó la aceptación');
       // Opciones: el primer elemento es el idioma
       $('#b-menu').click();
       const primero = $('#p-menu').querySelector(':scope > :not(.p-cab)');
@@ -160,12 +169,15 @@ const NOMBRES = /^(Ojo de Agua|Barajas|Zeledonia|Principal|Mirador|Oropéndola|P
       await espera(2500);
       assert.strictEqual(w.Idiomas.actual(), 'ar'); assert.strictEqual(w.document.documentElement.dir, 'rtl');
       // La pantalla de idioma traducida, con el árabe guardado marcado; tocarlo sigue a la bienvenida
-      assert.ok(!$('#pantalla-idioma').hidden);
-      assert.strictEqual($('#pi-lista button.sel').getAttribute('data-idioma'), 'ar');
+      // Con el idioma guardado no sale la pantalla de idioma: va directo a la bienvenida (normas sin aceptar)
+      assert.ok($('#pantalla-idioma').hidden, 'con el idioma guardado salió la pantalla de idioma');
+      assert.ok(!$('#bienvenida').hidden, 'con el idioma guardado no salió la bienvenida');
+      // La pantalla de idioma, traducida, con el árabe marcado (se abre aquí a mano para revisarla)
+      w.document.querySelector('#pantalla-idioma').hidden = false;
+      $('#pi-lista').innerHTML = ''; // se pinta al abrirla de verdad; se comprueba el texto fijo traducido
       assert.strictEqual($('#pantalla-idioma .p-nota').textContent.trim(), dic.ar['Las traducciones son orientativas. Si hay diferencias, vale el texto en español.']);
       assert.strictEqual($('#pi-sos').getAttribute('aria-label'), dic.ar['Emergencia']);
-      $('#pi-lista button.sel').click();
-      assert.ok(!$('#bienvenida').hidden, 'tocar el idioma marcado no siguió a la bienvenida');
+      w.document.querySelector('#pantalla-idioma').hidden = true;
       $('#bv-siguiente').click(); $('#bv-siguiente').click(); $('#bv-siguiente').click();
       $('#b-menu').click(); $('#b-idioma').click();
       assert.ok(!$('#p-idioma').hidden);
@@ -176,7 +188,8 @@ const NOMBRES = /^(Ojo de Agua|Barajas|Zeledonia|Principal|Mirador|Oropéndola|P
       await espera(2500);
       assert.strictEqual(w2.Idiomas.actual(), 'es'); assert.ok(w2.document.querySelector('#bienvenida').hidden, 'la bienvenida volvió tras cambiar desde Opciones');
       // Elegir otro idioma en la pantalla de idioma: se guarda y se vuelve a abrir con ?idioma=, directo en la bienvenida
-      const w3 = abrir('?parque=quetzales', { idioma: 'es' }); await espera(2000);
+      const w3 = abrir('?parque=quetzales'); await espera(2000);
+      assert.ok(!w3.document.querySelector('#pantalla-idioma').hidden, 'sin idioma guardado no salió la pantalla de idioma');
       const nav0 = navegaciones;
       w3.document.querySelector('#pi-lista [data-idioma="pt"]').click();
       assert.strictEqual(JSON.parse(w3.localStorage.getItem('pnlq-visor-ajustes')).idioma, 'pt');

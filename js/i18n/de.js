@@ -146,7 +146,6 @@ window.Idiomas.agregar("de", {
  "Inicio del trazado": "Start des Tracks",
  "Instalar o pegar propaganda de cualquier índole.": "Werbung jeglicher Art anbringen oder ankleben.",
  "Interamericana (ruta 2)": "Interamericana (Route 2)",
- "Ir a los senderos": "Zu den Wegen",
  "Ir directo a los senderos": "Direkt zu den Wegen",
  "La flecha está oculta.": "Der Pfeil ist ausgeblendet.",
  "Las coordenadas venían en CRTM05 y se convirtieron a WGS84.": "Die Koordinaten lagen in CRTM05 vor und wurden in WGS84 umgerechnet.",
@@ -241,7 +240,6 @@ window.Idiomas.agregar("de", {
  "Si estás perdido o no podés caminar, quedate en un lugar visible, abrigate y usá un silbato o la luz del teléfono.": "Wenn Sie sich verirrt haben oder nicht gehen können, bleiben Sie an einer gut sichtbaren Stelle, halten Sie sich warm und benutzen Sie eine Pfeife oder das Licht des Telefons.",
  "Si estás solo": "Wenn Sie allein sind",
  "Si no, aparece al tocar SOS. Sobre el sendero, delante de tu punto, con el tiempo estimado": "Sonst erscheint er beim Tippen auf SOS. Auf dem Weg, vor Ihrem Punkt, mit der geschätzten Zeit",
- "Sí, los conozco": "Ja, ich kenne sie",
  "Siempre disponible sin conexión": "Immer offline verfügbar",
  "Siguiendo": "Karte folgt Ihnen",
  "Siguiente": "Weiter",
@@ -301,5 +299,7 @@ window.Idiomas.agregar("de", {
  "El trazado necesita al menos dos puntos distintos.": "Der Track braucht mindestens zwei verschiedene Punkte.",
  "Posición ficticia que recorre el sendero ida y vuelta; el GPS real no se usa.": "Simulierte Position, die den Weg hin und zurück abläuft; das echte GPS wird nicht verwendet.",
  "Simulación · Salir ×": "Simulation · Beenden ×",
- "SIMULACIÓN: posición ficticia de prueba, no es una ubicación real.": "SIMULATION: fiktive Testposition, kein echter Standort."
+ "SIMULACIÓN: posición ficticia de prueba, no es una ubicación real.": "SIMULATION: fiktive Testposition, kein echter Standort.",
+ "Al continuar, confirmás que leíste el horario, las recomendaciones y lo que no se permite en el {p}, y que estás de acuerdo en cumplirlos.": "Wenn Sie fortfahren, bestätigen Sie, dass Sie die Öffnungszeiten, die Empfehlungen und das, was im {p} nicht erlaubt ist, gelesen haben und damit einverstanden sind, sie einzuhalten.",
+ "Los leí y estoy de acuerdo": "Gelesen und einverstanden"
 });

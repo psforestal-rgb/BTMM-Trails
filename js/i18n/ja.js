@@ -146,7 +146,6 @@ window.Idiomas.agregar("ja", {
  "Inicio del trazado": "トラックの起点",
  "Instalar o pegar propaganda de cualquier índole.": "あらゆる種類の広告を設置したり貼ったりすること。",
  "Interamericana (ruta 2)": "Interamericana（国道2号）",
- "Ir a los senderos": "トレイルへ",
  "Ir directo a los senderos": "トレイルへ直接進む",
  "La flecha está oculta.": "矢印は非表示です。",
  "Las coordenadas venían en CRTM05 y se convirtieron a WGS84.": "座標はCRTM05で記録されていたため、WGS84に変換しました。",
@@ -241,7 +240,6 @@ window.Idiomas.agregar("ja", {
  "Si estás perdido o no podés caminar, quedate en un lugar visible, abrigate y usá un silbato o la luz del teléfono.": "道に迷ったり歩けなくなったりしたら、周囲から見つけてもらいやすい場所にとどまり、体を暖かくして、笛やスマートフォンのライトを使ってください。",
  "Si estás solo": "一人の場合",
  "Si no, aparece al tocar SOS. Sobre el sendero, delante de tu punto, con el tiempo estimado": "オフの場合は、SOSをタップすると、トレイル上の現在地を示す点の前方に、推定時間とともに矢印が表示されます。",
- "Sí, los conozco": "はい、知っています",
  "Siempre disponible sin conexión": "常にオフラインで利用可能",
  "Siguiendo": "追跡中",
  "Siguiente": "次へ",
@@ -301,5 +299,7 @@ window.Idiomas.agregar("ja", {
  "El trazado necesita al menos dos puntos distintos.": "トラックには異なる地点が少なくとも2つ必要です。",
  "Posición ficticia que recorre el sendero ida y vuelta; el GPS real no se usa.": "トレイルを往復する模擬的な位置です。実際のGPSは使用していません。",
  "Simulación · Salir ×": "シミュレーション · 終了 ×",
- "SIMULACIÓN: posición ficticia de prueba, no es una ubicación real.": "シミュレーション：テスト用の架空の位置で、実際の現在地ではありません。"
+ "SIMULACIÓN: posición ficticia de prueba, no es una ubicación real.": "シミュレーション：テスト用の架空の位置で、実際の現在地ではありません。",
+ "Al continuar, confirmás que leíste el horario, las recomendaciones y lo que no se permite en el {p}, y que estás de acuerdo en cumplirlos.": "続行すると、{p}の開園時間、推奨事項、禁止事項を読み、それらを守ることに同意したものとみなされます。",
+ "Los leí y estoy de acuerdo": "読んで同意します"
 });

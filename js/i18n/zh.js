@@ -146,7 +146,6 @@ window.Idiomas.agregar("zh", {
  "Inicio del trazado": "轨迹起点",
  "Instalar o pegar propaganda de cualquier índole.": "设置或张贴任何形式的广告。",
  "Interamericana (ruta 2)": "Interamericana（2号公路）",
- "Ir a los senderos": "前往步道",
  "Ir directo a los senderos": "直接前往步道",
  "La flecha está oculta.": "箭头已隐藏。",
  "Las coordenadas venían en CRTM05 y se convirtieron a WGS84.": "坐标原为CRTM05，已转换为WGS84。",
@@ -241,7 +240,6 @@ window.Idiomas.agregar("zh", {
  "Si estás perdido o no podés caminar, quedate en un lugar visible, abrigate y usá un silbato o la luz del teléfono.": "如果迷路或无法行走，请待在显眼的地方，注意保暖，并使用哨子或手机灯光。",
  "Si estás solo": "如果独自一人",
  "Si no, aparece al tocar SOS. Sobre el sendero, delante de tu punto, con el tiempo estimado": "否则点SOS时显示。在步道上，位于您的位置点前方，并显示预计时间",
- "Sí, los conozco": "是的，我了解",
  "Siempre disponible sin conexión": "始终可离线使用",
  "Siguiendo": "跟踪中",
  "Siguiente": "下一步",
@@ -301,5 +299,7 @@ window.Idiomas.agregar("zh", {
  "El trazado necesita al menos dos puntos distintos.": "轨迹至少需要两个不同的点。",
  "Posición ficticia que recorre el sendero ida y vuelta; el GPS real no se usa.": "沿步道往返移动的模拟位置；未使用真实GPS。",
  "Simulación · Salir ×": "模拟 · 退出 ×",
- "SIMULACIÓN: posición ficticia de prueba, no es una ubicación real.": "模拟：测试用的虚拟位置，并非真实位置。"
+ "SIMULACIÓN: posición ficticia de prueba, no es una ubicación real.": "模拟：测试用的虚拟位置，并非真实位置。",
+ "Al continuar, confirmás que leíste el horario, las recomendaciones y lo que no se permite en el {p}, y que estás de acuerdo en cumplirlos.": "继续即表示您确认已阅读{p}的开放时间、建议和禁止事项，并同意遵守。",
+ "Los leí y estoy de acuerdo": "我已阅读并同意"
 });

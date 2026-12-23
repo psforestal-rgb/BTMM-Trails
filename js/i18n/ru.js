@@ -148,7 +148,6 @@ window.Idiomas.agregar("ru", {
  "Inicio del trazado": "Начало трека",
  "Instalar o pegar propaganda de cualquier índole.": "Размещать или расклеивать рекламу любого рода.",
  "Interamericana (ruta 2)": "Interamericana (трасса 2)",
- "Ir a los senderos": "К тропам",
  "Ir directo a los senderos": "Сразу к тропам",
  "La flecha está oculta.": "Стрелка скрыта.",
  "Las coordenadas venían en CRTM05 y se convirtieron a WGS84.": "Координаты были в CRTM05 и пересчитаны в WGS84.",
@@ -243,7 +242,6 @@ window.Idiomas.agregar("ru", {
  "Si estás perdido o no podés caminar, quedate en un lugar visible, abrigate y usá un silbato o la luz del teléfono.": "Если вы заблудились или не можете идти, оставайтесь на видном месте, утеплитесь и используйте свисток или фонарик телефона.",
  "Si estás solo": "Если вы один",
  "Si no, aparece al tocar SOS. Sobre el sendero, delante de tu punto, con el tiempo estimado": "Иначе она появляется при нажатии SOS. На тропе, впереди вашей точки, с расчётным временем",
- "Sí, los conozco": "Да, я их знаю",
  "Siempre disponible sin conexión": "Всегда доступно без сети",
  "Siguiendo": "Карта следует за вами",
  "Siguiente": "Далее",
@@ -303,5 +301,7 @@ window.Idiomas.agregar("ru", {
  "El trazado necesita al menos dos puntos distintos.": "В треке должно быть не меньше двух разных точек.",
  "Posición ficticia que recorre el sendero ida y vuelta; el GPS real no se usa.": "Имитация положения: точка проходит тропу туда и обратно; настоящий GPS не используется.",
  "Simulación · Salir ×": "Имитация · Выйти ×",
- "SIMULACIÓN: posición ficticia de prueba, no es una ubicación real.": "ИМИТАЦИЯ: тестовое вымышленное положение, это не реальное местоположение."
+ "SIMULACIÓN: posición ficticia de prueba, no es una ubicación real.": "ИМИТАЦИЯ: тестовое вымышленное положение, это не реальное местоположение.",
+ "Al continuar, confirmás que leíste el horario, las recomendaciones y lo que no se permite en el {p}, y que estás de acuerdo en cumplirlos.": "Продолжая, вы подтверждаете, что прочитали часы работы, рекомендации и то, что запрещено в {p}, и согласны их соблюдать.",
+ "Los leí y estoy de acuerdo": "Я прочитал(а) и согласен(на)"
 });

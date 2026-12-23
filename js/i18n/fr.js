@@ -146,7 +146,6 @@ window.Idiomas.agregar("fr", {
  "Inicio del trazado": "Départ du tracé",
  "Instalar o pegar propaganda de cualquier índole.": "Installer ou coller de la publicité de quelque nature que ce soit.",
  "Interamericana (ruta 2)": "Interamericana (route 2)",
- "Ir a los senderos": "Aller aux sentiers",
  "Ir directo a los senderos": "Aller directement aux sentiers",
  "La flecha está oculta.": "La flèche est masquée.",
  "Las coordenadas venían en CRTM05 y se convirtieron a WGS84.": "Les coordonnées étaient en CRTM05 et ont été converties en WGS84.",
@@ -241,7 +240,6 @@ window.Idiomas.agregar("fr", {
  "Si estás perdido o no podés caminar, quedate en un lugar visible, abrigate y usá un silbato o la luz del teléfono.": "Si vous êtes perdu ou ne pouvez pas marcher, restez dans un endroit visible, couvrez-vous et utilisez un sifflet ou la lampe du téléphone.",
  "Si estás solo": "Si vous êtes seul",
  "Si no, aparece al tocar SOS. Sobre el sendero, delante de tu punto, con el tiempo estimado": "Sinon, la flèche apparaît quand vous touchez SOS. Elle s’affiche sur le sentier, devant votre point, avec le temps estimé.",
- "Sí, los conozco": "Oui, je les connais",
  "Siempre disponible sin conexión": "Toujours disponible hors connexion",
  "Siguiendo": "Suivi",
  "Siguiente": "Suivant",
@@ -301,5 +299,7 @@ window.Idiomas.agregar("fr", {
  "El trazado necesita al menos dos puntos distintos.": "Le tracé doit comporter au moins deux points distincts.",
  "Posición ficticia que recorre el sendero ida y vuelta; el GPS real no se usa.": "Position simulée qui parcourt le sentier aller-retour ; le GPS réel n’est pas utilisé.",
  "Simulación · Salir ×": "Simulation · Quitter ×",
- "SIMULACIÓN: posición ficticia de prueba, no es una ubicación real.": "SIMULATION : position fictive de test, ce n’est pas une position réelle."
+ "SIMULACIÓN: posición ficticia de prueba, no es una ubicación real.": "SIMULATION : position fictive de test, ce n’est pas une position réelle.",
+ "Al continuar, confirmás que leíste el horario, las recomendaciones y lo que no se permite en el {p}, y que estás de acuerdo en cumplirlos.": "En continuant, vous confirmez avoir lu les horaires, les recommandations et ce qui est interdit dans le {p}, et vous acceptez de les respecter.",
+ "Los leí y estoy de acuerdo": "Je les ai lus et j’accepte"
 });

@@ -148,7 +148,6 @@ window.Idiomas.agregar("he", {
  "Inicio del trazado": "תחילת המסלול",
  "Instalar o pegar propaganda de cualquier índole.": "הצבה או הדבקה של פרסום מכל סוג.",
  "Interamericana (ruta 2)": "Interamericana (כביש 2)",
- "Ir a los senderos": "אל השבילים",
  "Ir directo a los senderos": "ישר אל השבילים",
  "La flecha está oculta.": "החץ מוסתר.",
  "Las coordenadas venían en CRTM05 y se convirtieron a WGS84.": "הקואורדינטות היו ב-CRTM05 והומרו ל-WGS84.",
@@ -243,7 +242,6 @@ window.Idiomas.agregar("he", {
  "Si estás perdido o no podés caminar, quedate en un lugar visible, abrigate y usá un silbato o la luz del teléfono.": "אם הלכתם לאיבוד או שאינכם יכולים ללכת, הישארו במקום שבו יוכלו לראות אתכם, התכסו כדי לשמור על חום הגוף והשתמשו במשרוקית או בפנס של הטלפון.",
  "Si estás solo": "אם אתם לבד",
  "Si no, aparece al tocar SOS. Sobre el sendero, delante de tu punto, con el tiempo estimado": "אחרת הוא מופיע בהקשה על SOS. על השביל, לפני הנקודה שלכם, עם הזמן המשוער",
- "Sí, los conozco": "כן, הן מוכרות לי",
  "Siempre disponible sin conexión": "זמין תמיד ללא חיבור",
  "Siguiendo": "במעקב",
  "Siguiente": "הבא",
@@ -303,5 +301,7 @@ window.Idiomas.agregar("he", {
  "El trazado necesita al menos dos puntos distintos.": "במסלול צריכות להיות לפחות שתי נקודות שונות.",
  "Posición ficticia que recorre el sendero ida y vuelta; el GPS real no se usa.": "מיקום מדומה שעובר לאורך השביל הלוך ושוב; ה-GPS האמיתי אינו בשימוש.",
  "Simulación · Salir ×": "הדמיה · יציאה ×",
- "SIMULACIÓN: posición ficticia de prueba, no es una ubicación real.": "הדמיה: מיקום בדיוני לבדיקה, זה אינו מיקום אמיתי."
+ "SIMULACIÓN: posición ficticia de prueba, no es una ubicación real.": "הדמיה: מיקום בדיוני לבדיקה, זה אינו מיקום אמיתי.",
+ "Al continuar, confirmás que leíste el horario, las recomendaciones y lo que no se permite en el {p}, y que estás de acuerdo en cumplirlos.": "בהמשך, אתם מאשרים שקראתם את שעות הפתיחה, ההמלצות ומה שאסור בתחום {p}, ושאתם מסכימים לפעול לפיהם.",
+ "Los leí y estoy de acuerdo": "קראתי ואני מסכים/ה"
 });

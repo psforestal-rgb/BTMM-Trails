@@ -146,7 +146,6 @@ window.Idiomas.agregar("en", {
  "Inicio del trazado": "Start of the track",
  "Instalar o pegar propaganda de cualquier índole.": "Putting up or posting advertising of any kind.",
  "Interamericana (ruta 2)": "Interamericana (Route 2)",
- "Ir a los senderos": "Go to the trails",
  "Ir directo a los senderos": "Skip to the trails",
  "La flecha está oculta.": "The arrow is hidden.",
  "Las coordenadas venían en CRTM05 y se convirtieron a WGS84.": "The coordinates were in CRTM05 and have been converted to WGS84.",
@@ -241,7 +240,6 @@ window.Idiomas.agregar("en", {
  "Si estás perdido o no podés caminar, quedate en un lugar visible, abrigate y usá un silbato o la luz del teléfono.": "If you are lost or cannot walk, stay in a visible place, keep warm and use a whistle or your phone’s light.",
  "Si estás solo": "If you are alone",
  "Si no, aparece al tocar SOS. Sobre el sendero, delante de tu punto, con el tiempo estimado": "Otherwise it appears when you tap SOS. On the trail, ahead of your dot, with the estimated time",
- "Sí, los conozco": "Yes, I know them",
  "Siempre disponible sin conexión": "Always available offline",
  "Siguiendo": "Following",
  "Siguiente": "Next",
@@ -301,5 +299,7 @@ window.Idiomas.agregar("en", {
  "El trazado necesita al menos dos puntos distintos.": "The track needs at least two distinct points.",
  "Posición ficticia que recorre el sendero ida y vuelta; el GPS real no se usa.": "Simulated position that walks the trail there and back; the real GPS is not used.",
  "Simulación · Salir ×": "Simulation · Exit ×",
- "SIMULACIÓN: posición ficticia de prueba, no es una ubicación real.": "SIMULATION: test position only, not a real location."
+ "SIMULACIÓN: posición ficticia de prueba, no es una ubicación real.": "SIMULATION: test position only, not a real location.",
+ "Al continuar, confirmás que leíste el horario, las recomendaciones y lo que no se permite en el {p}, y que estás de acuerdo en cumplirlos.": "By continuing, you confirm that you have read the opening hours, the recommendations and what is not allowed in {p}, and that you agree to comply with them.",
+ "Los leí y estoy de acuerdo": "I have read them and I agree"
 });

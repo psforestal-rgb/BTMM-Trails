@@ -7,7 +7,7 @@ window.Idiomas.listo(function () {
   var I = window.Idiomas, T = I.T, IDIOMA = I.actual();
   I.aplicar();
   I.traducirDOM(document.body);
-  var VERSION = '1.16.2';
+  var VERSION = '1.17.0';
   var CLAVE_AJUSTES = 'pnlq-visor-ajustes';
   var CLAVE_IMPORTADOS = 'pnlq-visor-importados';
   var CERCA = 25; // m desde el trazado, independiente de la precisión
@@ -1925,7 +1925,8 @@ window.Idiomas.listo(function () {
       '<h2 id="bv-titulo">' + esc(T('En el parque no se permite')) + '</h2>' + traduccion + lista(B.prohibiciones) +
         B.avisos.map(function (t) { return '<p class="bv-aviso">' + esc(T(t)) + '</p>'; }).join('') +
         (B.cierre ? '<p>' + esc(T(B.cierre)) + '</p>' : '') +
-        '<p>' + esc(T('En caso de emergencia, el botón rojo SOS de arriba te ayuda a llamar al 9-1-1 y a dar tu ubicación.')) + '</p>' + fuente
+        '<p>' + esc(T('En caso de emergencia, el botón rojo SOS de arriba te ayuda a llamar al 9-1-1 y a dar tu ubicación.')) + '</p>' +
+        '<p class="bv-acepta">' + esc(T('Al continuar, confirmás que leíste el horario, las recomendaciones y lo que no se permite en el {p}, y que estás de acuerdo en cumplirlos.', { p: T(B.nombreLargo) })) + '</p>' + fuente
     ];
   }
   function pintarBienvenida() {
@@ -1936,7 +1937,7 @@ window.Idiomas.listo(function () {
     $('#bv-cuerpo').scrollTop = 0;
     $('#bv-parque').textContent = T('Paso {n} de {t}', { n: bv.paso + 1, t: n });
     $('#bv-atras').disabled = bv.paso === 0;
-    $('#bv-siguiente').textContent = T(bv.paso === n - 1 ? 'Ir a los senderos' : 'Siguiente');
+    $('#bv-siguiente').textContent = T(bv.paso === n - 1 ? 'Los leí y estoy de acuerdo' : 'Siguiente');
     $('#bv-puntos').innerHTML = bv.pasos.map(function (x, k) { return '<i' + (k === bv.paso ? ' class="act"' : '') + '></i>'; }).join('');
   }
   /** Antes de ir directo a los senderos: ¿conocés los deberes y responsabilidades de ingreso? */
@@ -1945,7 +1946,9 @@ window.Idiomas.listo(function () {
     $('#bv-saltar').hidden = true;
     $('#bv-parque').textContent = T(PARQUES[parque].nombre);
     $('#bv-cuerpo').innerHTML = '<h2 id="bv-titulo">' + esc(T('¿Conocés los deberes y responsabilidades para ingresar al parque?')) + '</h2>' +
-      '<p>' + esc(T('Son el horario, las recomendaciones y lo que no se permite en el {p}.', { p: T(PARQUES[parque].bienvenida.nombreLargo) })) + '</p>';
+      (IDIOMA === 'es' ? '' : '<p class="bv-traduccion">' + esc(T('Esta es una traducción. Si hay diferencias, vale el texto en español.')) + '</p>') +
+      '<p>' + esc(T('Son el horario, las recomendaciones y lo que no se permite en el {p}.', { p: T(PARQUES[parque].bienvenida.nombreLargo) })) + '</p>' +
+      '<p class="bv-acepta">' + esc(T('Al continuar, confirmás que leíste el horario, las recomendaciones y lo que no se permite en el {p}, y que estás de acuerdo en cumplirlos.', { p: T(PARQUES[parque].bienvenida.nombreLargo) })) + '</p>';
     $('#bv-cuerpo').scrollTop = 0;
     $('#bv-si').focus();
   }
@@ -1963,11 +1966,32 @@ window.Idiomas.listo(function () {
     bv.foco = null;
   }
   $('#bv-siguiente').addEventListener('click', function () {
-    if (bv.paso < bv.pasos.length - 1) { bv.paso++; pintarBienvenida(); $('#bv-cuerpo').focus(); } else cerrarBienvenida();
+    if (bv.paso < bv.pasos.length - 1) { bv.paso++; pintarBienvenida(); $('#bv-cuerpo').focus(); } else aceptarNormas();
   });
   $('#bv-atras').addEventListener('click', function () { if (bv.paso > 0) { bv.paso--; pintarBienvenida(); $('#bv-cuerpo').focus(); } });
   $('#bv-saltar').addEventListener('click', preguntarDeberes);
-  $('#bv-si').addEventListener('click', cerrarBienvenida);
+  $('#bv-si').addEventListener('click', aceptarNormas);
+  // Aceptación de las normas: se guarda en este navegador, por parque, con una firma del texto oficial en español de
+  // la bienvenida. Si ese texto cambia en una versión nueva, la firma cambia y se vuelve a pedir la aceptación.
+  function firmaNormas(p) {
+    var s = JSON.stringify(PARQUES[p].bienvenida), h = 5381;
+    for (var i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0;
+    return (h >>> 0).toString(36);
+  }
+  function normasAceptadas() {
+    var a = (leerJSON(CLAVE_AJUSTES) || {}).aceptado;
+    return !!a && a[parque] === firmaNormas(parque);
+  }
+  function aceptarNormas() {
+    // Se guarda aunque sea una simulación (que no guarda los demás ajustes), igual que el idioma
+    try {
+      var g = leerJSON(CLAVE_AJUSTES) || {};
+      g.aceptado = Object.assign({}, g.aceptado); g.aceptado[parque] = firmaNormas(parque);
+      ajustes.aceptado = g.aceptado;
+      localStorage.setItem(CLAVE_AJUSTES, JSON.stringify(g));
+    } catch (e) { /* sin almacenamiento: se volverá a pedir la próxima vez */ }
+    cerrarBienvenida();
+  }
   $('#bv-leer').addEventListener('click', function () { bv.paso = 1; pintarBienvenida(); $('#bv-cuerpo').focus(); });
   $('#bv-sos').addEventListener('click', function () { cerrarBienvenida(); $('#b-emergencia').click(); });
   // Escape no se salta la pregunta: la muestra
@@ -2007,7 +2031,11 @@ window.Idiomas.listo(function () {
   $('#pi-lista').addEventListener('click', function (ev) {
     var b = ev.target.closest('button[data-idioma]'); if (!b) return;
     var c = b.getAttribute('data-idioma');
-    if (c === IDIOMA) { cerrarPantallaIdioma(); abrirBienvenida(); return; }
+    if (c === IDIOMA) {
+      guardarIdioma(c); cerrarPantallaIdioma();
+      if (!normasAceptadas()) abrirBienvenida();
+      return;
+    }
     cambiarIdioma(c, true);
   });
   $('#lista-idiomas').addEventListener('click', function (ev) {
@@ -2018,25 +2046,32 @@ window.Idiomas.listo(function () {
   });
   /** Guarda el idioma y vuelve a abrir el visor en él (?idioma=). Desde la bienvenida o la pantalla de idioma se abre
    *  en la bienvenida; desde Opciones, directo en el mapa. */
-  function cambiarIdioma(c, desdeBienvenida) {
-    // Se guarda aunque sea una simulación (que no guarda los demás ajustes)
+  /** Guarda el idioma elegido en este navegador; desde entonces la pantalla de idioma no sale al abrir.
+   *  Se guarda aunque sea una simulación (que no guarda los demás ajustes). */
+  function guardarIdioma(c) {
     try {
       var g = leerJSON(CLAVE_AJUSTES) || {}; g.idioma = c; ajustes.idioma = c;
       localStorage.setItem(CLAVE_AJUSTES, JSON.stringify(g));
-      if (!desdeBienvenida) sessionStorage.setItem('pnlq-recarga-version', '1');
     } catch (e) { /* sin almacenamiento: el idioma vale solo para esta vez, por la dirección */ }
+  }
+  function cambiarIdioma(c, desdeBienvenida) {
+    guardarIdioma(c);
+    try { if (!desdeBienvenida) sessionStorage.setItem('pnlq-recarga-version', '1'); } catch (e) { /* sin almacenamiento */ }
     var q = new URLSearchParams(location.search); q.set('idioma', c);
     location.replace(location.pathname + '?' + q.toString());
   }
-  // La opción «No mostrar al abrir» (hasta 1.11) ya no existe: la bienvenida sale siempre al abrir
+  // La opción «No mostrar al abrir» (hasta 1.11) ya no existe: ahora la bienvenida deja de salir al aceptar las normas
   if ('bienvenidaOculta' in ajustes) { delete ajustes.bienvenidaOculta; guardarAjustes(); }
   (function () {
     var q = new URLSearchParams(location.search), trasActualizar = null;
     try { trasActualizar = sessionStorage.getItem('pnlq-recarga-version'); sessionStorage.removeItem('pnlq-recarga-version'); } catch (e) { /* sin almacenamiento */ }
-    // Al abrir: primero la pantalla de idioma y luego la bienvenida. Con ?idioma= (al volver a abrir tras elegir
-    // idioma) el idioma ya está elegido y se va directo a la bienvenida.
+    // Al abrir: la pantalla de idioma solo si este navegador todavía no guardó un idioma (con ?idioma= ya está
+    // elegido), y la bienvenida solo si todavía no se aceptaron las normas de este parque en su texto actual.
+    // Las dos se pueden volver a abrir desde Opciones.
     if (!trasActualizar && !q.has('simular') && !q.has('sinbienvenida')) {
-      if (q.has('idioma')) abrirBienvenida(); else abrirPantallaIdioma();
+      var elegido = q.has('idioma') || 'idioma' in (leerJSON(CLAVE_AJUSTES) || {});
+      if (!elegido) abrirPantallaIdioma();
+      else if (!normasAceptadas()) abrirBienvenida();
     }
   })();
 

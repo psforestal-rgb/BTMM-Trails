@@ -341,6 +341,9 @@ body.simulando .sin-red{left:auto;right:var(--der)}
 .bv-atras{justify-self:start;border:2px solid var(--borde);background:var(--fondo);color:var(--texto)}
 .bv-atras[disabled]{visibility:hidden}
 .bv-siguiente{justify-self:end;border:0;background:var(--verde);color:#fff;min-width:130px;white-space:nowrap}
+.bv-nav .bv-siguiente,.bv-resp .bv-siguiente{white-space:normal;text-align:center;padding:6px 14px}
+.bv-nav .bv-siguiente{max-width:200px}
+.bv-acepta{font-weight:650;background:#eef6f0;border-radius:12px;padding:10px 12px;margin:12px 0 10px!important}
 .bv-puntos{display:flex;gap:6px;justify-content:center}
 .bv-puntos i{width:8px;height:8px;border-radius:50%;background:var(--borde)}
 .bv-puntos i.act{background:var(--verde)}

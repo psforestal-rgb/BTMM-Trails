@@ -146,7 +146,6 @@ window.Idiomas.agregar("pt", {
  "Inicio del trazado": "Início do trajeto",
  "Instalar o pegar propaganda de cualquier índole.": "Instalar ou colar propaganda de qualquer tipo.",
  "Interamericana (ruta 2)": "Interamericana (rota 2)",
- "Ir a los senderos": "Ir para as trilhas",
  "Ir directo a los senderos": "Ir direto para as trilhas",
  "La flecha está oculta.": "A seta está oculta.",
  "Las coordenadas venían en CRTM05 y se convirtieron a WGS84.": "As coordenadas estavam em CRTM05 e foram convertidas para WGS84.",
@@ -241,7 +240,6 @@ window.Idiomas.agregar("pt", {
  "Si estás perdido o no podés caminar, quedate en un lugar visible, abrigate y usá un silbato o la luz del teléfono.": "Se você estiver perdido ou não conseguir caminhar, fique em um lugar visível, agasalhe-se e use um apito ou a luz do celular.",
  "Si estás solo": "Se você está sozinho",
  "Si no, aparece al tocar SOS. Sobre el sendero, delante de tu punto, con el tiempo estimado": "Caso contrário, aparece ao tocar em SOS. Sobre a trilha, à frente do seu ponto, com o tempo estimado",
- "Sí, los conozco": "Sim, conheço",
  "Siempre disponible sin conexión": "Sempre disponível sem conexão",
  "Siguiendo": "Seguindo",
  "Siguiente": "Próximo",
@@ -301,5 +299,7 @@ window.Idiomas.agregar("pt", {
  "El trazado necesita al menos dos puntos distintos.": "O trajeto precisa de pelo menos dois pontos diferentes.",
  "Posición ficticia que recorre el sendero ida y vuelta; el GPS real no se usa.": "Posição fictícia que percorre a trilha ida e volta; o GPS real não é usado.",
  "Simulación · Salir ×": "Simulação · Sair ×",
- "SIMULACIÓN: posición ficticia de prueba, no es una ubicación real.": "SIMULAÇÃO: posição fictícia de teste, não é uma localização real."
+ "SIMULACIÓN: posición ficticia de prueba, no es una ubicación real.": "SIMULAÇÃO: posição fictícia de teste, não é uma localização real.",
+ "Al continuar, confirmás que leíste el horario, las recomendaciones y lo que no se permite en el {p}, y que estás de acuerdo en cumplirlos.": "Ao continuar, você confirma que leu o horário, as recomendações e o que não é permitido no {p}, e que concorda em cumpri-los.",
+ "Los leí y estoy de acuerdo": "Li e concordo"
 });
