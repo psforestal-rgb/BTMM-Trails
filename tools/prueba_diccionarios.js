@@ -2,7 +2,7 @@
 // Comprueba: sintaxis; claves sin repetir, iguales y en el mismo orden en todos los idiomas; marcas {…} iguales a las
 // de su clave (también cuántas veces aparecen); solo los caracteres invisibles previstos para cada idioma; controles
 // bidireccionales equilibrados antes y después de T(); en persa y árabe, el 9-1-1 y las coordenadas aislados; en
-// persa, el signo ± junto a su cifra; cifras latinas; unidades de persa (متر, کیلومتر) y de portugués (m, km);
+// persa, árabe y hebreo, el signo ± junto a su cifra; cifras latinas; unidades de persa (متر, کیلومتر) y de portugués (m, km);
 // nombres oficiales y letras I, F y B sin traducir; y las frases que arma app.js (etiquetas «Vas…», salida más
 // rápida, desvíos y paso de un sendero a otro).
 // Uso: node tools/prueba_diccionarios.js [raíz del visor]
@@ -158,12 +158,8 @@ function signosSueltos(v) {
   }
   return malos;
 }
-prueba('persa: cada ± que antecede a un valor va con él dentro de un aislamiento LRI…PDI', () => {
-  ES.forEach((k) => assert.deepStrictEqual(signosSueltos(D.fa[k]), [], 'fa: «' + k + '»'));
-  ['ar', 'he'].forEach((c) => ES.forEach((k) => {
-    const s = signosSueltos(D[c][k]);
-    if (s.length) aviso(c + ': ± separado de su cifra en «' + k + '» (pendiente, fuera de esta revisión)');
-  }));
+prueba('persa, árabe y hebreo: cada ± que antecede a un valor va con él dentro de un aislamiento LRI…PDI', () => {
+  RTL.forEach((c) => ES.forEach((k) => assert.deepStrictEqual(signosSueltos(D[c][k]), [], c + ': «' + k + '»')));
 });
 
 prueba('cifras latinas en todos los idiomas', () => {
