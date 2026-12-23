@@ -1,5 +1,5 @@
 // Flecha hacia la salida más rápida en jsdom: lado elegido, rumbo de las flechas a lo largo del sendero,
-// salto de un desvío ya visitado, aparición al tocar SOS, ocultar desde SOS, «siempre visible» en Capas y GPS impreciso.
+// salto de un desvío ya visitado, aparición al tocar SOS, ocultar desde SOS, «siempre visible» en GPS y batería y GPS impreciso.
 // Los Quetzales y Tapantí.
 // Uso: node prueba_flecha.js <raíz del visor>
 const assert = require('node:assert/strict');
@@ -88,7 +88,7 @@ const espera = ms => new Promise(r => setTimeout(r, ms));
       assert.ok(f1.ss.every(x => x <= v.a + 0.5 || x >= v.b - 0.5), 'flecha dentro del desvío visitado: ' + f1.ss.join(', '));
       assert.ok(f1.ss[0] < v.a, 'la primera flecha no saltó el desvío: ' + f1.ss[0]);
       console.log('ok   mirador visitado: hacia I las flechas saltan el desvío (s ' + f1.ss.map(x => x.toFixed(0)).join(', ') + '; desvío ' + v.a.toFixed(0) + '–' + v.b.toFixed(0) + ')');
-      // Ocultar desde SOS, volver a mostrar, «siempre visible» en Capas y GPS impreciso
+      // Ocultar desde SOS, volver a mostrar, «siempre visible» en GPS y batería y GPS impreciso
       $('#b-emergencia').click(); $('#e-flecha-b').click();
       assert.strictEqual(E.flecha, null); assert.ok(!$('.flecha-salida'));
       assert.strictEqual($('#e-flecha').textContent, 'La flecha está oculta.'); assert.strictEqual($('#e-flecha-b').textContent, 'Mostrar la flecha');
@@ -99,7 +99,7 @@ const espera = ms => new Promise(r => setTimeout(r, ms));
       $('#b-emergencia').click(); assert.ok($('#e-flecha-b').hidden, 'botón de ocultar con «siempre visible»'); $('#p-emergencia .cerrar').click();
       leer(ba, 301, 45);
       assert.ok(!$('.flecha-salida'), 'flecha con GPS de ±45 m');
-      console.log('ok   ocultar desde SOS, «siempre visible» en Capas y sin flecha con GPS impreciso');
+      console.log('ok   ocultar desde SOS, «siempre visible» en GPS y batería y sin flecha con GPS impreciso');
     } else {
       const ac = S('Arboles_Caidos'), pr = S('Principal'), pc = S('Pava_Catarata');
       ver(ac, ac.datos.longitud - 80, 'fin', /^Más rápido: salida por F · ≈ \d+ min$/, 'Árboles Caídos a 80 m de su final');

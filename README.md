@@ -76,6 +76,20 @@ Las elevaciones son del modelo de superficie (ver nota arriba).
 - La página se sirve primero desde lo guardado (desde 1.1.0), para que abra al instante con señal débil; las versiones nuevas se ofrecen con el aviso «Hay una versión nueva».
 - Los paneles **Capas** y **Fuentes y método** muestran si todo está guardado, cuántas piezas de OpenStreetMap o de la imagen satelital hay guardadas y si el navegador podría borrar lo guardado por falta de espacio. Instalado en la pantalla de inicio, el visor pide almacenamiento persistente.
 
+## Cambios en 1.18.0: mejoras de la revisión de uso y accesibilidad de 1.17.1
+
+Se aplicaron las cuatro prioridades que quedaron después de verificar, contra el código y el sitio publicado, una revisión externa de uso, intuitividad y accesibilidad hecha sobre 1.17.1. No cambia ninguna norma, horario, nombre oficial, distancia, tiempo ni las letras I, F y B, ni las palabras del texto de SOS aprobado.
+
+- **SOS.** Al abrir la ventana de emergencia el foco va directo a «Llamar al 9-1-1» (antes iba a «Cerrar»). En el paso 2 aparece «Detener GPS» mientras el GPS está activo, con la misma función que el de Opciones; la ventana sigue abierta y el foco pasa a «Obtener mi ubicación». En el paso 3, «Ver la flecha en el mapa» (solo con la flecha dibujada) cierra SOS y centra el mapa en tu punto, con acercamiento 17 o más, siguiendo la ubicación. El comienzo de cada consejo («Si estás acompañado» y «Si estás solo») va en negrita: es el mismo texto partido en dos (comienzo y resto), y cada idioma usa su traducción ya revisada partida en el mismo lugar. En japonés y chino se quita el espacio entre las dos partes.
+- **GPS y batería.** Nueva sección en el primer nivel de Opciones con «Mantener la pantalla encendida», su estado, «Flecha… siempre visible», «Pegar mi punto a la línea del sendero» y «Detener GPS». Se conservan los identificadores y lo guardado en cada teléfono. Capas queda solo con el mapa (fondo, curvas, límites y vías) y el estado sin conexión. «Fuentes y método» ahora manda a Opciones → GPS y batería.
+- **Accesibilidad.** El nombre del sendero en Opciones pasa de h1 a h3, con el mismo aspecto. SOS e idioma de la bienvenida y de la pantalla de idioma, y «Ir a los senderos», miden 44 px de alto. Tab y Mayús+Tab no salen de la ventana abierta (paneles, bienvenida, pantalla y panel de idioma). «Idioma original» lleva el lang y el dir del idioma de la interfaz, en el que está escrito. El borde de «Leerlos» y «Atrás» pasa de #d7e4de (1,31:1 sobre blanco) a #6f857b (3,95:1).
+- **Cómo leer el mapa.** Nueva ventana desde Opciones con I y F, el punto azul y su círculo de precisión, el punto hueco del punto pegado y el círculo hueco del perfil, las tres flechas hacia la salida, la B (solo en Los Quetzales) y el aviso de propiedad privada al final de Ojo de Agua (solo en Los Quetzales).
+- **Instalación.** Opciones explica cómo tenerlo como aplicación en Android e iPhone; la línea se oculta si el visor ya está instalado (`display-mode: standalone` o `navigator.standalone`).
+- **«Ir a los senderos»** reemplaza a «Ir directo a los senderos», que no era exacto porque antes pregunta por los deberes. Se reusa la clave y las traducciones que ya existían para ese texto.
+- **Aviso de versión nueva:** «Hay una versión nueva ya descargada. Tocá para usarla; no necesita señal.» El aviso solo aparece cuando la versión nueva ya quedó guardada.
+- **Traducciones.** Los 12 textos nuevos (títulos, botón de la flecha, aviso de versión, instalación y los seis puntos de «Cómo leer el mapa») los tradujo Claude (IA) a los 11 idiomas y no los revisaron hablantes. Los 14 fragmentos de los consejos de SOS vienen de traducciones que ya estaban revisadas. Diccionarios: 314 claves por idioma.
+- Nueva prueba `tools/prueba-interfaz/prueba_accesibilidad.js`; `prueba_emergencia.js` comprueba además el foco en el 9-1-1, «Ver la flecha en el mapa» y «Detener GPS» en SOS, y `prueba_pantalla.js` usa la opción en su nuevo lugar.
+
 ## Cambios en 1.17.1: correcciones verificadas de la revisión de localización de 1.17.0
 
 - Se aplicaron 37 de las 38 sustituciones marcadas como seguras en una revisión externa de la localización hecha sobre el commit e3a8213 (persa 18 de 19, portugués 11, inglés, francés, alemán, italiano, ruso y hebreo 1 cada uno, japonés 2), después de cotejar cada una con su clave en español, con el texto anterior y con el uso en `js/app.js`. Entre ellas: en persa, el aviso para iPhone dice que la ubicación se lee al operador; el título «Tu ubicación para dictar» dice que se comunica por teléfono; «Sobre el mapa» ya no se lee «acerca del mapa»; «un trazado» ya no se puede leer «turco»; la salida «pasando por» la letra; y el aviso de riesgo de Tapantí (también en portugués) describe una zona peligrosa ante los fenómenos naturales. En hebreo y japonés la aceptación dice que la persona confirma al continuar. No cambia ninguna norma, horario, distancia ni nombre oficial.
@@ -440,4 +454,5 @@ node prueba_vias.js "$(cd ../.. && pwd)"
 node prueba_privado.js "$(cd ../.. && pwd)"
 node prueba_toque.js "$(cd ../.. && pwd)"
 node prueba_idiomas.js "$(cd ../.. && pwd)"
+node prueba_accesibilidad.js "$(cd ../.. && pwd)"
 ```

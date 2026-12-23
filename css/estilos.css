@@ -127,7 +127,7 @@ body.simulando .sin-red{left:auto;right:var(--der)}
 .p-toque{fill:transparent;cursor:crosshair}
 .ficha{border-radius:16px;background:var(--fondo-2);padding:12px 14px}
 .h-tipo{color:var(--verde-2);font-weight:700;font-size:11px;letter-spacing:.06em;text-transform:uppercase}
-.ficha h1{font-size:18px;margin:3px 0;overflow-wrap:anywhere}
+.ficha h3{font-size:18px;margin:3px 0;overflow-wrap:anywhere}
 .ficha p,.ritmo-nota{margin:6px 0 0;color:var(--texto-2);font-size:13px;line-height:1.45}
 .ficha p:empty{display:none}
 .ritmo{margin:15px 0 0;border:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;min-width:0}
@@ -327,7 +327,7 @@ body.simulando .sin-red{left:auto;right:var(--der)}
 .bv-fuente{font-size:12.5px;color:var(--texto-2);line-height:1.4;margin-top:14px!important}
 .bv-fuente a{color:var(--texto-2)}
 .bv-pie{border-top:1px solid var(--borde);padding-top:8px}
-.bv-sos{flex:none;height:40px;width:48px;border:0;border-radius:12px;background:#c62828;color:#fff;font:800 13px/1 system-ui,sans-serif;letter-spacing:.5px;cursor:pointer}
+.bv-sos{flex:none;height:44px;width:50px;border:0;border-radius:12px;background:#c62828;color:#fff;font:800 13px/1 system-ui,sans-serif;letter-spacing:.5px;cursor:pointer}
 .bv-cab .bv-parque{flex:1;min-width:0}
 .bv-saltar[hidden]{display:none}
 /* Pregunta de deberes: dos respuestas en lugar de Atrás / Siguiente */
@@ -338,7 +338,7 @@ body.simulando .sin-red{left:auto;right:var(--der)}
 .bv-pie{padding-top:10px}
 .bv-nav{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:8px}
 .bv-atras,.bv-siguiente{min-height:50px;border-radius:14px;font:700 16px/1.1 system-ui,sans-serif;cursor:pointer;padding:0 14px}
-.bv-atras{justify-self:start;border:2px solid var(--borde);background:var(--fondo);color:var(--texto)}
+.bv-atras{justify-self:start;border:2px solid #6f857b;background:var(--fondo);color:var(--texto)}
 .bv-atras[disabled]{visibility:hidden}
 .bv-siguiente{justify-self:end;border:0;background:var(--verde);color:#fff;min-width:130px;white-space:nowrap}
 .bv-nav .bv-siguiente,.bv-resp .bv-siguiente{white-space:normal;text-align:center;padding:6px 14px}
@@ -366,7 +366,7 @@ body.simulando .sin-red{left:auto;right:var(--der)}
 .b-idioma span{display:flex;flex-direction:column;line-height:1.25}
 .b-idioma b{font-size:15.5px}
 .b-idioma small{font-size:13px;color:var(--texto-2)}
-.bv-idioma{flex:none;display:flex;align-items:center;gap:5px;height:40px;padding:0 10px;border:2px solid var(--verde);border-radius:12px;background:#eef6f0;color:var(--verde);font:800 13px/1 system-ui,sans-serif;cursor:pointer}
+.bv-idioma{flex:none;display:flex;align-items:center;gap:5px;height:44px;padding:0 10px;border:2px solid var(--verde);border-radius:12px;background:#eef6f0;color:var(--verde);font:800 13px/1 system-ui,sans-serif;cursor:pointer}
 .bv-idioma svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.9}
 .solo-lector{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .bv-cab{gap:8px}
@@ -396,3 +396,27 @@ html:lang(zh-Hans) body{font-family:system-ui,-apple-system,"PingFang SC","Noto 
 html:lang(he) body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Hebrew",Arial,sans-serif}
 html:lang(ar) body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Arabic","Noto Naskh Arabic",Tahoma,sans-serif}
 html:lang(fa) body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Vazirmatn,"Noto Sans Arabic","Noto Naskh Arabic",Tahoma,sans-serif}
+/* ── 1.18.0 ── */
+/* «Ir a los senderos»: al menos 44 px de alto para tocarlo */
+.bv-saltar{min-height:44px;display:inline-flex;align-items:center;justify-content:flex-end}
+/* GPS y batería, en el primer nivel de Opciones */
+.gps-bateria{margin:16px 0 4px}
+.gps-bateria .offline{margin:0 0 4px 32px}
+html[dir=rtl] .gps-bateria .offline{margin:0 32px 4px 0}
+/* SOS: Detener GPS en rojo, como en Opciones; el comienzo de cada consejo en negrita */
+.e-acciones button.peligro{border-color:#91243d;color:#91243d}
+.e-lista b{font-weight:750}
+/* Cómo leer el mapa */
+.leyenda{list-style:none;margin:4px 0 8px;padding:0}
+.leyenda li{display:grid;grid-template-columns:64px 1fr;column-gap:10px;align-items:start;padding:10px 0;border-top:1px solid var(--borde)}
+.leyenda li:first-child{border-top:0}
+.leyenda li[hidden]{display:none}
+.leyenda p{grid-column:2;margin:0 0 4px;font-size:14px;line-height:1.45;color:var(--texto)}
+.ley-marca{grid-row:span 2;display:flex;gap:4px;align-items:center;justify-content:center;min-height:30px;direction:ltr}
+.ley-ext{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;color:#fff;font:700 12px/1 system-ui,sans-serif;font-style:normal;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4)}
+.ley-yo{display:block;width:16px;height:16px;border-radius:50%;background:var(--azul);border:3px solid #fff;box-shadow:0 0 0 7px rgba(26,115,232,.18),0 1px 3px rgba(0,0,0,.4)}
+.ley-hueco{display:block;width:10px;height:10px;border-radius:50%;background:#fff;border:2px solid #1a73e8;box-shadow:12px 0 0 -4px #1a73e8,22px 0 0 -4px #1a73e8;margin-right:22px}
+.ley-flecha{position:relative;display:block;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 0 0 2px #1d5c3a,0 1px 3px rgba(0,0,0,.35)}
+.ley-flecha::before{content:"";position:absolute;left:5px;top:4px;width:12px;height:14px;background:#1d5c3a;clip-path:polygon(50% 0,100% 60%,68% 60%,68% 100%,32% 100%,32% 60%,0 60%)}
+.ley-ref{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#8a4b00;color:#fff;font:700 12px/1 system-ui,sans-serif;font-style:normal;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.4)}
+.ley-aviso{display:grid;place-items:center;width:24px;height:24px;border-radius:6px;background:#b3261e;color:#fff;font:800 15px/1 system-ui,sans-serif;font-style:normal}

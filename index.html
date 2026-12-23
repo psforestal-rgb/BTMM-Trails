@@ -98,12 +98,11 @@
     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.7 2.6 15.3 0 18M12 3c-2.6 2.7-2.6 15.3 0 18"/></svg><span data-sin-traducir><b>Idioma · Language</b><small id="b-idioma-actual">Español</small></span></button>
   <div class="ficha">
     <span id="h-tipo" class="h-tipo"></span>
-    <h1 id="h-nombre">Senderos</h1>
+    <h3 id="h-nombre">Senderos</h3>
     <p id="h-resumen"></p>
     <p id="h-extra"></p>
     <label id="h-elev-archivo" class="h-check" hidden><input id="chk-elev-archivo" type="checkbox"> Usar la elevación del archivo</label>
     <button id="h-borrar" class="b-texto peligro" hidden>Quitar este trazado del teléfono</button>
-    <button id="b-detener" class="b-texto peligro" hidden>Detener GPS</button>
   </div>
   <fieldset class="ritmo">
     <legend>Ritmo de caminata</legend>
@@ -113,9 +112,19 @@
     <label><input type="radio" name="ritmo" value="1.2"><span>Rápido</span></label>
   </fieldset>
   <p id="ritmo-nota" class="ritmo-nota"></p>
+  <fieldset class="opciones gps-bateria">
+    <legend>GPS y batería</legend>
+    <label><input id="chk-pantalla" type="checkbox"> Mantener la pantalla encendida con el GPS activo <small>Con la pantalla apagada el navegador pausa el GPS. Gasta más batería; al salir del visor la pantalla vuelve a apagarse sola.</small></label>
+    <p id="pantalla-estado" role="status" class="offline"></p>
+    <label><input id="chk-flecha" type="checkbox"> Flecha hacia la salida más rápida siempre visible <small>Si no, aparece al tocar SOS. Sobre el sendero, delante de tu punto, con el tiempo estimado</small></label>
+    <label><input id="chk-adherir" type="checkbox"> Pegar mi punto a la línea del sendero <small>Solo a 25 m o menos y con GPS de ±30 m o mejor</small></label>
+    <button id="b-detener" class="b-texto peligro" hidden>Detener GPS</button>
+  </fieldset>
   <div class="opciones-lista">
     <button id="b-capas" aria-haspopup="dialog">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l9-5 9 5-9 5zM3 12l9 5 9-5M3 17l9 5 9-5"/></svg>Capas del mapa</button>
+    <button id="b-leyenda" aria-haspopup="dialog">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/></svg>Cómo leer el mapa</button>
     <button id="b-otro-parque">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 20 9 7l4 7 3-4 6 10z" stroke-linejoin="round"/><path d="M7 4h4M9 2v4"/></svg><span id="b-otro-parque-txt">Ver otro parque</span></button>
     <button id="b-importar">
@@ -126,6 +135,7 @@
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7v.5"/></svg>Fuentes y método</button>
   </div>
   <p id="m-sin-conexion" role="status" class="offline"></p>
+  <p id="m-instalar" class="p-nota" hidden>Para tenerlo como aplicación: en Android, abrí el menú del navegador y elegí instalar o agregar a la pantalla principal. En iPhone, en Safari, tocá Compartir y elegí agregar a la pantalla de inicio.</p>
   <small class="version">Senderos PN Los Quetzales y PN Tapantí · <span id="m-version"></span></small>
 </div>
 
@@ -136,7 +146,7 @@
       <button id="bv-idioma" class="bv-idioma" type="button" aria-haspopup="dialog" aria-controls="p-idioma" aria-label="Idioma · Language" title="Idioma · Language">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.7 2.6 15.3 0 18M12 3c-2.6 2.7-2.6 15.3 0 18"/></svg><span id="bv-idioma-cod">ES</span></button>
       <span id="bv-parque" class="bv-parque solo-lector"></span>
-      <button id="bv-saltar" class="bv-saltar" type="button">Ir directo a los senderos</button>
+      <button id="bv-saltar" class="bv-saltar" type="button">Ir a los senderos</button>
     </div>
     <div id="bv-cuerpo" class="bv-cuerpo" tabindex="-1"></div>
     <div class="bv-pie">
@@ -179,28 +189,29 @@
     <li><a id="e-911" class="b-911" href="tel:911">Llamar al 9-1-1</a>
       <p class="p-nota">Desde un Android compatible, el 9-1-1 recibe tu ubicación durante la llamada. Desde iPhone todavía no, así que hay que dictarla.</p></li>
     <li><h3 class="p-sub">Tu ubicación para dictar</h3>
-      <p id="e-ubicacion" class="e-ubicacion" role="status"></p>
+      <p id="e-ubicacion" class="e-ubicacion" role="status" tabindex="-1"></p>
       <div class="e-acciones">
         <button id="e-gps" type="button" hidden>Obtener mi ubicación</button>
         <button id="e-copiar" type="button">Copiar</button>
         <button id="e-enviar" type="button">Enviar por mensaje</button>
+        <button id="e-detener" class="peligro" type="button" hidden>Detener GPS</button>
       </div></li>
     <li><h3 class="p-sub">Camino a la salida</h3>
       <p id="e-flecha" class="p-nota" role="status"></p>
-      <div class="e-acciones"><button id="e-flecha-b" type="button">Ocultar la flecha</button></div></li>
+      <div class="e-acciones"><button id="e-ver-flecha" type="button" hidden>Ver la flecha en el mapa</button><button id="e-flecha-b" type="button">Ocultar la flecha</button></div></li>
   </ol>
   <h3 class="p-sub">Si estás acompañado</h3>
   <ul class="e-lista">
-    <li>Una persona se queda con quien necesita ayuda. Si está herida, no la muevan, salvo que corra un peligro mayor.</li>
-    <li>Otra persona llama al 9-1-1 y da la ubicación de esta pantalla. Si no hay señal, camina por el sendero hacia la salida hasta tenerla y vuelve a llamar.</li>
-    <li>Mantengan a la persona abrigada y seca: en estos bosques de altura, la lluvia y el viento enfrían rápido.</li>
+    <li><b>Una persona se queda con quien necesita ayuda.</b> Si está herida, no la muevan, salvo que corra un peligro mayor.</li>
+    <li><b>Otra persona llama al 9-1-1 y da la ubicación de esta pantalla.</b> Si no hay señal, camina por el sendero hacia la salida hasta tenerla y vuelve a llamar.</li>
+    <li><b>Mantengan a la persona abrigada y seca:</b> en estos bosques de altura, la lluvia y el viento enfrían rápido.</li>
   </ul>
   <h3 class="p-sub">Si estás solo</h3>
   <ul class="e-lista">
-    <li>Detenete y quedate en el sendero. No tomés atajos por el bosque ni bajés por quebradas.</li>
-    <li>Llamá al 9-1-1. Si la llamada no entra, mandá tu ubicación por mensaje a alguien de confianza. El mensaje puede salir cuando aparezca señal.</li>
-    <li>Si estás perdido o no podés caminar, quedate en un lugar visible, abrigate y usá un silbato o la luz del teléfono.</li>
-    <li>Ahorrá batería: bajá el brillo y, cuando ya diste tu ubicación, tocá «Detener GPS».</li>
+    <li><b>Detenete y quedate en el sendero.</b> No tomés atajos por el bosque ni bajés por quebradas.</li>
+    <li><b>Llamá al 9-1-1.</b> Si la llamada no entra, mandá tu ubicación por mensaje a alguien de confianza. El mensaje puede salir cuando aparezca señal.</li>
+    <li><b>Si estás perdido o no podés caminar,</b> quedate en un lugar visible, abrigate y usá un silbato o la luz del teléfono.</li>
+    <li><b>Ahorrá batería:</b> bajá el brillo y, cuando ya diste tu ubicación, tocá «Detener GPS».</li>
   </ul>
 </div>
 
@@ -227,21 +238,33 @@
   </fieldset>
   <fieldset class="opciones">
     <legend>Sobre el mapa</legend>
-    <label><input id="chk-adherir" type="checkbox"> Pegar mi punto a la línea del sendero <small>Solo a 25 m o menos y con GPS de ±30 m o mejor</small></label>
     <label><input id="chk-curvas" type="checkbox"> Curvas de nivel cada 20 m <small>Maestras cada 100 m</small></label>
     <label><input id="chk-limites" type="checkbox"> Límites de áreas silvestres protegidas <small>Línea discontinua · SINAC 2023</small></label>
     <label id="o-vias"><input id="chk-vias" type="checkbox"> Carretera Interamericana y camino a Providencia <small>Gris: carretera asfaltada · café: camino de lastre · OpenStreetMap</small></label>
   </fieldset>
-  <fieldset class="opciones">
-    <legend>GPS</legend>
-    <label><input id="chk-flecha" type="checkbox"> Flecha hacia la salida más rápida siempre visible <small>Si no, aparece al tocar SOS. Sobre el sendero, delante de tu punto, con el tiempo estimado</small></label>
-    <label><input id="chk-pantalla" type="checkbox"> Mantener la pantalla encendida con el GPS activo <small>Con la pantalla apagada el navegador pausa el GPS. Gasta más batería; al salir del visor la pantalla vuelve a apagarse sola.</small></label>
-  </fieldset>
-  <p id="pantalla-estado" role="status" class="offline"></p>
   <p class="p-nota">Tocá un sendero en el mapa para ver, desde ese punto, la distancia y el tiempo al inicio y al final, y la altitud. Tus coordenadas para una emergencia están en el botón SOS.</p>
   <h3 class="p-sub">Sin conexión</h3>
   <p id="c-sin-conexion" class="offline"></p>
   <p class="p-nota">Para tener OpenStreetMap o la imagen satelital en el parque, elegí esa capa con conexión y recorré con el dedo las zonas y los acercamientos que vas a usar: se guardan las que ves (hasta unas 1 500 piezas). El relieve no necesita este paso.</p>
+</div>
+
+<div id="p-leyenda" class="panel" role="dialog" aria-modal="true" aria-labelledby="t-leyenda" hidden>
+  <div class="p-cab"><h2 id="t-leyenda">Cómo leer el mapa</h2><button class="cerrar" aria-label="Cerrar">✕</button></div>
+  <ul class="leyenda">
+    <li><span class="ley-marca" aria-hidden="true" data-sin-traducir><i class="ley-ext" style="background:#206843">I</i><i class="ley-ext" style="background:#9d2048">F</i></span>
+      <p>Inicio y final del sendero elegido.</p></li>
+    <li><span class="ley-marca" aria-hidden="true" data-sin-traducir><i class="ley-yo"></i></span>
+      <p>Tu ubicación. El círculo celeste alrededor muestra la precisión del GPS.</p></li>
+    <li><span class="ley-marca" aria-hidden="true" data-sin-traducir><i class="ley-hueco"></i></span>
+      <p>Cuando tu punto se pega al sendero, un punto hueco unido por una línea punteada muestra dónde te ubicó el GPS.</p>
+      <p>En el perfil, un círculo hueco marca el punto del sendero más cercano cuando estás a más de 25 m o la precisión del GPS pasa de 30 m.</p></li>
+    <li><span class="ley-marca" aria-hidden="true" data-sin-traducir><i class="ley-flecha"></i></span>
+      <p>Tres flechas sobre el sendero, delante de tu punto, señalan hacia dónde caminar para llegar antes a la salida, con el tiempo estimado. Aparecen al tocar SOS, o siempre si lo elegís en «GPS y batería».</p></li>
+    <li id="ley-b"><span class="ley-marca" aria-hidden="true" data-sin-traducir><i class="ley-ref">B</i></span>
+      <p>B: el final de Barajas, sobre el sendero Ojo de Agua.</p></li>
+    <li id="ley-privado"><span class="ley-marca" aria-hidden="true" data-sin-traducir><i class="ley-aviso">!</i></span>
+      <p>Al pasar 25 m del final de Ojo de Agua aparece el aviso «Propiedad privada»: desde ahí el camino es privado. Regresá al sendero.</p></li>
+  </ul>
 </div>
 
 <div id="p-info" class="panel ancho" role="dialog" aria-modal="true" aria-labelledby="t-info" hidden>
@@ -267,14 +290,14 @@
     <h3>Mapa</h3>
     <p>Relieve y curvas de nivel generados del mismo modelo Copernicus (curvas cada 20 m sobre el modelo suavizado). Límites: <span id="i-limites">SINAC, Áreas Silvestres Protegidas versión 2023</span>. Podés comprobar qué quedó guardado en Opciones. En Los Quetzales, la carretera Interamericana (ruta 2) y el camino a Providencia («Calle Los Quetzales» en OpenStreetMap) vienen de OpenStreetMap, leídos el 22 de diciembre de 2026 (vías 31735054, 114471467, 860760090 y 860760089; © colaboradores de OpenStreetMap, licencia ODbL). La Interamericana está simplificada a unos 9 m y el tramo de Providencia a unos 3 m; el tramo que pasa junto a los senderos conserva todos sus puntos. Se guardan con el visor y se ven sin conexión. Son de referencia: no cuentan para el sendero activo, las distancias ni el aviso de salida. OpenStreetMap y la imagen de Esri necesitan conexión. Sin ella solo se ven las zonas que ya se miraron antes.</p>
     <h3>Ubicación</h3>
-    <p>Se usa el GPS del teléfono con alta precisión y sin lecturas guardadas. Cada lectura pasa por un filtro que pesa según la precisión que informa el teléfono: una de ±5 m mueve el punto casi por completo y una de ±40 m solo un poco, lo que reduce el temblor cuando estás quieto con un retraso de pocos metros al caminar (el filtro suaviza menos cuando el GPS informa más velocidad). Una lectura mucho peor que la estimación reciente (por ejemplo, ubicación por red de ±500 m) se ignora. Un salto de más de 50 m que no cabe en la precisión de las lecturas no mueve el punto hasta que una segunda lectura, cercana al salto, lo confirma; si la siguiente vuelve al sendero, el salto se olvida, y si llegan tres lecturas seguidas lejos de la estimación sin confirmarse entre sí, se acepta la última. Con lecturas cada segundo, la espera es de un segundo y el seguimiento normal no espera nada. Con la pantalla apagada o el visor en segundo plano el navegador pausa el GPS; por eso, mientras el GPS está activo, el visor pide mantener la pantalla encendida (opción en Capas) y el teléfono la vuelve a apagar al salir del visor. Bajo dosel denso la precisión suele empeorar a 10–30 m o más; el círculo azul muestra la precisión de la última lectura, y por encima de ±30 m aparece un aviso.</p>
-    <p>Con GPS válido sobre un sendero, tres flechas sobre la línea, delante de tu punto, señalan hacia dónde caminar para llegar antes a la salida (el inicio de Ojo de Agua en Los Quetzales y el de Principal en Tapantí), con el tiempo estimado a tu ritmo. Se elige el lado con menor tiempo entre los que llevan a la salida. Aparecen al tocar SOS y siguen en el mapa al cerrar esa ventana (se ocultan desde la misma ventana); en Capas se pueden dejar siempre visibles.</p>
+    <p>Se usa el GPS del teléfono con alta precisión y sin lecturas guardadas. Cada lectura pasa por un filtro que pesa según la precisión que informa el teléfono: una de ±5 m mueve el punto casi por completo y una de ±40 m solo un poco, lo que reduce el temblor cuando estás quieto con un retraso de pocos metros al caminar (el filtro suaviza menos cuando el GPS informa más velocidad). Una lectura mucho peor que la estimación reciente (por ejemplo, ubicación por red de ±500 m) se ignora. Un salto de más de 50 m que no cabe en la precisión de las lecturas no mueve el punto hasta que una segunda lectura, cercana al salto, lo confirma; si la siguiente vuelve al sendero, el salto se olvida, y si llegan tres lecturas seguidas lejos de la estimación sin confirmarse entre sí, se acepta la última. Con lecturas cada segundo, la espera es de un segundo y el seguimiento normal no espera nada. Con la pantalla apagada o el visor en segundo plano el navegador pausa el GPS; por eso, mientras el GPS está activo, el visor pide mantener la pantalla encendida (opción en Opciones → GPS y batería) y el teléfono la vuelve a apagar al salir del visor. Bajo dosel denso la precisión suele empeorar a 10–30 m o más; el círculo azul muestra la precisión de la última lectura, y por encima de ±30 m aparece un aviso.</p>
+    <p>Con GPS válido sobre un sendero, tres flechas sobre la línea, delante de tu punto, señalan hacia dónde caminar para llegar antes a la salida (el inicio de Ojo de Agua en Los Quetzales y el de Principal en Tapantí), con el tiempo estimado a tu ritmo. Se elige el lado con menor tiempo entre los que llevan a la salida. Aparecen al tocar SOS y siguen en el mapa al cerrar esa ventana (se ocultan desde la misma ventana); en Opciones → GPS y batería se pueden dejar siempre visibles.</p>
     <p>Al pasar más de 25 m el final de Ojo de Agua, un aviso indica que desde ahí el camino sigue por propiedad privada. Solo aparece si venías por el sendero.</p>
-    <p>Con «Pegar mi punto a la línea del sendero» (activado de inicio, en Opciones), si la lectura es reciente, tiene ±30 m o mejor y queda a 25 m o menos del trazado, el punto azul se dibuja en el punto más cercano de la línea. Un punto hueco unido por una línea punteada muestra dónde ubicó el GPS. El círculo de precisión sigue alrededor de la lectura del GPS. Entre dos vértices del trazado la línea es recta, y hay tramos de hasta <span id="i-sep">—</span> m entre vértices, así que en curvas cerradas el punto pegado puede quedar algunos metros fuera del camino real.</p>
+    <p>Con «Pegar mi punto a la línea del sendero» (activado de inicio, en Opciones → GPS y batería), si la lectura es reciente, tiene ±30 m o mejor y queda a 25 m o menos del trazado, el punto azul se dibuja en el punto más cercano de la línea. Un punto hueco unido por una línea punteada muestra dónde ubicó el GPS. El círculo de precisión sigue alrededor de la lectura del GPS. Entre dos vértices del trazado la línea es recta, y hay tramos de hasta <span id="i-sep">—</span> m entre vértices, así que en curvas cerradas el punto pegado puede quedar algunos metros fuera del camino real.</p>
     <p>Aviso de salida: aparece si estás a más de 25 m de todos los senderos oficiales durante al menos 10 segundos seguidos, con lecturas de ±30 m o mejor, después de haber estado a 20 m o menos de un sendero. No aparece antes de llegar al sendero ni más allá de su inicio o su final (accesos y parqueos). Se oculta solo al volver a 20 m o menos. «Cerrar» lo oculta hasta que vuelvas al sendero; si salís de nuevo, aparece otra vez. Con precisión de ±30 m la distancia puede tener un error parecido, por eso se espera a que la salida se mantenga.</p>
     <p>Cuando avanzás al menos 15 m en el mismo sentido durante 30 s, la tarjeta del extremo hacia el que vas se resalta en verde. El visor calcula tu avance en el teléfono y no guarda tu historial de posiciones. Los mapas externos solicitan imágenes de la zona visible cuando hay conexión.</p>
     <h3>Bienvenida y normas</h3>
-    <p>La pantalla de bienvenida copia el horario, las recomendaciones y las prohibiciones de la página oficial de cada parque en el sitio del SINAC (consultadas el 22 de diciembre de 2026). No agrega normas que no estén ahí. Si cambian, vale lo que diga la administración del parque. La primera vez que se abre el visor en un navegador se elige el idioma y luego sale la bienvenida. «Ir directo a los senderos» pregunta antes si conocés los deberes y responsabilidades para ingresar al parque: «Los leí y estoy de acuerdo» va al mapa y «Leerlos», a las recomendaciones y lo que no se permite. En esa pregunta y al final de la bienvenida, un texto aclara que, al continuar, confirmás que leíste el horario, las recomendaciones y lo que no se permite, y que estás de acuerdo en cumplirlos. El navegador guarda el idioma y esa aceptación (por parque), y desde entonces el visor abre directo en el mapa. Si el texto de la bienvenida cambia en una versión nueva, se vuelve a pedir la aceptación. Esa aceptación queda solo en este teléfono: el visor no la envía a ningún lado. Desde la bienvenida, el botón SOS abre la ventana de emergencia. Se vuelve a abrir en Opciones → Bienvenida y normas del parque.</p>
+    <p>La pantalla de bienvenida copia el horario, las recomendaciones y las prohibiciones de la página oficial de cada parque en el sitio del SINAC (consultadas el 22 de diciembre de 2026). No agrega normas que no estén ahí. Si cambian, vale lo que diga la administración del parque. La primera vez que se abre el visor en un navegador se elige el idioma y luego sale la bienvenida. «Ir a los senderos» pregunta antes si conocés los deberes y responsabilidades para ingresar al parque: «Los leí y estoy de acuerdo» va al mapa y «Leerlos», a las recomendaciones y lo que no se permite. En esa pregunta y al final de la bienvenida, un texto aclara que, al continuar, confirmás que leíste el horario, las recomendaciones y lo que no se permite, y que estás de acuerdo en cumplirlos. El navegador guarda el idioma y esa aceptación (por parque), y desde entonces el visor abre directo en el mapa. Si el texto de la bienvenida cambia en una versión nueva, se vuelve a pedir la aceptación. Esa aceptación queda solo en este teléfono: el visor no la envía a ningún lado. Desde la bienvenida, el botón SOS abre la ventana de emergencia. Se vuelve a abrir en Opciones → Bienvenida y normas del parque.</p>
     <h3>Sin conexión</h3>
     <p id="i-sin-conexion" class="offline"></p>
     <p>La primera vez que se abre con señal, el visor guarda la aplicación y los datos de los dos parques (unos 2,8 MB; menos si el servidor los comprime). Cada archivo lleva una huella de su contenido: al publicar una versión nueva, el teléfono baja solo los archivos que cambiaron y copia los demás de lo ya guardado. Todo lo guardado se comprueba contra su huella, así no se mezclan archivos de dos versiones; si algo no coincide, se sigue usando la versión anterior completa y la actualización se intenta otra vez más tarde.</p>
@@ -292,7 +315,7 @@
   <button id="fs-cerrar" class="fs-cerrar" type="button">Cerrar</button>
 </div>
 <div id="aviso" class="aviso" role="status" hidden></div>
-<button id="actualizar" class="actualizar" hidden>Hay una versión nueva. Tocá para actualizar.</button>
+<button id="actualizar" class="actualizar" hidden>Hay una versión nueva ya descargada. Tocá para usarla; no necesita señal.</button>
 
 <script src="vendor/leaflet/leaflet.js"></script>
 <script src="js/nucleo.js"></script>

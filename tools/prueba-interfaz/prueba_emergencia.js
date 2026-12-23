@@ -1,5 +1,6 @@
 // Botón de emergencias en jsdom: texto aprobado, llamada al 9-1-1, ubicación para dictar (sin GPS, esperando,
-// sobre Barajas y fuera del sendero), copiar y enviar por mensaje.
+// sobre Barajas y fuera del sendero), copiar y enviar por mensaje. Desde 1.18.0: foco en el 9-1-1 al abrir, «Ver la flecha
+// en el mapa» y «Detener GPS» dentro de SOS.
 // Uso: node prueba_emergencia.js <raíz del visor>
 const assert = require('node:assert/strict');
 const { JSDOM, VirtualConsole, ResourceLoader } = require('jsdom');
@@ -30,6 +31,8 @@ const espera = ms => new Promise(r => setTimeout(r, ms));
   $('#b-emergencia').click();
   assert.ok(!$('#p-emergencia').hidden);
   assert.strictEqual($('#e-911').getAttribute('href'), 'tel:911');
+  assert.strictEqual(w.document.activeElement, $('#e-911'), 'al abrir SOS el foco no está en el 9-1-1');
+  assert.ok($('#e-detener').hidden && $('#e-ver-flecha').hidden, 'Detener GPS o Ver la flecha visibles sin GPS');
   // Texto aprobado
   const texto = t('#p-emergencia');
   for (const frase of [
@@ -72,11 +75,35 @@ const espera = ms => new Promise(r => setTimeout(r, ms));
   $('#e-enviar').click(); await espera(20);
   assert.strictEqual(compartido[0].text, u);
   console.log('ok   sobre Barajas:\n' + u.replace(/^/gm, '     '));
+  // Con el GPS activo y la flecha dibujada: «Detener GPS» y «Ver la flecha en el mapa» visibles
+  assert.ok(!$('#e-detener').hidden, '«Detener GPS» oculto con el GPS activo');
+  assert.ok(E.flecha && !$('#e-ver-flecha').hidden, '«Ver la flecha en el mapa» oculto con la flecha dibujada');
+  w.VisorPNLQ.mapa.setView([9.6, -83.8], 13);
+  $('#e-ver-flecha').click();
+  assert.ok($('#p-emergencia').hidden, '«Ver la flecha» no cerró SOS');
+  assert.ok(E.siguiendo, '«Ver la flecha» no sigue la ubicación');
+  await espera(400);
+  const mp = w.VisorPNLQ.mapa, m = E.marca || [E.posicion.lat, E.posicion.lon];
+  // centrarEn deja el punto en el centro del área libre (descontando la hoja y los botones), no en el centro exacto;
+  // en jsdom el mapa no tiene tamaño real, así que se mide la distancia al centro
+  assert.ok(mp.getZoom() >= 17 && mp.distance(mp.getCenter(), m) < 300, 'no centró en tu punto: ' + mp.distance(mp.getCenter(), m).toFixed(0) + ' m, zoom ' + mp.getZoom());
+  assert.ok(w.document.querySelectorAll('.flecha-salida').length > 0, 'la flecha no sigue en el mapa');
+  console.log('ok   «Ver la flecha en el mapa» cierra SOS, centra en tu punto (zoom ' + mp.getZoom() + ', a ' + mp.distance(mp.getCenter(), m).toFixed(0) + ' m del centro) y la flecha sigue');
+  $('#b-emergencia').click();
+  assert.strictEqual(w.document.activeElement, $('#e-911'));
   // Fuera del sendero (~110 m al este): sin «salida», con la distancia al sendero
   for (let i = 0; i < 15; i++) leer(300, 0.001);
   const u2 = $('#e-ubicacion').textContent.split('\n');
   assert.match(u2[1], /^A \d+ m del sendero .* en línea recta\.$/);
   console.log('ok   fuera del sendero: ' + u2[1]);
+  // «Detener GPS» desde SOS: apaga el GPS, la ventana sigue abierta y el foco pasa a «Obtener mi ubicación»
+  $('#e-detener').click();
+  assert.strictEqual(E.vigilancia, null, 'no detuvo el GPS');
+  assert.ok(!$('#p-emergencia').hidden, 'cerró SOS al detener el GPS');
+  assert.ok($('#e-detener').hidden && !$('#e-gps').hidden);
+  assert.strictEqual(w.document.activeElement, $('#e-gps'));
+  assert.match(t('#e-ubicacion'), /^Sin ubicación: el GPS está apagado/);
+  console.log('ok   «Detener GPS» en SOS apaga el GPS sin cerrar la ventana; el foco queda en «Obtener mi ubicación»');
   console.log('ERRORES:', err.length ? '\n' + err.join('\n') : 'ninguno');
   process.exit(err.length ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

@@ -7,7 +7,12 @@ window.Idiomas.listo(function () {
   var I = window.Idiomas, T = I.T, IDIOMA = I.actual();
   I.aplicar();
   I.traducirDOM(document.body);
-  var VERSION = '1.17.1';
+  // En japonés y chino las oraciones van seguidas, sin espacio: se quita el que separa el comienzo en negrita de cada
+  // consejo de SOS del resto de la frase
+  if (IDIOMA === 'ja' || IDIOMA === 'zh') document.querySelectorAll('.e-lista b').forEach(function (b) {
+    var n = b.nextSibling; if (n && n.nodeType === 3) n.nodeValue = n.nodeValue.replace(/^\s+/, '');
+  });
+  var VERSION = '1.18.0';
   var CLAVE_AJUSTES = 'pnlq-visor-ajustes';
   var CLAVE_IMPORTADOS = 'pnlq-visor-importados';
   var CERCA = 25; // m desde el trazado, independiente de la precisión
@@ -1557,7 +1562,8 @@ window.Idiomas.listo(function () {
     var p = $(id); p.hidden = false; p.scrollTop = 0;
     $('#velo').hidden = false;
     $('#velo').classList.toggle('alto', id === '#p-idioma'); // el panel de idioma se abre también sobre la bienvenida
-    var foco = p.querySelector('button, input, [tabindex]'); if (foco) foco.focus();
+    // En SOS el foco va directo al 9-1-1; en las demás ventanas, al primer control (Cerrar)
+    var foco = id === '#p-emergencia' ? $('#e-911') : p.querySelector('button, input, [tabindex]'); if (foco) foco.focus();
   }
   function cerrarPaneles() {
     document.querySelectorAll('.panel').forEach(function (p) { p.hidden = true; });
@@ -1569,6 +1575,29 @@ window.Idiomas.listo(function () {
   $('#velo').addEventListener('click', cerrarPaneles);
   document.querySelectorAll('.panel .cerrar').forEach(function (b) { b.addEventListener('click', cerrarPaneles); });
   document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cerrarPaneles(); });
+  /** La ventana que está encima: el panel de idioma (también sobre la bienvenida), la pantalla de idioma, la bienvenida
+   * o el panel abierto */
+  function ventanaArriba() {
+    if (!$('#p-idioma').hidden) return $('#p-idioma');
+    if (!$('#pantalla-idioma').hidden) return $('#pantalla-idioma');
+    if (!$('#bienvenida').hidden) return $('#bienvenida');
+    return document.querySelector('.panel:not([hidden])');
+  }
+  function enfocables(v) {
+    return Array.prototype.filter.call(v.querySelectorAll('a[href], button, input, select, textarea, [tabindex]'), function (el) {
+      return !el.disabled && el.getAttribute('tabindex') !== '-1' && !el.closest('[hidden]') &&
+        getComputedStyle(el).display !== 'none' && getComputedStyle(el).visibility !== 'hidden';
+    });
+  }
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key !== 'Tab') return;
+    var v = ventanaArriba(); if (!v) return;
+    var e = enfocables(v); if (!e.length) return;
+    var a = document.activeElement, i = e.indexOf(a);
+    if (!v.contains(a) || i === -1) { ev.preventDefault(); (ev.shiftKey ? e[e.length - 1] : e[0]).focus(); }
+    else if (ev.shiftKey && i === 0) { ev.preventDefault(); e[e.length - 1].focus(); }
+    else if (!ev.shiftKey && i === e.length - 1) { ev.preventDefault(); e[0].focus(); }
+  });
   $('#m-version').textContent = 'v' + VERSION;
   // ── Cambio de parque ────────────────────────────────────────────────────
   var otroParque = parque === 'quetzales' ? 'tapanti' : 'quetzales';
@@ -1630,6 +1659,9 @@ window.Idiomas.listo(function () {
       T('Las flechas aparecen sobre el sendero cuando el GPS te ubica en él con buena precisión.');
     $('#e-flecha-b').textContent = T(visible ? 'Ocultar la flecha' : 'Mostrar la flecha');
     $('#e-flecha-b').hidden = !!ajustes.flechaSiempre;
+    // «Ver la flecha en el mapa» solo cuando la flecha está dibujada; «Detener GPS», como en Opciones, con el GPS activo
+    $('#e-ver-flecha').hidden = !(visible && f);
+    $('#e-detener').hidden = estado.vigilancia === null;
   }
   $('#e-traduccion').hidden = IDIOMA === 'es';
   $('#i-solo-es').hidden = IDIOMA === 'es';
@@ -1644,6 +1676,19 @@ window.Idiomas.listo(function () {
     pintarEmergencia();
   });
   $('#e-gps').addEventListener('click', function () { iniciarGPS(); pintarEmergencia(); });
+  // Detener GPS desde SOS (para ahorrar batería cuando ya se dio la ubicación): la ventana sigue abierta y el foco pasa
+  // a «Obtener mi ubicación», por si hay que volver a encenderlo
+  $('#e-detener').addEventListener('click', function () {
+    detenerGPS(); vista = 'activo'; reencuadrar(); pintarEmergencia();
+    var b = $('#e-gps'); if (!b.hidden) b.focus(); else $('#e-ubicacion').focus();
+  });
+  // Ver la flecha: cierra SOS y centra el mapa en tu punto, con la flecha delante, siguiendo la ubicación
+  $('#e-ver-flecha').addEventListener('click', function () {
+    cerrarPaneles();
+    var pos = estado.posicion;
+    if (pos && !estado.vencida) centrarEn(estado.marca || [pos.lat, pos.lon], Math.max(mapa.getZoom(), 17), true);
+    ponerSeguimiento(true);
+  });
   $('#e-copiar').addEventListener('click', function () {
     var t = textoUbicacion(); if (!t) return;
     var listo = function () { aviso(T('Ubicación copiada'), 2500); };
@@ -1661,6 +1706,9 @@ window.Idiomas.listo(function () {
   });
   $('#b-sendero').addEventListener('click', function () { pintarSelector(); abrirPanel('#p-senderos'); });
   $('#b-capas').addEventListener('click', function () { pintarSinConexion('#c-sin-conexion'); abrirPanel('#p-capas'); });
+  $('#ley-b').hidden = !(PARQUES[parque].referencias || []).some(function (r) { return r.letra === 'B'; });
+  $('#ley-privado').hidden = !(PARQUES[parque].privados || []).length;
+  $('#b-leyenda').addEventListener('click', function () { abrirPanel('#p-leyenda'); });
   $('#b-info').addEventListener('click', function () { pintarInfo(); pintarSinConexion('#i-sin-conexion'); abrirPanel('#p-info'); });
 
   function pintarSelector() {
@@ -1897,13 +1945,15 @@ window.Idiomas.listo(function () {
     }).catch(function () { el.textContent = T('No pude revisar lo guardado en este navegador.'); el.className = 'offline mal'; });
   }
   // Pedir almacenamiento persistente solo si el visor está instalado (no muestra preguntas en ese caso)
+  var instalado = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+  $('#m-instalar').hidden = instalado;
   if (navigator.storage && navigator.storage.persist && window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) {
     navigator.storage.persisted().then(function (ya) { if (!ya) navigator.storage.persist(); }).catch(function () {});
   }
 
   // ── Bienvenida: mensaje, horario, recomendaciones y prohibiciones oficiales del parque ──
-  // Se muestra cada vez que se abre el visor (también al cambiar de parque); se vuelve a abrir desde Opciones. «Ir directo a
-  // los senderos» pregunta antes si se conocen los deberes y responsabilidades de ingreso: «Sí, los conozco» va al mapa y
+  // Se muestra cada vez que se abre el visor (también al cambiar de parque); se vuelve a abrir desde Opciones. «Ir a los
+  // senderos» pregunta antes si se conocen los deberes y responsabilidades de ingreso: «Los leí y estoy de acuerdo» va al mapa y
   // «Leerlos» a las recomendaciones y lo que no se permite. El SOS de su cabecera abre la ventana de emergencia. No se
   // muestra en simulación, con ?sinbienvenida ni al recargar para aplicar una versión nueva (una vez). Todo el texto viaja
   // con la app: funciona sin señal.
@@ -2010,7 +2060,7 @@ window.Idiomas.listo(function () {
     return I.LISTA.map(function (x) {
       return '<li><button data-idioma="' + x.c + '" lang="' + x.lang + '" dir="' + x.dir + '" class="' + (x.c === IDIOMA ? 'sel' : '') + '"' +
         (x.c === IDIOMA ? ' aria-current="true"' : '') + '><b>' + esc(x.nombre) + '</b>' +
-        (x.c === 'es' ? '<small lang="es">' + esc(T('Idioma original')) + '</small>' : '') + '</button></li>';
+        (x.c === 'es' ? '<small lang="' + I.datos().lang + '" dir="' + I.datos().dir + '">' + esc(T('Idioma original')) + '</small>' : '') + '</button></li>';
     }).join('');
   }
   function pintarIdiomas() { $('#lista-idiomas').innerHTML = htmlIdiomas(); }

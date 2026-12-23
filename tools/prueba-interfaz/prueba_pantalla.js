@@ -51,14 +51,15 @@ setTimeout(async () => {
     await visibilidad(true);
     assert.strictEqual(wl.pedidos, 2); assert.strictEqual(wl.activos.length, 1);
     console.log('ok   al salir del visor el sistema la suelta y al volver se pide otra vez');
-    $('#b-menu').click(); $('#b-capas').click(); $('#chk-pantalla').click(); await espera();
+    // La opción está en Opciones → GPS y batería (desde 1.18.0)
+    $('#b-menu').click(); assert.ok($('#p-menu .gps-bateria #chk-pantalla')); $('#chk-pantalla').click(); await espera();
     assert.strictEqual(wl.activos.length, 0); assert.strictEqual(w.VisorPNLQ.ajustes.pantalla, false);
     assert.match(t('#pantalla-estado'), /^Apagado/);
     assert.ok(JSON.parse(w.localStorage.getItem('pnlq-visor-ajustes')).pantalla === false);
     $('#chk-pantalla').click(); await espera();
     assert.strictEqual(wl.activos.length, 1);
     console.log('ok   la opción la apaga y la vuelve a encender, y queda guardada');
-    $('#p-capas .cerrar').click();
+    $('#p-menu .cerrar').click();
     $('#b-menu').click(); $('#b-detener').click(); await espera();
     assert.strictEqual(wl.activos.length, 0); assert.strictEqual(geo.cancelado, 7);
     await visibilidad(false); await visibilidad(true);
