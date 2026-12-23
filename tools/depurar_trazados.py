@@ -50,6 +50,10 @@ EMPALME_MAX = 15.0       # m, distancia máxima para pegar un extremo a otro sen
 WPT_TOL = 15.0           # m, distancia máxima de un waypoint al trazado anterior para tomarlo
 WPT_COBERTURA = 0.9      # fracción mínima del trazado anterior que deben cubrir los waypoints
 ALT_TOL = 12.0           # m, distancia máxima de una lectura del altímetro al trazado para usarla
+INICIO_TOL = 5.0         # m, distancia máxima del inicio del catálogo a la línea corregida para cortar ahí
+# Senderos cuyo inicio queda en el del catálogo, que está sobre el camino a Providencia: las pasadas
+# del GPS que se quedan en la orilla del camino antes de entrar alargan la línea corregida por ese lado.
+INICIO_EN_CATALOGO = ("Ojo de Agua",)
 
 
 # ── utilidades ──────────────────────────────────────────────────────────────
@@ -81,6 +85,20 @@ def empalmar(linea, destino, extremo):
     linea = linea.copy()
     linea[i] = q
     return linea, round(d, 1)
+
+
+def recortar_al_inicio(linea, inicio):
+    """Corta `linea` en la proyección de `inicio` y quita lo que queda antes, del lado más cercano a
+    `inicio`. Devuelve la línea (en su orientación original) y los metros quitados."""
+    linea = np.asarray(linea, float)
+    invertida = math.dist(linea[-1], inicio) < math.dist(linea[0], inicio)
+    if invertida:
+        linea = linea[::-1]
+    s, q, d = tz.proyectar(linea, inicio)
+    if d > INICIO_TOL:
+        raise SystemExit(f"El inicio del catálogo queda a {d:.1f} m de la línea corregida")
+    nueva = tz.cortar(linea, s, tz.longitud(linea))
+    return (nueva[::-1] if invertida else nueva), round(float(s), 1)
 
 
 def incrustar_ida_y_vuelta(linea, ramal):
@@ -496,6 +514,9 @@ def quetzales(ruta_base, ruta_gpx, ruta_zeledonia=None, ruta_zeledonia_alt=None)
     for k in nuevos:
         if info[k]["cambio"]:
             nuevos[k] = terminar(nuevos[k], SIGMA_PROMEDIADO)
+    for k in INICIO_EN_CATALOGO:
+        if info[k]["cambio"]:
+            nuevos[k], info[k]["recorte_inicio_m"] = recortar_al_inicio(nuevos[k], viejos[k][0])
     if ruta_zeledonia:
         nuevos["Zeledonia"], info["Zeledonia"] = linea_de_waypoints(ruta_zeledonia, viejos["Zeledonia"])
     emp = {}

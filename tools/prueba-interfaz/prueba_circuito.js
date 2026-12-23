@@ -73,10 +73,10 @@ setTimeout(() => {
   assert.strictEqual(marcas.entra.tr, 'I');
   assert.strictEqual(marcas.entra.etq, 'Vas a la salida por B');
   const sB = E.proy.s;
-  // Al final de Barajas por B (con el mirador aún por delante) y luego 876 m por Ojo de Agua
+  // Al final de Barajas por B (con el mirador aún por delante) y luego 846 m por Ojo de Agua
   cerca(marcas.entra.fin, (LB - marcas.entra.m) + eB.s, 15, 'entrando: a la salida por B');
   cerca(marcas.entra.ini, marcas.entra.m + eI.s, 12, 'entrando: a la salida por el inicio');
-  assert.match(marcas.entra.nota, /^B a .*, luego 876 m por Ojo de Agua$/);
+  assert.match(marcas.entra.nota, /^B a .*, luego 846 m por Ojo de Agua$/);
   cerca(marcas.medio.ini, marcas.medio.m + eI.s, 12, 'a mitad de Barajas, de regreso');
   assert.strictEqual(marcas.medio.etqI, 'Salida por I');
   assert.match(marcas.medio.marcha, /A tu ritmo/);

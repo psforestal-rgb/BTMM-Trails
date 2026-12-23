@@ -7,7 +7,7 @@
    - Teselas de OpenStreetMap y Esri: se guardan solo las que la persona ya vio (sin descarga masiva,
      por las políticas de uso de esos servicios), con un tope de entradas. */
 'use strict';
-var VERSION = '1.11.0';
+var VERSION = '1.11.1';
 var CACHE_APP = 'pnlq-app-' + VERSION;
 var CACHE_TESELAS = 'pnlq-teselas-v1';
 var MAX_TESELAS = 1500;
@@ -54,13 +54,13 @@ var ARCHIVOS = [
 // la prueba del núcleo falla si alguna no coincide con su archivo.
 // HUELLAS-INICIO
 var HUELLAS = {
-  './': '9b56afe56e10e4d7',
-  'index.html': '9b56afe56e10e4d7',
+  './': '5e9f1842765718e6',
+  'index.html': '5e9f1842765718e6',
   'manifest.webmanifest': 'e3a146da6d33541c',
   'css/estilos.css': '170911d54d468727',
   'js/nucleo.js': '3d85d7bcb38ee136',
   'js/importar.js': '144976a7b5c008f4',
-  'js/app.js': 'a126ab4fa09749c7',
+  'js/app.js': 'f3caa9c570b7deb4',
   'vendor/leaflet/leaflet.js': 'db49d009c841f5ca',
   'vendor/leaflet/leaflet.css': 'a783710282418482',
   'vendor/leaflet/images/layers.png': '1dbbe9d028e292f3',
@@ -68,7 +68,7 @@ var HUELLAS = {
   'vendor/leaflet/images/marker-icon.png': '574c3a5cca85f411',
   'vendor/leaflet/images/marker-icon-2x.png': '00179c4c1ee830d3',
   'vendor/leaflet/images/marker-shadow.png': '264f5c640339f042',
-  'data/quetzales/senderos.geojson': 'f0d3cbb0eed10496',
+  'data/quetzales/senderos.geojson': 'c2a6ab47a31ac6ea',
   'data/quetzales/dem.json': '64da168037ca1e5e',
   'data/quetzales/dem.bin': 'e436c5a9c8bbe8e2',
   'data/quetzales/relieve.json': 'd32f070864079d31',
@@ -76,7 +76,7 @@ var HUELLAS = {
   'data/quetzales/curvas.geojson': '454adf16fa814a72',
   'data/quetzales/limites.geojson': '02f3fb88753ba9a2',
   'data/quetzales/vias.geojson': 'ed4f4eaa986591b4',
-  'data/quetzales/meta.json': '3986faa4d0e6ac70',
+  'data/quetzales/meta.json': 'cd537c7894373f57',
   'data/tapanti/senderos.geojson': '82468156c3336e07',
   'data/tapanti/dem.json': '1405da1f80d87adf',
   'data/tapanti/dem.bin': '501c74f597b48666',

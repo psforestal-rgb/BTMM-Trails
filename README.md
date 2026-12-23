@@ -59,7 +59,7 @@ Resultados con la caminata normal (datos de 1.6.0; Oropéndola, de 1.6.3; rápid
 
 | Parque | Sendero | Longitud | Inicio → final | Sube / baja | Ida / vuelta |
 |---|---|---|---|---|---|
-| Los Quetzales | Ojo de Agua | 1,56 km | 2984 → 3025 m | 91 / 50 m | 24 / 22 min |
+| Los Quetzales | Ojo de Agua (1.11.1, inicio sobre el camino) | 1,53 km | 2982 → 3025 m | 93 / 50 m | 24 / 22 min |
 | Los Quetzales | Barajas (con el mirador) | 1,35 km (2,58 km) | 2994 → 3043 m | 106 / 58 m | 23 / 21 min (43 min) |
 | Los Quetzales | Zeledonia (1.6.6, perfil ajustado con altímetro) | 491 m | 2983 → 2975 m | 10 / 18 m | 6 / 7 min |
 | Tapantí | Principal | 3,68 km | 1275 → 1431 m | 206 / 50 m | 56 / 48 min |
@@ -75,6 +75,26 @@ Las elevaciones son del modelo de superficie (ver nota arriba).
 - El service worker precarga la aplicación y todos los datos (senderos, modelo de elevación, relieve, curvas y límites).
 - La página se sirve primero desde lo guardado (desde 1.1.0), para que abra al instante con señal débil; las versiones nuevas se ofrecen con el aviso «Hay una versión nueva».
 - Los paneles **Capas** y **Fuentes y método** muestran si todo está guardado, cuántas piezas de OpenStreetMap o de la imagen satelital hay guardadas y si el navegador podría borrar lo guardado por falta de espacio. Instalado en la pantalla de inicio, el visor pide almacenamiento persistente.
+
+## Cambios en 1.11.1: inicio de Ojo de Agua, flecha desde SOS y propiedad privada
+
+**Inicio de Ojo de Agua sobre el camino a Providencia.** El inicio quedaba a 9,8 m del eje del camino de OpenStreetMap, del lado oeste, y la línea corría 30 m junto al camino antes de entrar al bosque. Se revisó cuál de los dos estaba corrido:
+
+- **El camino está bien ubicado.** En los 150 m del camino alrededor del inicio, los recorridos del GPSMAP 65s que pasan por él (12 a 15 recorridos, 99 a 111 puntos por tramo de 50 m) quedan en mediana a 1 a 5 m del eje de OpenStreetMap.
+- **El inicio del sendero no.** 10 de las 11 pasadas que entran a Ojo de Agua en esos recorridos llegan por el camino y entran a la línea a 27–37 m de su inicio de entonces, a 0–7 m del camino. Solo una pasada (23 oct. 2026) recorre los primeros 30 m, con paradas junto al camino. El inicio del catálogo de BTMM-Senderos está en el camino (a 2,4 m del eje), y la línea corregida con el GPS pasaba a 0,5 m de él, a 29,7 m de su propio inicio: esos 30 m los añadió el promediado de las pasadas que se detuvieron en la orilla del camino.
+- **Arreglo:** `tools/depurar_trazados.py` corta Ojo de Agua en la proyección del inicio del catálogo (`INICIO_EN_CATALOGO`, `recortar_al_inicio`; se guarda `recorte_inicio_m` en `fuentes/quetzales/senderos.json`). El inicio queda a 2,4 m del eje del camino. Ojo de Agua pasa de 1 561 a 1 531 m; sube 93 m y baja 50 m (antes 91 y 50, porque el tramo quitado bajaba 2 m); los tiempos no cambian al minuto (24 y 22 min). El I de Barajas queda a 83 m del inicio de Ojo de Agua y B a 846 m. Barajas, Zeledonia y el camino no cambian.
+
+**Flecha hacia la salida desde SOS.** La flecha aparece al tocar SOS y sigue en el mapa al cerrar esa ventana. La ventana de emergencia tiene un paso nuevo, «Camino a la salida», que dice hacia dónde lleva la flecha y con qué tiempo, y un botón para ocultarla o mostrarla. La opción de Capas pasa a «Flecha hacia la salida más rápida siempre visible», apagada al empezar (la opción anterior, encendida, ya no se usa). El estado que deja SOS dura hasta cerrar el visor.
+
+**Propiedad privada al final de Ojo de Agua.** Desde el final de Ojo de Agua el camino sigue por propiedad privada (dato del personal del parque, 22 dic. 2026). `PARQUES.quetzales.privados` marca ese extremo. El aviso usa la misma franja que el de salida del sendero, con el título «Propiedad privada» y el texto «Pasaste el final del sendero Ojo de Agua: estás a N m. Desde aquí el camino sigue por propiedad privada. Regresá al sendero.». Aparece si:
+
+- el GPS tiene ±30 m o mejor;
+- venías por Ojo de Agua en sus últimos 150 m (quien llega por fuera, por ejemplo desde un camino, no lo recibe);
+- el punto del sendero más cercano es su final y estás a más de 25 m de él durante 10 s seguidos.
+
+Se quita al volver a 20 m o menos del sendero. «Cerrar» lo oculta hasta volver al sendero y salir otra vez. El aviso de salida del sendero sigue igual (no avisa más allá de los extremos).
+
+Pruebas: `prueba_privado.js` (nueva) y `prueba_flecha.js` (flecha al tocar SOS, ocultar, «siempre visible»).
 
 ## Cambios en 1.11.0: simbología de las vías y toque en el sendero
 
@@ -120,8 +140,8 @@ Las elevaciones son del modelo de superficie (ver nota arriba).
 
 ## Cambios en 1.6.9: circuito Barajas–Ojo de Agua con distancia y tiempo a la salida
 
-- Barajas empieza sobre Ojo de Agua a 113 m de su inicio (el «I» de Barajas) y termina sobre Ojo de Agua en B, a 876 m. Muchas personas entran por Barajas y salen por Ojo de Agua, o al revés. Se toma como **salida** el inicio de Ojo de Agua (el acceso).
-- **En Barajas con GPS**, cada tarjeta da la distancia, el tiempo y el desnivel hasta la salida por ese lado: lo que falta de Barajas hasta su extremo (con el mirador si todavía no se visitó) más el tramo de Ojo de Agua desde ese empalme hasta su inicio, al mismo ritmo. Las tarjetas dicen «Salida por B» y «Salida por I»; la del sentido de la marcha dice «Vas a la salida por B» (o por I) y debajo, por ejemplo, «B a 230 m, luego 876 m por Ojo de Agua». En Ojo de Agua la tarjeta del inicio dice «A la salida».
+- Barajas empieza sobre Ojo de Agua a 83 m de su inicio (el «I» de Barajas) y termina sobre Ojo de Agua en B, a 846 m (113 y 876 m antes de 1.11.1). Muchas personas entran por Barajas y salen por Ojo de Agua, o al revés. Se toma como **salida** el inicio de Ojo de Agua (el acceso).
+- **En Barajas con GPS**, cada tarjeta da la distancia, el tiempo y el desnivel hasta la salida por ese lado: lo que falta de Barajas hasta su extremo (con el mirador si todavía no se visitó) más el tramo de Ojo de Agua desde ese empalme hasta su inicio, al mismo ritmo. Las tarjetas dicen «Salida por B» y «Salida por I»; la del sentido de la marcha dice «Vas a la salida por B» (o por I) y debajo, por ejemplo, «B a 230 m, luego 846 m por Ojo de Agua». En Ojo de Agua la tarjeta del inicio dice «A la salida».
 - **Paso de un sendero al otro.** Con selección automática, al pasar por un empalme (a 60 m o menos de él) el visor cambia de sendero, avisa «Pasaste de Barajas a Ojo de Agua en el punto B» (o «en el inicio de Barajas») y conserva el ritmo medido; antes el ritmo automático se reiniciaba con cada cambio de sendero. Con Barajas u Ojo de Agua elegido a mano, si la persona sigue por el otro sendero desde un empalme (a más de 25 m del elegido y a 25 m o menos del otro), la selección pasa al otro en vez de quedar «fuera del sendero». El sentido de la marcha en el sendero nuevo se mide como siempre: en la prueba se notó tras 23 m.
 - **Sin GPS**, en Opciones, Barajas y Ojo de Agua muestran el circuito completo desde la salida: 2,34 km y el tiempo entrando por cada lado, al ritmo elegido.
 - Se define en `PARQUES.quetzales.circuito` (`js/app.js`). Prueba nueva: `prueba_circuito.js` (entrar por Barajas, entrar por Ojo de Agua y Barajas elegido a mano: cambio de sendero a 7 m de cada empalme, sentido tras 23 m, distancias a la salida dentro de 12 m de las verdaderas, ritmo conservado y sin aviso de salida). `prueba_sentido.js`, `prueba_desvios.js` y `prueba_paneles.js` cuentan ahora el tramo de Ojo de Agua en Barajas.
@@ -129,7 +149,7 @@ Las elevaciones son del modelo de superficie (ver nota arriba).
 
 ## Cambios en 1.6.8: punto de referencia B (final de Barajas sobre Ojo de Agua)
 
-- El final de Barajas cae sobre la línea de Ojo de Agua (a 0,0 m de ella en los datos), a 876 m del inicio de Ojo de Agua y a 685 m de su final. Ese punto lleva ahora la letra **B** en el mapa: un punto blanco con borde café y la B en un círculo café, visible con cualquier sendero elegido. Al tocarlo se abre una ventana con su nombre («B · Final de Barajas»), las distancias a los extremos de Ojo de Agua y la altura del modelo. En el perfil de Ojo de Agua una línea punteada con la B marca el mismo punto, y la F de Barajas se llama «Final · punto B sobre Ojo de Agua».
+- El final de Barajas cae sobre la línea de Ojo de Agua (a 0,0 m de ella en los datos), a 846 m del inicio de Ojo de Agua y a 685 m de su final (876 m del inicio antes de 1.11.1). Ese punto lleva ahora la letra **B** en el mapa: un punto blanco con borde café y la B en un círculo café, visible con cualquier sendero elegido. Al tocarlo se abre una ventana con su nombre («B · Final de Barajas»), las distancias a los extremos de Ojo de Agua y la altura del modelo. En el perfil de Ojo de Agua una línea punteada con la B marca el mismo punto, y la F de Barajas se llama «Final · punto B sobre Ojo de Agua».
 - La posición se toma del final del trazado de Barajas, así sigue al dato si se redibuja; si alguna vez quedara a más de 10 m de Ojo de Agua, la B no se dibuja y la prueba lo avisa. Se define en `PARQUES.quetzales.referencias` (`js/app.js`).
 - Prueba nueva: `prueba_referencias.js` (posición, ventana, perfil de Ojo de Agua, F de Barajas, Zeledonia y Tapantí sin referencias).
 
@@ -210,7 +230,7 @@ Herramientas: `tools/depurar_trazados.py` (pasos por sendero) y `tools/trazados.
 
 **Los Quetzales** (GPX del GPSMAP 65s, caminatas del 21 jul., 29 jul., 19 ago., 16 sep., 24 sep. y 5 oct. de 2026, con sus puntos de paso del mismo día):
 
-- **Ojo de Agua:** reemplazado entero (cobertura del GPS 100 %). Pasa de 1 503 a 1 561 m. El nuevo trazado se aleja del anterior hasta 21 m; el 90 % de sus puntos queda a 7,5 m o menos.
+- **Ojo de Agua:** reemplazado entero (cobertura del GPS 100 %). Pasa de 1 503 a 1 561 m (1 531 m desde 1.11.1, ver más abajo). El nuevo trazado se aleja del anterior hasta 21 m; el 90 % de sus puntos queda a 7,5 m o menos.
 - **Barajas:** reemplazado salvo sus primeros ~33 m, desde el empalme con Ojo de Agua junto al acceso, que siguen como en el catálogo. Pasa de 1 373 a 1 231 m; se aleja del anterior hasta 13 m (90 % a 8,4 m o menos). Se conserva el zigzag cerrado de la ladera (CRTM05 ~520 260–520 290 E, 1 062 470–1 062 530 N), que el catálogo y los puntos de paso del 5 oct. muestran. En el tramo medio el catálogo tenía zigzags de 10 a 15 m que cuatro caminatas y los puntos de paso no muestran; quedan fuera.
 - **Barajas · desvío al mirador** y **Zeledonia:** sin cambios, porque el GPS no los recorrió (cobertura 37 % y 6 %). Zeledonia se redibujó después, en 1.6.6, con waypoints marcados a lo largo del sendero. El inicio del desvío se movió 6,6 m para quedar sobre el nuevo Barajas, y los extremos de Barajas 1,2 m (junto al acceso) y 6 m (al sur) para quedar sobre Ojo de Agua.
 - Método: los puntos de cada caminata a 25 m o menos del sendero (y más cerca de él que de los otros senderos, para que en un empalme no se mezclen) forman pasadas. En cada tramo de 20 m la línea base sigue la pasada con los puntos más seguidos, y se mantiene en ella mientras la cubre: así entran enteras las curvas cerradas que esa pasada grabó. Luego se centra en la mediana de las pasadas (bandas de 10, 8 y 6 m; solo segmentos de 25 m o menos, porque las cuerdas largas cortan las curvas) y se suaviza 2 m.
@@ -347,5 +367,6 @@ node prueba_emergencia.js "$(cd ../.. && pwd)"
 node prueba_bienvenida.js "$(cd ../.. && pwd)" quetzales
 node prueba_bienvenida.js "$(cd ../.. && pwd)" tapanti
 node prueba_vias.js "$(cd ../.. && pwd)"
+node prueba_privado.js "$(cd ../.. && pwd)"
 node prueba_toque.js "$(cd ../.. && pwd)"
 ```

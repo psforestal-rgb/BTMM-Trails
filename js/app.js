@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var N = window.Nucleo;
-  var VERSION = '1.11.0';
+  var VERSION = '1.11.1';
   var CLAVE_AJUSTES = 'pnlq-visor-ajustes';
   var CLAVE_IMPORTADOS = 'pnlq-visor-importados';
   var CERCA = 25; // m desde el trazado, independiente de la precisión
@@ -19,7 +19,7 @@
   function miles(n) { return Math.round(n).toLocaleString('es-CR'); }
 
   // ── Estado ──────────────────────────────────────────────────────────────
-  var ajustes = Object.assign({ base: 'relieve', curvas: true, limites: true, vias: true, seleccion: 'auto', adherir: true, pantalla: true, flecha: true },
+  var ajustes = Object.assign({ base: 'relieve', curvas: true, limites: true, vias: true, seleccion: 'auto', adherir: true, pantalla: true, flechaSiempre: false },
     leerJSON(CLAVE_AJUSTES) || {});
   var RITMOS = {
     '0': 'Con GPS, el tiempo se adapta a tu avance y a la pendiente. Las pausas detectadas se excluyen.',
@@ -55,6 +55,8 @@
     vencida: false,
     marca: null,           // [lat, lon] donde se dibuja el punto azul (pegado al sendero o la posición filtrada)
     vigia: N.vigiaSendero({ umbral: CERCA, regreso: REGRESO, espera: ESPERA_AVISO }),
+    privado: { armado: false, desde: null, mostrar: false, cerrado: false }, // aviso de propiedad privada tras un extremo
+    flechaSOS: false,      // la flecha a la salida se muestra desde que se abre SOS (o siempre, si se eligió en Capas)
     avisoDist: null        // última distancia escrita en el aviso de fuera del sendero
   };
 
@@ -108,11 +110,14 @@
       // Puntos de referencia con letra: el extremo de un sendero que cae sobre otro. La posición se toma del
       // extremo del trazado («de»), así sigue al dato si se redibuja; se comprueba que esté sobre «sobre».
       referencias: [{ letra: 'B', nombre: 'Final de Barajas', de: 'Barajas', extremo: 'fin', sobre: 'Ojo de Agua' }],
-      // Circuito: Barajas empieza y termina sobre Ojo de Agua (a 111 m del inicio y en B). La salida es el inicio de
+      // Circuito: Barajas empieza y termina sobre Ojo de Agua (a unos 80 m del inicio y en B). La salida es el inicio de
       // Ojo de Agua. En Barajas, cada tarjeta da la distancia y el tiempo hasta la salida por ese lado: lo que falta de
       // Barajas más el tramo de Ojo de Agua desde el empalme hasta su inicio. Al pasar de un sendero al otro por un
       // empalme, el visor sigue al sendero nuevo (también con la selección fija) y conserva el ritmo medido.
-      circuito: { senderos: ['Ojo de Agua', 'Barajas'], salida: { sendero: 'Ojo de Agua', extremo: 'inicio' } } },
+      circuito: { senderos: ['Ojo de Agua', 'Barajas'], salida: { sendero: 'Ojo de Agua', extremo: 'inicio' } },
+      // Extremos donde el camino sigue por propiedad privada: se avisa al pasar más de CERCA m de ese extremo
+      // (dato del personal del parque, 22 dic. 2026)
+      privados: [{ sendero: 'Ojo de Agua', extremo: 'fin' }] },
     tapanti: { nombre: 'PN Tapantí', centro: [9.747, -83.780],
       bienvenida: {
         nombreLargo: 'Parque Nacional Tapantí-Macizo de la Muerte',
@@ -691,6 +696,7 @@
     estado.filtro.reiniciar();
     ritmoMedido.reiniciar();
     estado.vigia.reiniciar();
+    reiniciarPrivado();
     estado.marca = null;
     pintarAdvertencia(null);
     ponerSeguimiento(false);
@@ -978,19 +984,61 @@
     var juzgable = !estado.vencida && pos.precision <= PRECISION_BAJA && Date.now() - pos.hora < EDAD_MAX + 1000 &&
       (!estado.dem || estado.dem.contiene(pos.lon, pos.lat));
     var r = estado.vigia.actualizar(pos.hora, mejor.pr.dist, juzgable, enExtremo);
-    if (!r.mostrar) pintarAdvertencia(null);
+    var pv = vigilarPrivado(pos, mejor, juzgable);
+    if (pv) { if (juzgable) pintarAdvertencia({ dist: mejor.pr.dist, s: mejor.s, precision: pos.precision, privado: true }); }
+    else if (!r.mostrar) pintarAdvertencia(null);
     // Con una lectura imprecisa el aviso que ya estaba se mantiene tal cual: no prueba que volviste ni da una distancia confiable
     else if (juzgable) pintarAdvertencia({ dist: mejor.pr.dist, s: mejor.s, precision: pos.precision });
   }
 
+  // Propiedad privada más allá de un extremo (PARQUES.<p>.privados). Se arma al caminar sobre el sendero en los últimos
+  // PRIVADO_ARMA m antes de ese extremo y avisa tras ESPERA_AVISO ms seguidos a más de CERCA m del extremo. Quien no
+  // venía por el sendero (por ejemplo, por un camino cercano) no recibe el aviso. Se quita al volver al sendero.
+  var PRIVADO_ARMA = 150;
+  function reiniciarPrivado() { estado.privado = { armado: false, desde: null, mostrar: false, cerrado: false }; }
+  function extremoPrivado(s, prS) {
+    var lista = PARQUES[parque].privados || [];
+    return lista.some(function (x) {
+      if (x.sendero !== s.id) return false;
+      return x.extremo === 'fin' ? prS >= s.datos.longitud - 0.5 : prS <= 0.5;
+    });
+  }
+  function cercaDeExtremoPrivado(s, prS) {
+    var lista = PARQUES[parque].privados || [];
+    return lista.some(function (x) {
+      return x.sendero === s.id && (x.extremo === 'fin' ? prS >= s.datos.longitud - PRIVADO_ARMA : prS <= PRIVADO_ARMA);
+    });
+  }
+  function vigilarPrivado(pos, mejor, juzgable) {
+    var P = estado.privado;
+    if (!juzgable) return P.mostrar;
+    var d = mejor.pr.dist;
+    if (d <= REGRESO) {
+      // Sobre un sendero: se arma solo cerca de un extremo con propiedad privada; volver quita el aviso
+      P.armado = cercaDeExtremoPrivado(mejor.s, mejor.pr.s); P.desde = null; P.mostrar = false; P.cerrado = false;
+    } else if (d > CERCA && P.armado && extremoPrivado(mejor.s, mejor.pr.s)) {
+      if (P.desde === null) P.desde = pos.hora;
+      if (!P.cerrado && pos.hora - P.desde >= ESPERA_AVISO) P.mostrar = true;
+    } else if (d > CERCA) {
+      // Lejos de ese extremo (al costado de otro tramo): lo decide el aviso de salida del sendero
+      P.desde = null; P.mostrar = false;
+    } else P.desde = null;
+    return P.mostrar;
+  }
+
   function pintarAdvertencia(a) {
     var el = $('#fuera-sendero');
-    if (!a) { el.hidden = true; estado.avisoDist = null; return; }
-    // El texto se reescribe solo si la distancia cambió 5 m o más: el aviso no se vuelve a anunciar con cada lectura
-    if (el.hidden || estado.avisoDist === null || Math.abs(a.dist - estado.avisoDist) >= 5) {
+    if (!a) { el.hidden = true; estado.avisoDist = null; estado.avisoPrivado = false; return; }
+    // El texto se reescribe solo si la distancia cambió 5 m o más (o cambió el tipo de aviso): no se vuelve a anunciar con cada lectura
+    if (el.hidden || estado.avisoDist === null || Math.abs(a.dist - estado.avisoDist) >= 5 || estado.avisoPrivado !== !!a.privado) {
       estado.avisoDist = a.dist;
+      estado.avisoPrivado = !!a.privado;
+      el.classList.toggle('privado', !!a.privado);
       var nombre = a.s.tipo === 'ramal' ? (a.s.props.en_frase || 'del ramal ' + a.s.nombre) : 'del sendero ' + a.s.nombre;
-      $('#fs-texto').textContent = 'Estás a ' + miles(a.dist) + ' m ' + nombre + '. Está prohibido salir de los senderos del parque. Regresá a la línea marcada en el mapa.';
+      $('#fs-titulo').textContent = a.privado ? 'Propiedad privada' : 'Fuera del sendero';
+      $('#fs-texto').textContent = a.privado ?
+        'Pasaste el final ' + nombre + ': estás a ' + miles(a.dist) + ' m. Desde aquí el camino sigue por propiedad privada. Regresá al sendero.' :
+        'Estás a ' + miles(a.dist) + ' m ' + nombre + '. Está prohibido salir de los senderos del parque. Regresá a la línea marcada en el mapa.';
       $('#fs-gps').textContent = 'En línea recta desde tu posición estimada · GPS ±' + miles(a.precision) + ' m';
     }
     var nuevo = el.hidden;
@@ -1003,6 +1051,7 @@
   }
   $('#fs-cerrar').addEventListener('click', function () {
     estado.vigia.cerrar();
+    if (estado.privado.mostrar) { estado.privado.mostrar = false; estado.privado.cerrado = true; }
     pintarAdvertencia(null);
   });
 
@@ -1180,7 +1229,7 @@
     capaFlecha.clearLayers();
     estado.flecha = null;
     var s = estado.activo, pr = estado.proy;
-    if (!f || !ajustes.flecha || !s || !s.datos.perfil || !ubicacionValida()) return;
+    if (!f || !(ajustes.flechaSiempre || estado.flechaSOS) || !s || !s.datos.perfil || !ubicacionValida()) return;
     var d = s.datos, dir = f.lado === 'fin' ? 1 : -1;
     // Los desvíos que no se cuentan en ese sentido (ya visitados o solo de ida) se saltan: la flecha sigue el camino real
     var omit = N.omitirDesvios(desviosVigentes(s), pr.s)[f.lado];
@@ -1518,8 +1567,25 @@
       'Esperando una lectura del GPS. Si tarda, salí a un lugar más abierto del sendero.');
     $('#e-gps').hidden = estado.vigilancia !== null || !!estado.simulacion;
     $('#e-copiar').disabled = $('#e-enviar').disabled = !t;
+    // Flecha a la salida: se muestra al abrir SOS y sigue en el mapa al cerrar esta ventana
+    var f = estado.flecha, visible = ajustes.flechaSiempre || estado.flechaSOS;
+    $('#e-flecha').textContent = !visible ? 'La flecha está oculta.' :
+      f ? 'En el mapa, las flechas sobre el sendero señalan hacia dónde caminar para llegar antes a la salida (' +
+        f.etiqueta.charAt(0).toLowerCase() + f.etiqueta.slice(1) + '). Siguen visibles al cerrar esta ventana.' :
+      'Las flechas aparecen sobre el sendero cuando el GPS te ubica en él con buena precisión.';
+    $('#e-flecha-b').textContent = visible ? 'Ocultar la flecha' : 'Mostrar la flecha';
+    $('#e-flecha-b').hidden = !!ajustes.flechaSiempre;
   }
-  $('#b-emergencia').addEventListener('click', function () { pintarEmergencia(); abrirPanel('#p-emergencia'); });
+  $('#b-emergencia').addEventListener('click', function () {
+    estado.flechaSOS = true;
+    pintarFlecha(ultimaFlecha);
+    pintarEmergencia(); abrirPanel('#p-emergencia');
+  });
+  $('#e-flecha-b').addEventListener('click', function () {
+    estado.flechaSOS = !(ajustes.flechaSiempre || estado.flechaSOS);
+    pintarFlecha(ultimaFlecha);
+    pintarEmergencia();
+  });
   $('#e-gps').addEventListener('click', function () { iniciarGPS(); pintarEmergencia(); });
   $('#e-copiar').addEventListener('click', function () {
     var t = textoUbicacion(); if (!t) return;
@@ -1584,8 +1650,11 @@
       if (estado.siguiendo && estado.marca) centrarEn(estado.marca, undefined, true);
     }
   });
-  $('#chk-flecha').checked = ajustes.flecha;
-  $('#chk-flecha').addEventListener('change', function (ev) { ajustes.flecha = ev.target.checked; guardarAjustes(); pintarHoja(); });
+  $('#chk-flecha').checked = ajustes.flechaSiempre;
+  $('#chk-flecha').addEventListener('change', function (ev) {
+    ajustes.flechaSiempre = ev.target.checked; guardarAjustes(); pintarHoja();
+    if (!$('#p-emergencia').hidden) pintarEmergencia();
+  });
   $('#chk-pantalla').checked = ajustes.pantalla;
   $('#chk-pantalla').addEventListener('change', function (ev) {
     ajustes.pantalla = ev.target.checked; guardarAjustes(); pantallaEncendida();

@@ -27,8 +27,8 @@
    "padre": null,
    "rotulo_inicio": "Inicio (acceso)",
    "rotulo_fin": "Final",
-   "longitud_m": 1560.9,
-   "vertices": 124,
+   "longitud_m": 1531.2,
+   "vertices": 122,
    "separacion_max_vertices_m": 42.9,
    "fuente": "Catálogo de senderos de la app Mantenimiento de Senderos PNLQ (repositorio psforestal-rgb/BTMM-Senderos, CRTM05). Origen del levantamiento no documentado. Corregido con los recorridos del GPSMAP 65s entregados para este visor (GPX unificado, caminatas del 2026-07-21 al 2026-10-05).",
    "longitud_catalogo_m": 1503,
@@ -71,20 +71,13 @@
     ],
     "desplazamiento_max_m": 21.2,
     "desplazamiento_p90_m": 7.5,
-    "votos_mediana": 2
+    "votos_mediana": 2,
+    "recorte_inicio_m": 29.7
    },
    "pts": [
     [
-     520026.99,
-     1063008.06
-    ],
-    [
-     520029.31,
-     1063031.82
-    ],
-    [
-     520031.57,
-     1063034.34
+     520033.97,
+     1063034.5
     ],
     [
      520036.13,

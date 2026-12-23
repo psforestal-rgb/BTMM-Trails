@@ -32,7 +32,7 @@ setTimeout(() => {
     assert.deepStrictEqual([r.lon, r.lat], [finB[0], finB[1]]);
     const pr = N.proyectar(oa.datos, r.lon, r.lat);
     assert.ok(pr.dist <= 3, 'distancia a Ojo de Agua ' + pr.dist);
-    assert.ok(r.s > 860 && r.s < 895, 's ' + r.s);
+    assert.ok(r.s > 830 && r.s < 865, 's ' + r.s);
     assert.strictEqual(t('.referencia b'), 'B');
     r.marcador.openPopup();
     const pop = w.document.createElement('div'); pop.innerHTML = r.marcador.getPopup().getContent();
