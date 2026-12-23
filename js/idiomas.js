@@ -43,6 +43,8 @@
     });
     return t;
   }
+  /** De derecha a izquierda, aísla un fragmento armado fuera de T() (p. ej. «GPS ±8 m») del texto de alrededor */
+  function aislar(x) { return porCodigo[codigo].dir === 'rtl' && x ? '\u2068' + x + '\u2069' : x; }
   /** El mismo texto siempre en español (para lo que se le dicta al 9-1-1) */
   function ES(es, v) {
     var t = es;
@@ -101,7 +103,7 @@
     rtl: function () { return porCodigo[codigo].dir === 'rtl'; },
     agregar: function (c, d) { diccionarios[c] = d; },
     diccionario: function (c) { return diccionarios[c || codigo] || null; },
-    T: T, ES: ES, traducirDOM: traducirDOM, aplicar: aplicar, clave: clave
+    T: T, ES: ES, aislar: aislar, traducirDOM: traducirDOM, aplicar: aplicar, clave: clave
   };
 
   // El diccionario del idioma elegido se carga al abrir (todos quedan guardados para usar sin conexión). La interfaz

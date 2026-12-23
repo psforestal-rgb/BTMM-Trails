@@ -7,7 +7,7 @@ window.Idiomas.listo(function () {
   var I = window.Idiomas, T = I.T, IDIOMA = I.actual();
   I.aplicar();
   I.traducirDOM(document.body);
-  var VERSION = '1.13.3';
+  var VERSION = '1.13.4';
   var CLAVE_AJUSTES = 'pnlq-visor-ajustes';
   var CLAVE_IMPORTADOS = 'pnlq-visor-importados';
   var CERCA = 25; // m desde el trazado, independiente de la precisión
@@ -1118,7 +1118,7 @@ window.Idiomas.listo(function () {
     var valores, destino, flecha = null;
     if (cerca) {
       lugar.className = 'lugar sobre';
-      lugar.textContent = T('Desde aquí') + ' · GPS ±' + N.fmtMetros(miles(pos.precision));
+      lugar.textContent = T('Desde aquí') + ' · ' + I.aislar('GPS ±' + N.fmtMetros(miles(pos.precision)));
       if (!ajustes.ritmo && e) nota = pos.precision > 25 ? T('Esperando más precisión para medir') :
         medido.kmh === null ? T('Midiendo tu ritmo…') :
         T('A tu ritmo') + ' · ' + N.fmtDecimal(medido.kmh, 1) + ' km/h';
@@ -1134,7 +1134,7 @@ window.Idiomas.listo(function () {
       var vas = function (k) { return textoEtiqueta(etq[k], T, true); };
       $('#h-etq-inicio').textContent = destino === 'inicio' ? vas('inicio') : textoEtiqueta(etq.inicio, T);
       $('#h-etq-fin').textContent = destino === 'fin' ? vas('fin') : textoEtiqueta(etq.fin, T);
-      if (destino) lugar.textContent = vas(destino) + ' · GPS ±' + N.fmtMetros(miles(pos.precision));
+      if (destino) lugar.textContent = vas(destino) + ' · ' + I.aislar('GPS ±' + N.fmtMetros(miles(pos.precision)));
       valores = N.haciaExtremos(d, pr.s, factor, N.omitirDesvios(desviosVigentes(s), pr.s));
       porCircuito = hastaLaSalida(s, valores, factor);
       flecha = salidaMasRapida(s, valores, etq);
@@ -1422,7 +1422,7 @@ window.Idiomas.listo(function () {
       var zq = N.elevacionEn(d, pr.s), xq = X(pr.s), yq = Y(zq);
       var dudosa = pos.precision > PRECISION_BAJA;
       var clase = dudosa ? 'dudosa' : 'fuera';
-      var etq = dudosa ? 'GPS ±' + N.fmtMetros(miles(pos.precision)) : T('Estás a {d} m', { d: miles(pr.dist) });
+      var etq = dudosa ? I.aislar('GPS ±' + N.fmtMetros(miles(pos.precision))) : T('Estás a {d} m', { d: miles(pr.dist) });
       var anchoEtq = anchoTexto11(etq);
       var xe = Math.min(Math.max(xq - anchoEtq / 2, izq), ancho - der - anchoEtq);
       var ye = yq - 11 < arr + 8 ? yq + 19 : yq - 11;

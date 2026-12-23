@@ -109,7 +109,7 @@ const NOMBRES = /^(Ojo de Agua|Barajas|Zeledonia|Principal|Mirador|Oropéndola|P
       await espera(400);
       const ubic = $('#e-ubicacion').textContent;
       // De derecha a izquierda, las coordenadas van en un aislamiento de izquierda a derecha (no se invierte su orden)
-      if (L.dir === 'rtl') assert.match(ubic.split('\n\n')[0], /\u2066\u20689\.61\d+\u2069, \u2068-83\.81\d+\u2069\u2069/, c + ': coordenadas sin aislar');
+      if (L.dir === 'rtl') assert.match(ubic.split('\n\n')[0], /\u2066\u20689\.61\d+\u2069,\u00a0\u2068-83\.81\d+\u2069\u2069/, c + ': coordenadas sin aislar');
       const partes = ubic.split(dic[c]['En español, para el 9-1-1:']);
       assert.strictEqual(partes.length, 2, c + ': falta la versión en español para el 9-1-1: ' + ubic);
       assert.match(partes[1], /Coordenadas: 9\.61\d+, -83\.81\d+ \(WGS84, GPS ±8 m/, c + ': la versión en español no trae las coordenadas');

@@ -296,7 +296,7 @@ window.Idiomas.agregar("ar", {
  "Vías": "الطرق",
  "{p}, sendero {s}.": "{p}، مسار {s}.",
  "A {d} m del sendero {s} en línea recta.": "على بُعد {d} م من المسار {s} في خط مستقيم.",
- "Coordenadas: {lat}, {lon} (WGS84, GPS ±{p} m, {h}).": "الإحداثيات (WGS84): ⁦{lat}, {lon}⁩، الدقة ±{p} م، الساعة {h}.",
+ "Coordenadas: {lat}, {lon} (WGS84, GPS ±{p} m, {h}).": "الإحداثيات (WGS84): ⁦{lat}, {lon}⁩، الدقة ±{p} م، الساعة {h}.",
  "Más rápido: salida por {x}": "الأسرع: الخروج عبر {x}",
  "PN Los Quetzales": "منتزه لوس كيتزاليس",
  "PN Tapantí": "منتزه تابانتي"
