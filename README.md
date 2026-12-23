@@ -258,7 +258,7 @@ Herramientas: `tools/depurar_trazados.py` (pasos por sendero) y `tools/trazados.
   - Se oculta solo al volver a 20 m o menos (histéresis de 5 m contra el parpadeo). «Cerrar» lo oculta hasta que se vuelva al sendero; una salida nueva lo muestra otra vez.
   - Con una lectura imprecisa o antigua no se decide nada: no se arma, no se cuenta tiempo y no se oculta por regreso.
   - El texto de distancia se reescribe solo cuando cambia 5 m o más, para que los lectores de pantalla no lo repitan a cada lectura.
-- La simulación acepta `desvio` perpendicular al trazado (positivo a la izquierda en el sentido del perfil) y `rampa=<s>`, que lleva el desvío de 0 al valor indicado y de vuelta en ciclos de 2 × rampa, para probar salida y regreso. Ejemplo: `?simular=barajas&desde=400&velocidad=1.2&desvio=45&rampa=40`.
+- La simulación acepta `desvio` perpendicular al trazado (positivo a la izquierda en el sentido del perfil) y `rampa=<s>`, que lleva el desvío de 0 al valor indicado y de vuelta en ciclos de 2 × rampa, para probar salida y regreso. Ejemplo: `?simular=barajas&desde=400&velocidad=1.2&desvio=45&rampa=40`. Con `pasado=<m>` (1.12.1) la posición se queda en el final del sendero y se aleja de él en la dirección de sus últimos 10 m, también con `rampa`, para ver el aviso de propiedad privada: `?simular=ojo-de-agua&pasado=45&rampa=60`.
 
 ### Límites del método
 

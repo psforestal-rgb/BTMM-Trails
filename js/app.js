@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var N = window.Nucleo;
-  var VERSION = '1.12.0';
+  var VERSION = '1.12.1';
   var CLAVE_AJUSTES = 'pnlq-visor-ajustes';
   var CLAVE_IMPORTADOS = 'pnlq-visor-importados';
   var CERCA = 25; // m desde el trazado, independiente de la precisión
@@ -1932,6 +1932,9 @@
     var desvio = Math.min(10000, Math.max(-10000, parseFloat(q.get('desvio')) || 0));
     // rampa (s): el desvío crece y vuelve a cero en ciclos de 2 × rampa, para probar la salida del sendero y el regreso
     var rampa = Math.max(0, Math.min(3600, parseFloat(q.get('rampa')) || 0));
+    // pasado (m): en lugar de recorrer el sendero, se queda en su final y se aleja de él en la dirección de sus últimos
+    // 10 m (con rampa, en ciclos como el desvío), para probar el aviso de lo que hay más allá del final
+    var pasado = Math.min(1000, Math.max(0, parseFloat(q.get('pasado')) || 0));
     estado.simulacion = { s: s, inicio: Date.now(), v: v, seleccionPrevia: ajustes.seleccion };
     ajustes.ritmo = 0; ajustes.hojaCompacta = false; compactarHoja(false);
     document.querySelector('input[name=ritmo][value="0"]').checked = true; pintarRitmo();
@@ -1946,6 +1949,14 @@
     function paso() {
       var t = (Date.now() - estado.simulacion.inicio) / 1000;
       var L = s.datos.longitud, ciclo = 2 * L;
+      if (pasado) {
+        var a = puntoEnS(s.datos, L - 10), b = puntoEnS(s.datos, L), mk0 = N.marcoLocal(b[0], b[1]);
+        var ex = (b[0] - a[0]) * mk0.kx, ey = (b[1] - a[1]) * mk0.ky, en = Math.hypot(ex, ey) || 1;
+        var mas = rampa ? pasado * (0.5 - 0.5 * Math.cos(Math.PI * t / rampa)) : pasado;
+        nuevaPosicion({ timestamp: Date.now(), coords: { latitude: b[1] + ey / en * mas / mk0.ky, longitude: b[0] + ex / en * mas / mk0.kx,
+          accuracy: 8, altitude: null, altitudeAccuracy: null, heading: null, speed: v } });
+        return;
+      }
       var m = (desde + t * v) % ciclo; if (m > L) m = ciclo - m;
       var f = N.indicePerfil(s.datos, m), i = Math.floor(f), k = f - i, P = s.datos.perfil;
       var lon = i >= P.lon.length - 1 ? P.lon[i] : P.lon[i] * (1 - k) + P.lon[i + 1] * k;
