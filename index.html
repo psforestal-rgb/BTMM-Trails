@@ -183,7 +183,7 @@
   <p class="p-nota parques-nota">Los dos parques quedan guardados para usarlos sin conexión: podés ver los senderos del otro antes de ir.</p>
   <h3 class="p-sub">Sendero</h3>
   <ul id="lista-senderos" class="lista"></ul>
-  <p class="p-nota">También podés tocar un sendero en el mapa. En Opciones podés importar un trazado GPX, KML, KMZ o GeoJSON.</p>
+  <p class="p-nota">También podés tocar un sendero en el mapa: se elige y muestra los datos de ese punto. En Opciones podés importar un trazado GPX, KML, KMZ o GeoJSON.</p>
 </div>
 
 <div id="p-capas" class="panel" role="dialog" aria-modal="true" aria-labelledby="t-capas" hidden>
@@ -199,7 +199,7 @@
     <label><input id="chk-adherir" type="checkbox"> Pegar mi punto a la línea del sendero <small>Solo a 25 m o menos y con GPS de ±30 m o mejor</small></label>
     <label><input id="chk-curvas" type="checkbox"> Curvas de nivel cada 20 m <small>Maestras cada 100 m</small></label>
     <label><input id="chk-limites" type="checkbox"> Límites de áreas silvestres protegidas <small>Línea discontinua · SINAC 2023</small></label>
-    <label id="o-vias"><input id="chk-vias" type="checkbox"> Carretera Interamericana y camino a Providencia <small>Gris: carretera · café discontinuo: camino de lastre · OpenStreetMap</small></label>
+    <label id="o-vias"><input id="chk-vias" type="checkbox"> Carretera Interamericana y camino a Providencia <small>Gris: carretera asfaltada · café: camino de lastre · OpenStreetMap</small></label>
   </fieldset>
   <fieldset class="opciones">
     <legend>GPS</legend>
@@ -207,7 +207,7 @@
     <label><input id="chk-pantalla" type="checkbox"> Mantener la pantalla encendida con el GPS activo <small>Con la pantalla apagada el navegador pausa el GPS. Gasta más batería; al salir del visor la pantalla vuelve a apagarse sola.</small></label>
   </fieldset>
   <p id="pantalla-estado" role="status" class="offline"></p>
-  <p class="p-nota">Tocá cualquier punto del mapa para ver su elevación y sus coordenadas (WGS84 y CRTM05).</p>
+  <p class="p-nota">Tocá un sendero en el mapa para ver, desde ese punto, la distancia y el tiempo al inicio y al final, y la altitud. Tus coordenadas para una emergencia están en el botón SOS.</p>
   <h3 class="p-sub">Sin conexión</h3>
   <p id="c-sin-conexion" class="offline"></p>
   <p class="p-nota">Para tener OpenStreetMap o la imagen satelital en el parque, elegí esa capa con conexión y recorré con el dedo las zonas y los acercamientos que vas a usar: se guardan las que ves (hasta unas 1 500 piezas). El relieve no necesita este paso.</p>

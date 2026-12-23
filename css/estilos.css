@@ -342,4 +342,10 @@ body.simulando .sin-red{left:auto;right:var(--der)}
 /* Rótulos de carreteras y caminos */
 .rotulo-via{pointer-events:none}
 .rotulo-via span{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;font:700 11.5px/1.2 system-ui,sans-serif;color:#45484d;text-shadow:0 0 2px #fff,0 0 2px #fff,0 0 3px #fff,0 0 4px #fff}
-.rotulo-via.camino span{color:#6d4c2e;font-style:italic}
+.rotulo-via.camino span{color:#6d4c2e}
+/* Ventana del punto tocado sobre el sendero */
+.popup-punto .leaflet-popup-content{margin:10px 12px;min-width:180px}
+.pt-titulo{font:700 14px/1.25 system-ui,sans-serif;color:var(--verde);margin-bottom:6px}
+.pt-fila{display:flex;justify-content:space-between;gap:12px;font-size:13.5px;line-height:1.6}
+.pt-fila span{color:var(--texto-2)}
+.pt-fila b{color:var(--texto);white-space:nowrap}

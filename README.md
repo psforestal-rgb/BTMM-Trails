@@ -76,9 +76,15 @@ Las elevaciones son del modelo de superficie (ver nota arriba).
 - La página se sirve primero desde lo guardado (desde 1.1.0), para que abra al instante con señal débil; las versiones nuevas se ofrecen con el aviso «Hay una versión nueva».
 - Los paneles **Capas** y **Fuentes y método** muestran si todo está guardado, cuántas piezas de OpenStreetMap o de la imagen satelital hay guardadas y si el navegador podría borrar lo guardado por falta de espacio. Instalado en la pantalla de inicio, el visor pide almacenamiento persistente.
 
+## Cambios en 1.11.0: simbología de las vías y toque en el sendero
+
+- Carretera Interamericana y camino a Providencia con líneas enteras, más anchas y algo transparentes (carretera gris de 8 px al 55 %, camino café de 6 px al 60 %), debajo de los senderos. Ya no abren ventana.
+- Un toque en el mapa fuera de un sendero ya no abre nada (antes mostraba elevación y coordenadas WGS84/CRTM05 de cualquier punto). Un toque sobre un sendero lo elige y abre una ventana en el punto más cercano de la línea con: nombre del sendero (y del desvío, si el punto está en él), distancia y tiempo al inicio y al final con el ritmo vigente (los desvíos ya visitados o solo de ida se descuentan como en las tarjetas), y altitud del perfil. Las coordenadas para emergencias siguen en el botón SOS.
+- Prueba nueva: `prueba_toque.js`.
+
 ## Cambios en 1.10.0 a 1.10.3: carretera Interamericana y camino a Providencia
 
-- En Los Quetzales se dibujan la carretera Interamericana (ruta 2, gris) y el camino a Providencia (café discontinuo, de lastre; en OpenStreetMap se llama «Calle Los Quetzales»), con rótulo y una ventana al tocarlos.
+- En Los Quetzales se dibujan la carretera Interamericana (ruta 2, gris) y el camino a Providencia (café, de lastre; en OpenStreetMap se llama «Calle Los Quetzales»), con rótulo.
 - Fuente: OpenStreetMap, leído el 22 de diciembre de 2026 con la API de OSM y Nominatim: vías 31735054 (Interamericana), 114471467, 860760090 y 860760089 (camino). © colaboradores de OpenStreetMap, licencia ODbL 1.0; el archivo `data/quetzales/vias.geojson` conserva esa licencia y el mapa muestra la atribución.
 - La Interamericana está simplificada a unos 9 m y el tramo de Providencia a unos 3 m (simplificación de Nominatim); el tramo junto a los senderos (vía 860760089) conserva todos sus puntos. Todo se recorta a la extensión del parque. `tools/construir_vias.py` reconstruye el archivo.
 - Se guardan con el visor y se ven sin conexión. Son de referencia: no cuentan para el sendero activo, las distancias, la flecha ni el aviso de salida. Casilla en Capas → «Sobre el mapa» (no aparece en Tapantí).
@@ -341,4 +347,5 @@ node prueba_emergencia.js "$(cd ../.. && pwd)"
 node prueba_bienvenida.js "$(cd ../.. && pwd)" quetzales
 node prueba_bienvenida.js "$(cd ../.. && pwd)" tapanti
 node prueba_vias.js "$(cd ../.. && pwd)"
+node prueba_toque.js "$(cd ../.. && pwd)"
 ```

@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var N = window.Nucleo;
-  var VERSION = '1.10.3';
+  var VERSION = '1.11.0';
   var CLAVE_AJUSTES = 'pnlq-visor-ajustes';
   var CLAVE_IMPORTADOS = 'pnlq-visor-importados';
   var CERCA = 25; // m desde el trazado, independiente de la precisión
@@ -459,19 +459,11 @@
       // Carreteras y caminos de acceso: solo de referencia. No cuentan para el sendero activo, la distancia ni el aviso de salida.
       var lienzoVias = L.canvas({ pane: 'vias', padding: 0.3 });
       var ATR = 'Vías © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>';
-      var borde = L.geoJSON(g, { pane: 'vias', renderer: lienzoVias, interactive: false,
-        style: function (f) { return { color: '#ffffff', weight: f.properties.clase === 'carretera' ? 7 : 5, opacity: 0.9, lineCap: 'round', lineJoin: 'round' }; } });
-      var linea = L.geoJSON(g, { pane: 'vias', renderer: lienzoVias, attribution: ATR,
+      // Líneas enteras, anchas y algo transparentes, debajo de los senderos. Sin ventana: solo los senderos la abren.
+      var linea = L.geoJSON(g, { pane: 'vias', renderer: lienzoVias, attribution: ATR, interactive: false,
         style: function (f) {
-          return f.properties.clase === 'carretera' ? { color: '#5b5f66', weight: 3.6, opacity: 0.95, lineCap: 'round', lineJoin: 'round' }
-            : { color: '#8a6440', weight: 2.6, opacity: 0.95, dashArray: '7 5', lineCap: 'butt', lineJoin: 'round' };
-        },
-        onEachFeature: function (f, capa) {
-          var p = f.properties;
-          capa.bindPopup('<b>' + esc(p.nombre) + (p.ref ? ' (ruta ' + esc(p.ref) + ')' : '') + '</b><br>' +
-            (p.clase === 'carretera' ? 'Carretera asfaltada' : 'Camino de lastre') +
-            (p.nombre_osm ? ' · en OpenStreetMap: «' + esc(p.nombre_osm) + '»' : '') +
-            '<br><small>Trazado de OpenStreetMap, leído el 22-12-2026. Referencia, no es un sendero del parque.</small>', { maxWidth: 260 });
+          return f.properties.clase === 'carretera' ? { color: '#4a5058', weight: 8, opacity: 0.55, lineCap: 'round', lineJoin: 'round' }
+            : { color: '#9a6a3c', weight: 6, opacity: 0.6, lineCap: 'round', lineJoin: 'round' };
         } });
       // Rótulos en un punto fijo de cada vía (el más cercano a «rotulo» en cada una)
       var ROTULOS = { interamericana: { lonlat: [-83.8124, 9.6161], texto: 'Interamericana (ruta 2)' },
@@ -484,7 +476,7 @@
         if (mejor) rotulos.push(L.marker([mejor[1], mejor[0]], { pane: 'vias', interactive: false, keyboard: false,
           icon: L.divIcon({ className: 'rotulo-via ' + f.properties.clase, html: '<span>' + esc(r.texto) + '</span>', iconSize: [0, 0] }) }));
       });
-      capaVias = L.layerGroup([borde, linea].concat(rotulos));
+      capaVias = L.layerGroup([linea].concat(rotulos));
       estado.vias = g.features.map(function (f) { return f.properties.id; });
       if (ajustes.vias) capaVias.addTo(mapa);
     }).catch(function (e) { console.warn(e); });
@@ -520,7 +512,7 @@
     s.capa = L.polyline(lls, Object.assign(estiloSendero(s, false), { interactive: false }));
     // Franja invisible y ancha para poder tocar el sendero con el dedo
     s.toque = L.polyline(lls, { pane: 'senderos', color: '#000', opacity: 0, weight: 22, interactive: true });
-    s.toque.on('click', function (ev) { L.DomEvent.stopPropagation(ev); elegir(s.id); });
+    s.toque.on('click', function (ev) { L.DomEvent.stopPropagation(ev); elegir(s.id); abrirPunto(s, ev.latlng); });
     s.capa.addTo(mapa); s.toque.addTo(mapa);
     // Puntas de los desvíos de ida y vuelta que forman parte del sendero (mirador de Barajas,
     // final del desvío de Pava-Catarata): s sobre la ida, que termina justo en la punta.
@@ -1409,16 +1401,33 @@
   perfilSVG.addEventListener('pointerleave', function (ev) { if (ev.pointerType === 'mouse') salirPerfil(); });
   window.addEventListener('resize', function () { if (estado.activo) dibujarPerfil(); });
 
-  // ── Toque en el mapa: elevación y coordenadas ───────────────────────────
-  mapa.on('click', function (ev) {
-    var lon = ev.latlng.lng, lat = ev.latlng.lat;
-    var z = estado.dem ? estado.dem.elevacion(lon, lat) : null;
-    var en = N.CRTM05.adelante(lon, lat);
-    var html = (z === null ? '<b>Fuera del modelo de elevación</b>' : '<b>' + miles(z) + ' m s.n.m.</b> <small>(modelo; bajo bosque incluye parte del dosel)</small>') + '<br>' +
-      lat.toFixed(6) + ', ' + lon.toFixed(6) + '<br>CRTM05: ' + miles(en[0]) + ' E, ' + miles(en[1]) + ' N';
-    if (estado.posicion && !estado.vencida) html += '<br>A ' + N.fmtDist(N.distancia([estado.posicion.lon, estado.posicion.lat], [lon, lat])) + ' en línea recta de vos';
-    L.popup({ maxWidth: 260 }).setLatLng(ev.latlng).setContent(html).openOn(mapa);
-  });
+  // ── Toque en el sendero: datos del punto tocado ─────────────────────────
+  // Solo los senderos abren una ventana; un toque en otra parte del mapa no muestra nada (y cierra la que hubiera).
+  function fmtTiempoPunto(v) {
+    if (v.tiempo === null) return '';
+    return v.distancia < 0.5 ? '' : (v.tiempo < 30 ? ' · < 1 min' : ' · ≈ ' + N.fmtTiempo(v.tiempo));
+  }
+  function textoPunto(s, lon, lat) {
+    var d = s.datos, pr = N.proyectar(d, lon, lat);
+    var factor = ajustes.ritmo || (ubicacionValida() ? ritmoMedido.valor().factor : 1);
+    var v = N.haciaExtremos(d, pr.s, factor, N.omitirDesvios(desviosVigentes(s), pr.s));
+    var refI = referenciaDeExtremo(s, 'inicio'), refF = referenciaDeExtremo(s, 'fin');
+    var desvio = s.desvios.filter(function (x) { return pr.s > x.a && pr.s < x.b; })[0];
+    var linea = function (etq, x) {
+      return '<div class="pt-fila"><span>' + etq + '</span><b>' + N.fmtDist(x.distancia) + fmtTiempoPunto(x) + '</b></div>';
+    };
+    var html = '<div class="pt-titulo">' + esc(s.nombre) + (desvio ? ' · ' + esc(desvio.nombre) : '') + '</div>' +
+      linea('Al inicio (' + (refI ? refI.letra : 'I') + ')', v.inicio) +
+      linea('Al final (' + (refF ? refF.letra : 'F') + ')', v.fin);
+    if (d.conPerfil) html += '<div class="pt-fila"><span>Altitud</span><b>≈ ' + miles(N.elevacionEn(d, pr.s)) + ' m</b></div>';
+    var p = puntoEnS(d, pr.s);
+    return { html: html, lat: p[1], lon: p[0], s: pr.s, valores: v };
+  }
+  function abrirPunto(s, latlng) {
+    var t = textoPunto(s, latlng.lng, latlng.lat);
+    estado.ultimoPunto = { sendero: s.id, s: t.s, valores: t.valores };
+    L.popup({ maxWidth: 240, className: 'popup-punto', autoPanPadding: [16, 80] }).setLatLng([t.lat, t.lon]).setContent(t.html).openOn(mapa);
+  }
   mapa.on('dragstart', function () { ponerSeguimiento(false); vista = 'libre'; });
   mapa.on('zoomstart', function (ev) { if (ev.pinch || ev.originalEvent) vista = 'libre'; });
 
