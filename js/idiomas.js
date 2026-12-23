@@ -1,0 +1,112 @@
+/* Idiomas del visor. El español es el idioma de origen: cada texto de la interfaz se escribe en español y se busca
+ * su traducción en el diccionario del idioma elegido (js/i18n/<código>.js). Si falta, se muestra el español.
+ * Se carga antes de app.js; si el idioma no es el español, carga su diccionario y app.js arranca cuando está listo. */
+(function () {
+  'use strict';
+  var LISTA = [
+    { c: 'es', nombre: 'Español', lang: 'es-CR', locale: 'es-CR', dir: 'ltr' },
+    { c: 'en', nombre: 'English', lang: 'en', locale: 'en-US', dir: 'ltr' },
+    { c: 'fr', nombre: 'Français', lang: 'fr', locale: 'fr-FR', dir: 'ltr' },
+    { c: 'de', nombre: 'Deutsch', lang: 'de', locale: 'de-DE', dir: 'ltr' },
+    { c: 'it', nombre: 'Italiano', lang: 'it', locale: 'it-IT', dir: 'ltr' },
+    { c: 'ru', nombre: 'Русский', lang: 'ru', locale: 'ru-RU', dir: 'ltr' },
+    { c: 'he', nombre: 'עברית', lang: 'he', locale: 'he-IL', dir: 'rtl' },
+    { c: 'ar', nombre: 'العربية', lang: 'ar', locale: 'ar-u-nu-latn', dir: 'rtl' },
+    { c: 'ja', nombre: '日本語', lang: 'ja', locale: 'ja-JP', dir: 'ltr' },
+    { c: 'zh', nombre: '中文（简体）', lang: 'zh-Hans', locale: 'zh-CN', dir: 'ltr' }
+  ];
+  var CLAVE_AJUSTES = 'pnlq-visor-ajustes';
+  var porCodigo = {};
+  LISTA.forEach(function (x) { porCodigo[x.c] = x; });
+
+  // Idioma elegido: ?idioma=xx (para pruebas) o el guardado en los ajustes; si no, español
+  var codigo = 'es';
+  try {
+    var q = new URLSearchParams(location.search).get('idioma');
+    var guardado = JSON.parse(localStorage.getItem(CLAVE_AJUSTES) || '{}').idioma;
+    codigo = porCodigo[q] ? q : porCodigo[guardado] ? guardado : 'es';
+  } catch (e) { codigo = 'es'; }
+
+  var diccionarios = {};
+  var SIN_TRADUCIR = /^[\s\d.,:;·•\-–—+±×≈<>↑↓()%/'"«»!?¡¿|]*$/;
+
+  /** Texto en el idioma elegido. es: texto de origen en español; v: valores para {nombre} */
+  function T(es, v) {
+    var d = diccionarios[codigo], t = (d && Object.prototype.hasOwnProperty.call(d, es)) ? d[es] : es;
+    if (v) t = t.replace(/\{(\w+)\}/g, function (m, k) { return v[k] === undefined || v[k] === null ? m : String(v[k]); });
+    return t;
+  }
+  /** El mismo texto siempre en español (para lo que se le dicta al 9-1-1) */
+  function ES(es, v) {
+    var t = es;
+    if (v) t = t.replace(/\{(\w+)\}/g, function (m, k) { return v[k] === undefined || v[k] === null ? m : String(v[k]); });
+    return t;
+  }
+
+  // Traducción del HTML fijo: cada nodo de texto y los atributos aria-label, title y alt cuyo texto completo
+  // (sin espacios de más) tiene traducción. Lo marcado con data-sin-traducir queda en español.
+  function clave(t) { return t.replace(/\s+/g, ' ').trim(); }
+  function traducirDOM(raiz) {
+    if (codigo === 'es') return;
+    var d = diccionarios[codigo] || {};
+    var andar = document.createTreeWalker(raiz, NodeFilter.SHOW_TEXT, {
+      acceptNode: function (n) {
+        var p = n.parentNode;
+        if (!p || p.closest('[data-sin-traducir], script, style')) return NodeFilter.FILTER_REJECT;
+        return NodeFilter.FILTER_ACCEPT;
+      }
+    });
+    var n, cambios = [];
+    while ((n = andar.nextNode())) {
+      var k = clave(n.nodeValue);
+      if (k && !SIN_TRADUCIR.test(k) && Object.prototype.hasOwnProperty.call(d, k)) cambios.push(n);
+    }
+    cambios.forEach(function (nodo) {
+      // Se conservan los espacios de los bordes (separan el texto de un <input> o de un <small>)
+      var v = nodo.nodeValue, ini = v.match(/^\s*/)[0], fin = v.match(/\s*$/)[0];
+      nodo.nodeValue = ini + d[clave(v)] + fin;
+    });
+    raiz.querySelectorAll('[aria-label], [title], [alt]').forEach(function (el) {
+      if (el.closest('[data-sin-traducir]')) return;
+      ['aria-label', 'title', 'alt'].forEach(function (a) {
+        var t = el.getAttribute(a); if (!t) return;
+        var k2 = clave(t);
+        if (Object.prototype.hasOwnProperty.call(d, k2)) el.setAttribute(a, d[k2]);
+      });
+    });
+  }
+
+  /** Idioma, dirección del texto y formatos de números y tiempos en la página y en Nucleo */
+  function aplicar() {
+    var x = porCodigo[codigo];
+    document.documentElement.lang = x.lang;
+    document.documentElement.dir = x.dir;
+    document.documentElement.classList.toggle('rtl', x.dir === 'rtl');
+    var f = (diccionarios[codigo] || {})._formato;
+    if (window.Nucleo && window.Nucleo.configurarFormato && f) window.Nucleo.configurarFormato(f);
+  }
+
+  window.Idiomas = {
+    LISTA: LISTA,
+    actual: function () { return codigo; },
+    datos: function (c) { return porCodigo[c || codigo]; },
+    locale: function () { return porCodigo[codigo].locale; },
+    rtl: function () { return porCodigo[codigo].dir === 'rtl'; },
+    agregar: function (c, d) { diccionarios[c] = d; },
+    diccionario: function (c) { return diccionarios[c || codigo] || null; },
+    T: T, ES: ES, traducirDOM: traducirDOM, aplicar: aplicar, clave: clave
+  };
+
+  // El diccionario del idioma elegido se carga al abrir (todos quedan guardados para usar sin conexión). La interfaz
+  // (app.js) arranca con listo(), cuando el diccionario está cargado; si no se pudo cargar, arranca en español.
+  var esperando = [], cargado = codigo === 'es';
+  function arrancar() { cargado = true; esperando.splice(0).forEach(function (f) { f(); }); }
+  window.Idiomas.listo = function (f) { if (cargado) f(); else esperando.push(f); };
+  if (!cargado) {
+    var sc = document.createElement('script');
+    sc.src = 'js/i18n/' + codigo + '.js';
+    sc.onload = function () { if (!diccionarios[codigo]) codigo = 'es'; arrancar(); };
+    sc.onerror = function () { codigo = 'es'; arrancar(); };
+    document.head.appendChild(sc);
+  }
+})();

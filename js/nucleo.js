@@ -664,19 +664,27 @@
   }
 
   /** Formatos de salida */
+  // Formato de distancias y tiempos. Por defecto, español (coma decimal, «1 h 05 min»); otro idioma lo cambia con
+  // configurarFormato({ dec, hm, m, menos }), con {h}, {mm} (minutos con dos cifras) y {m} en las plantillas.
+  var FMT = { dec: ',', hm: '{h} h {mm} min', m: '{m} min', menos: '< 1 min' };
+  function configurarFormato(f) { Object.keys(FMT).forEach(function (k) { if (f && typeof f[k] === 'string') FMT[k] = f[k]; }); }
+  function plantilla(t, v) { return t.replace(/\{(\w+)\}/g, function (x, k) { return v[k]; }); }
   function fmtDist(m) {
     if (m === null || m === undefined || !isFinite(m)) return '—';
     if (m < 1000) return Math.round(m) + ' m';
-    return (m / 1000).toFixed(2).replace('.', ',') + ' km';
+    return (m / 1000).toFixed(2).replace('.', FMT.dec) + ' km';
   }
   function fmtTiempo(s) {
     if (s === null || s === undefined || !isFinite(s)) return '—';
     var min = Math.round(s / 60);
-    if (min < 1) return '< 1 min';
-    if (min < 60) return min + ' min';
+    if (min < 1) return FMT.menos;
+    if (min < 60) return plantilla(FMT.m, { m: min });
     var h = Math.floor(min / 60), m = min % 60;
-    return h + ' h ' + (m < 10 ? '0' : '') + m + ' min';
+    return plantilla(FMT.hm, { h: h, mm: (m < 10 ? '0' : '') + m, m: m });
   }
+  /** «0 min» en el idioma elegido (llegada) */
+  function fmtCero() { return plantilla(FMT.m, { m: 0 }); }
+  function fmtDecimal(x, cifras) { return x.toFixed(cifras).replace('.', FMT.dec); }
 
   /**
    * Vigía de salida del sendero. Decide cuándo mostrar el aviso de «fuera del sendero».
@@ -725,6 +733,6 @@
     prepararSendero: prepararSendero, proyectar: proyectar, indicePerfil: indicePerfil,
     elevacionEn: elevacionEn, interpolarNodos: interpolarNodos, haciaExtremos: haciaExtremos, omitirDesvios: omitirDesvios, seguirDesvios: seguirDesvios, recorridoCompleto: recorridoCompleto, unirPartes: unirPartes,
     lineasGeoJSON: lineasGeoJSON, filtroPosicion: filtroPosicion, sentidoMarcha: sentidoMarcha, crearRitmo: crearRitmo, vigiaSendero: vigiaSendero,
-    fmtDist: fmtDist, fmtTiempo: fmtTiempo, CRTM05: CRTM
+    fmtDist: fmtDist, fmtTiempo: fmtTiempo, fmtCero: fmtCero, fmtDecimal: fmtDecimal, configurarFormato: configurarFormato, CRTM05: CRTM
   };
 });

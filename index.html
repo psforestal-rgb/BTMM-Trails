@@ -94,6 +94,8 @@
 
 <div id="p-menu" class="panel" role="dialog" aria-modal="true" aria-labelledby="t-menu" hidden>
   <div class="p-cab"><h2 id="t-menu">Opciones</h2><button class="cerrar" aria-label="Cerrar">✕</button></div>
+  <button id="b-idioma" class="b-idioma" aria-haspopup="dialog" aria-controls="p-idioma">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.7 2.6 15.3 0 18M12 3c-2.6 2.7-2.6 15.3 0 18"/></svg><span data-sin-traducir><b>Idioma · Language</b><small id="b-idioma-actual">Español</small></span></button>
   <div class="ficha">
     <span id="h-tipo" class="h-tipo"></span>
     <h1 id="h-nombre">Senderos</h1>
@@ -131,7 +133,9 @@
   <div class="bv-caja">
     <div class="bv-cab">
       <button id="bv-sos" class="bv-sos" type="button" aria-label="Emergencia">SOS</button>
-      <span id="bv-parque" class="bv-parque"></span>
+      <button id="bv-idioma" class="bv-idioma" type="button" aria-haspopup="dialog" aria-controls="p-idioma" aria-label="Idioma · Language" title="Idioma · Language">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.7 2.6 15.3 0 18M12 3c-2.6 2.7-2.6 15.3 0 18"/></svg><span id="bv-idioma-cod">ES</span></button>
+      <span id="bv-parque" class="bv-parque solo-lector"></span>
       <button id="bv-saltar" class="bv-saltar" type="button">Ir directo a los senderos</button>
     </div>
     <div id="bv-cuerpo" class="bv-cuerpo" tabindex="-1"></div>
@@ -149,8 +153,15 @@
   </div>
 </div>
 
+<div id="p-idioma" class="panel idiomas" role="dialog" aria-modal="true" aria-labelledby="t-idioma" hidden>
+  <div class="p-cab"><h2 id="t-idioma" data-sin-traducir>Idioma · Language</h2><button class="cerrar" aria-label="Cerrar">✕</button></div>
+  <ul id="lista-idiomas" class="lista"></ul>
+  <p class="p-nota">Las traducciones son orientativas. Si hay diferencias, vale el texto en español.</p>
+</div>
+
 <div id="p-emergencia" class="panel emergencia" role="dialog" aria-modal="true" aria-labelledby="t-emergencia" hidden>
   <div class="p-cab"><h2 id="t-emergencia">Emergencia</h2><button class="cerrar" aria-label="Cerrar">✕</button></div>
+  <p id="e-traduccion" class="p-nota e-traduccion" hidden>Esta es una traducción. Si hay diferencias, vale el texto en español.</p>
   <ol class="e-pasos">
     <li><a id="e-911" class="b-911" href="tel:911">Llamar al 9-1-1</a>
       <p class="p-nota">Desde un Android compatible, el 9-1-1 recibe tu ubicación durante la llamada. Desde iPhone todavía no, así que hay que dictarla.</p></li>
@@ -222,7 +233,8 @@
 
 <div id="p-info" class="panel ancho" role="dialog" aria-modal="true" aria-labelledby="t-info" hidden>
   <div class="p-cab"><h2 id="t-info">Fuentes y método</h2><button class="cerrar" aria-label="Cerrar">✕</button></div>
-  <div class="texto">
+  <p id="i-solo-es" class="p-nota" hidden>Esta información técnica está solo en español.</p>
+  <div class="texto" lang="es" dir="ltr" data-sin-traducir>
     <h3>Trazados</h3>
     <p id="i-trazados"></p>
     <ul id="i-senderos"></ul>
@@ -272,6 +284,7 @@
 <script src="vendor/leaflet/leaflet.js"></script>
 <script src="js/nucleo.js"></script>
 <script src="js/importar.js"></script>
+<script src="js/idiomas.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

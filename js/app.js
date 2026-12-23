@@ -1,8 +1,13 @@
-/* Visor de senderos de los PN Los Quetzales y Tapantí — interfaz. Depende de Leaflet, Nucleo e Importar. */
-(function () {
+/* Visor de senderos de los PN Los Quetzales y Tapantí — interfaz. Depende de Leaflet, Nucleo, Importar e Idiomas.
+ * Arranca cuando está cargado el diccionario del idioma elegido (en español, enseguida). */
+window.Idiomas.listo(function () {
   'use strict';
   var N = window.Nucleo;
-  var VERSION = '1.12.1';
+  // Idioma: el español es el de origen; T() da el texto en el idioma elegido (js/idiomas.js y js/i18n/<código>.js)
+  var I = window.Idiomas, T = I.T, IDIOMA = I.actual();
+  I.aplicar();
+  I.traducirDOM(document.body);
+  var VERSION = '1.13.0';
   var CLAVE_AJUSTES = 'pnlq-visor-ajustes';
   var CLAVE_IMPORTADOS = 'pnlq-visor-importados';
   var CERCA = 25; // m desde el trazado, independiente de la precisión
@@ -16,7 +21,9 @@
 
   var $ = function (s) { return document.querySelector(s); };
   function esc(t) { return String(t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-  function miles(n) { return Math.round(n).toLocaleString('es-CR'); }
+  function miles(n) { return Math.round(n).toLocaleString(I.locale()); }
+  /** Primera letra en minúscula, solo en español (para encajar una etiqueta dentro de una frase) */
+  function minus(t) { return IDIOMA === 'es' ? t.charAt(0).toLowerCase() + t.slice(1) : t; }
 
   // ── Estado ──────────────────────────────────────────────────────────────
   var ajustes = Object.assign({ base: 'relieve', curvas: true, limites: true, vias: true, seleccion: 'auto', adherir: true, pantalla: true, flechaSiempre: false },
@@ -186,7 +193,7 @@
     ajustes.parque = p; ajustes.seleccion = 'auto';
     // En simulación no se guardan ajustes: el parque viaja en la dirección
     guardarAjustes();
-    location.replace(location.pathname + '?parque=' + p);
+    location.replace(location.pathname + '?parque=' + p + (IDIOMA !== 'es' ? '&idioma=' + IDIOMA : ''));
   }
 
   function leerJSON(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
@@ -216,11 +223,11 @@
     relieve: null, // se crea al cargar relieve.json
     osm: L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 19, crossOrigin: 'anonymous',
-      attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">colaboradores de OpenStreetMap</a>'
+      attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">' + esc(T('colaboradores de OpenStreetMap')) + '</a>'
     }),
     esri: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
       maxZoom: 19, maxNativeZoom: 18, crossOrigin: 'anonymous',
-      attribution: 'Imagen © Esri, Maxar, Earthstar Geographics y la comunidad de usuarios SIG'
+      attribution: esc(T('Imagen © Esri, Maxar, Earthstar Geographics y la comunidad de usuarios SIG'))
     })
   };
   var capaCurvas = null, capaLimites = null, capaVias = null, capaExtremos = L.layerGroup().addTo(mapa), capaReferencias = L.layerGroup().addTo(mapa),
@@ -291,7 +298,7 @@
     estado.meta = r[4];
     var rel = r[3];
     bases.relieve = L.imageOverlay(DATOS + 'relieve.jpg', [[rel.sur, rel.oeste], [rel.norte, rel.este]],
-      { pane: 'relieve', className: 'relieve-pnlq', attribution: 'Relieve: Copernicus GLO-30 (© DLR, © Airbus, ESA)', interactive: false });
+      { pane: 'relieve', className: 'relieve-pnlq', attribution: esc(T('Relieve')) + ': Copernicus GLO-30 (© DLR, © Airbus, ESA)', interactive: false });
     ponerBase(ajustes.base);
     r[0].features.forEach(function (f) {
       agregarSendero({ id: f.properties.id, nombre: f.properties.nombre, tipo: f.properties.tipo, oficial: true,
@@ -317,8 +324,7 @@
     $('#cargando').hidden = true;
   }).catch(function (e) {
     console.error(e);
-    $('#cargando').textContent = 'No se pudieron cargar los datos del visor: ' + e.message +
-      '. Si es la primera vez que la abrís, necesitás conexión una vez.';
+    $('#cargando').textContent = T('No se pudieron cargar los datos del visor: {e}. Si es la primera vez que la abrís, necesitás conexión una vez.', { e: e.message });
   });
 
   // ── Puntos de referencia con letra (por ejemplo, B: final de Barajas sobre Ojo de Agua) ──
@@ -333,14 +339,14 @@
       var pr = N.proyectar(sobre.datos, p[0], p[1]);
       if (!(pr.dist <= REF_TOLERANCIA)) { console.warn('Referencia ' + r.letra + ' fuera de ' + r.sobre + ': ' + pr.dist.toFixed(1) + ' m'); return; }
       var ref = { letra: r.letra, nombre: r.nombre, de: de, sobre: sobre, extremo: r.extremo, lon: p[0], lat: p[1], s: pr.s };
-      var texto = r.letra + ' · ' + r.nombre;
+      var texto = r.letra + ' · ' + T(r.nombre);
       // Va encima de las marcas I y F (que la taparían cuando su sendero está activo) y debajo del punto azul
       var mk = L.marker([p[1], p[0]], { pane: 'posicion', keyboard: false, title: texto, alt: texto, riseOnHover: true, zIndexOffset: 500,
         icon: L.divIcon({ className: 'referencia', html: '<i></i><b>' + esc(r.letra) + '</b>', iconSize: [14, 14], iconAnchor: [7, 7] }) });
       var z = estado.dem ? estado.dem.elevacion(p[0], p[1]) : null;
-      mk.bindPopup('<b>' + esc(texto) + '</b><br>' + esc(r.nombre) + ' sobre ' + esc(sobre.nombre) + ', a ' +
-        N.fmtDist(pr.s) + ' del inicio de ' + esc(sobre.nombre) + ' y a ' + N.fmtDist(sobre.datos.longitud - pr.s) +
-        ' de su final.' + (z === null ? '' : '<br>' + miles(z) + ' m s.n.m. (modelo)'), { maxWidth: 260 });
+      mk.bindPopup('<b>' + esc(texto) + '</b><br>' + esc(T('{ref} sobre {sobre}, a {d1} del inicio de {sobre} y a {d2} de su final.',
+        { ref: T(r.nombre), sobre: sobre.nombre, d1: N.fmtDist(pr.s), d2: N.fmtDist(sobre.datos.longitud - pr.s) })) +
+        (z === null ? '' : '<br>' + esc(T('{z} m s.n.m. (modelo)', { z: miles(z) }))), { maxWidth: 260 });
       mk.addTo(capaReferencias);
       ref.marcador = mk;
       estado.referencias.push(ref);
@@ -437,12 +443,12 @@
   }
   function nombreEmpalme(e) { return e.letra || (e.extremo === 'inicio' ? 'I' : 'F'); }
   function lugarEmpalme(e) {
-    return e.letra ? 'en el punto ' + e.letra : (e.extremo === 'inicio' ? 'en el inicio de ' : 'en el final de ') + e.sendero.nombre;
+    return e.letra ? T('en el punto {x}', { x: e.letra }) : T(e.extremo === 'inicio' ? 'en el inicio de {s}' : 'en el final de {s}', { s: e.sendero.nombre });
   }
   /** Al pasar de un sendero del circuito al otro: se avisa y se anota (el sentido se vuelve a medir en el nuevo). */
   function anunciarTransicion(de, a, e, pos) {
     estado.transicion = { de: de.id, a: a.id, empalme: nombreEmpalme(e), t: pos.hora };
-    if (!estado.simulacion) aviso('Pasaste de ' + de.nombre + ' a ' + a.nombre + ' ' + lugarEmpalme(e) + '.', 5000);
+    if (!estado.simulacion) aviso(T('Pasaste de {de} a {a} {lugar}.', { de: de.nombre, a: a.nombre, lugar: lugarEmpalme(e) }), 5000);
   }
 
   function referenciaDeExtremo(s, extremo) {
@@ -463,7 +469,7 @@
     if (PARQUES[parque].vias) obtener(DATOS + 'vias.geojson').then(function (g) {
       // Carreteras y caminos de acceso: solo de referencia. No cuentan para el sendero activo, la distancia ni el aviso de salida.
       var lienzoVias = L.canvas({ pane: 'vias', padding: 0.3 });
-      var ATR = 'Vías © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>';
+      var ATR = esc(T('Vías')) + ' © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>';
       // Líneas enteras, anchas y algo transparentes, debajo de los senderos. Sin ventana: solo los senderos la abren.
       var linea = L.geoJSON(g, { pane: 'vias', renderer: lienzoVias, attribution: ATR, interactive: false,
         style: function (f) {
@@ -479,7 +485,7 @@
         var mejor = null, dm = Infinity;
         f.geometry.coordinates.forEach(function (t) { t.forEach(function (c) { var dd = Math.hypot(c[0] - r.lonlat[0], c[1] - r.lonlat[1]); if (dd < dm) { dm = dd; mejor = c; } }); });
         if (mejor) rotulos.push(L.marker([mejor[1], mejor[0]], { pane: 'vias', interactive: false, keyboard: false,
-          icon: L.divIcon({ className: 'rotulo-via ' + f.properties.clase, html: '<span>' + esc(r.texto) + '</span>', iconSize: [0, 0] }) }));
+          icon: L.divIcon({ className: 'rotulo-via ' + f.properties.clase, html: '<span>' + esc(T(r.texto)) + '</span>', iconSize: [0, 0] }) }));
       });
       capaVias = L.layerGroup([linea].concat(rotulos));
       estado.vias = g.features.map(function (f) { return f.properties.id; });
@@ -653,8 +659,8 @@
       r.marcador.options.icon.options.className = 'referencia' + (r.de === s ? ' junto-extremo' : '');
     });
     s.hitos.forEach(function (h) {
-      L.marker([h.lat, h.lon], { pane: 'posicion', keyboard: false, title: h.nombre + ' (ida y vuelta, ' + N.fmtDist(h.s) + ' desde el inicio)',
-        icon: L.divIcon({ className: 'hito', html: '<i></i><span>' + esc(h.nombre) + '</span>', iconSize: [14, 14], iconAnchor: [7, 7] }) })
+      L.marker([h.lat, h.lon], { pane: 'posicion', keyboard: false, title: T('{n} (ida y vuelta, {d} desde el inicio)', { n: T(h.nombre), d: N.fmtDist(h.s) }),
+        icon: L.divIcon({ className: 'hito', html: '<i></i><span>' + esc(T(h.nombre)) + '</span>', iconSize: [14, 14], iconAnchor: [7, 7] }) })
         .addTo(capaExtremos);
     });
     if (conEncuadre) vista = 'activo';
@@ -669,9 +675,9 @@
   function iconoExtremo(letra, color) {
     return L.divIcon({ className: 'extremo', html: '<span style="background:' + color + '">' + letra + '</span>', iconSize: [26, 26], iconAnchor: [13, 13] });
   }
-  function rotuloInicio(s) { return conReferencia(s.props.rotulo_inicio || 'Inicio', referenciaDeExtremo(s, 'inicio')); }
-  function rotuloFin(s) { return conReferencia(s.props.rotulo_fin || 'Final', referenciaDeExtremo(s, 'fin')); }
-  function conReferencia(t, r) { return r ? t + ' · punto ' + r.letra + ' sobre ' + r.sobre.nombre : t; }
+  function rotuloInicio(s) { return conReferencia(T(s.props.rotulo_inicio || 'Inicio'), referenciaDeExtremo(s, 'inicio')); }
+  function rotuloFin(s) { return conReferencia(T(s.props.rotulo_fin || 'Final'), referenciaDeExtremo(s, 'fin')); }
+  function conReferencia(t, r) { return r ? T('{t} · punto {x} sobre {s}', { t: t, x: r.letra, s: r.sobre.nombre }) : t; }
 
   // ── Posición (GPS) ──────────────────────────────────────────────────────
   var capaPos = L.layerGroup().addTo(mapa);
@@ -710,11 +716,11 @@
   function iniciarGPS() {
     if (estado.simulacion || estado.vigilancia !== null) return;
     if (!navigator.geolocation || !window.isSecureContext) {
-      avisoGPS('Para usar el GPS, abrí el enlace seguro en el navegador del teléfono.', 'error');
+      avisoGPS(T('Para usar el GPS, abrí el enlace seguro en el navegador del teléfono.'), 'error');
       return;
     }
     var sesion = ++sesionGPS;
-    avisoGPS('Buscando señal GPS…', 'espera');
+    avisoGPS(T('Buscando señal GPS…'), 'espera');
     try {
       estado.vigilancia = navigator.geolocation.watchPosition(
         function (p) { if (sesion === sesionGPS) nuevaPosicion(p); },
@@ -760,18 +766,17 @@
     var el = $('#pantalla-estado'); if (!el) return;
     var txt, clase = 'offline';
     if (!('wakeLock' in navigator)) {
-      txt = 'Este navegador no permite mantener la pantalla encendida. Si se apaga, el GPS se pausa hasta que la ' +
-        'enciendas.'; clase += ' mal';
+      txt = T('Este navegador no permite mantener la pantalla encendida. Si se apaga, el GPS se pausa hasta que la enciendas.'); clase += ' mal';
     } else if (!ajustes.pantalla) {
-      txt = 'Apagado. Si la pantalla se apaga sola, el GPS se pausa hasta que la enciendas.';
+      txt = T('Apagado. Si la pantalla se apaga sola, el GPS se pausa hasta que la enciendas.');
     } else if (bloqueoPantalla) {
-      txt = 'Pantalla encendida mientras el GPS sigue tu ubicación.'; clase += ' bien';
+      txt = T('Pantalla encendida mientras el GPS sigue tu ubicación.'); clase += ' bien';
     } else if (falloPantalla && estado.vigilancia !== null) {
-      txt = 'El teléfono no permitió mantener la pantalla encendida (por ejemplo, con ahorro de batería).'; clase += ' mal';
+      txt = T('El teléfono no permitió mantener la pantalla encendida (por ejemplo, con ahorro de batería).'); clase += ' mal';
     } else if (estado.vigilancia === null) {
-      txt = 'Se activa al encender el GPS.';
+      txt = T('Se activa al encender el GPS.');
     } else {
-      txt = 'Se activa al volver al visor.';
+      txt = T('Se activa al volver al visor.');
     }
     el.textContent = txt; el.className = clase;
   }
@@ -798,15 +803,15 @@
   function errorGPS(e) {
     if (e.code === 1) {
       detenerGPS();
-      avisoGPS('Ubicación denegada. Permití el acceso a la ubicación para este sitio.', 'error');
+      avisoGPS(T('Ubicación denegada. Permití el acceso a la ubicación para este sitio.'), 'error');
     } else {
-      invalidarLectura('Sin lectura GPS reciente. Sigo buscando señal.');
+      invalidarLectura(T('Sin lectura GPS reciente. Sigo buscando señal.'));
     }
   }
   function revisarEdad() {
     if (estado.posicion && !estado.vencida && !estado.simulacion &&
         Date.now() - estado.posicion.hora >= EDAD_MAX) {
-      invalidarLectura('Última ubicación hace más de 30 s. Esperando una lectura nueva.');
+      invalidarLectura(T('Última ubicación hace más de 30 s. Esperando una lectura nueva.'));
     }
   }
   document.addEventListener('visibilitychange', function () {
@@ -822,7 +827,7 @@
     var f = estado.filtro.actualizar(c.longitude, c.latitude, c.accuracy, hora, c.speed);
     if (f.descartada) {
       estado.descartadas++;
-      invalidarLectura('GPS impreciso (±' + miles(c.accuracy) + ' m). Esperando mejor señal.');
+      invalidarLectura(T('GPS impreciso (±{p} m). Esperando mejor señal.', { p: miles(c.accuracy) }));
       return;
     }
     // Salto grande sin confirmar: el punto se queda donde estaba hasta la próxima lectura (normalmente 1 s).
@@ -835,8 +840,7 @@
       var pq = parqueEn(f.lon, f.lat);
       if (pq && pq !== parque) {
         estado.avisoParque = true;
-        aviso('Tu ubicación está en el ' + PARQUES[pq].nombre + '. Para ver sus senderos, tocá el nombre del parque ' +
-          'arriba o «Ver ' + PARQUES[pq].nombre + '» en Opciones.', 12000);
+        aviso(T('Tu ubicación está en el {p}. Para ver sus senderos, tocá el nombre del parque arriba o «Ver {p}» en Opciones.', { p: T(PARQUES[pq].nombre) }), 12000);
       }
     }
     estado.posicion = { lon: f.lon, lat: f.lat, precision: c.accuracy, sigma: f.sigma, altitud: c.altitude,
@@ -844,7 +848,7 @@
     clearTimeout(vencimiento);
     if (!estado.simulacion) vencimiento = setTimeout(revisarEdad, Math.max(0, hora + EDAD_MAX + 10 - Date.now()));
     if (c.accuracy > PRECISION_BAJA) {
-      avisoGPS('GPS impreciso (±' + miles(c.accuracy) + ' m). Esperando mejor señal.', 'espera');
+      avisoGPS(T('GPS impreciso (±{p} m). Esperando mejor señal.', { p: miles(c.accuracy) }), 'espera');
     } else avisoGPS('');
     var ll = [f.lat, f.lon];
     // El círculo muestra la precisión que informa el teléfono para la última lectura
@@ -1034,12 +1038,17 @@
       estado.avisoDist = a.dist;
       estado.avisoPrivado = !!a.privado;
       el.classList.toggle('privado', !!a.privado);
-      var nombre = a.s.tipo === 'ramal' ? (a.s.props.en_frase || 'del ramal ' + a.s.nombre) : 'del sendero ' + a.s.nombre;
-      $('#fs-titulo').textContent = a.privado ? 'Propiedad privada' : 'Fuera del sendero';
+      var ramal = a.s.tipo === 'ramal', vd = { d: miles(a.dist), s: a.s.nombre };
+      $('#fs-titulo').textContent = T(a.privado ? 'Propiedad privada' : 'Fuera del sendero');
       $('#fs-texto').textContent = a.privado ?
-        'Pasaste el final ' + nombre + ': estás a ' + miles(a.dist) + ' m. Desde aquí el camino sigue por propiedad privada. Regresá al sendero.' :
-        'Estás a ' + miles(a.dist) + ' m ' + nombre + '. Está prohibido salir de los senderos del parque. Regresá a la línea marcada en el mapa.';
-      $('#fs-gps').textContent = 'En línea recta desde tu posición estimada · GPS ±' + miles(a.precision) + ' m';
+        T(ramal ? 'Pasaste el final del ramal {s}: estás a {d} m. Desde aquí el camino sigue por propiedad privada. Regresá al sendero.' :
+          'Pasaste el final del sendero {s}: estás a {d} m. Desde aquí el camino sigue por propiedad privada. Regresá al sendero.', vd) :
+        // En español, un ramal puede traer su propia frase («del ramal al mirador de la catarata»)
+        (IDIOMA === 'es' && ramal && a.s.props.en_frase ?
+          'Estás a ' + vd.d + ' m ' + a.s.props.en_frase + '. Está prohibido salir de los senderos del parque. Regresá a la línea marcada en el mapa.' :
+          T(ramal ? 'Estás a {d} m del ramal {s}. Está prohibido salir de los senderos del parque. Regresá a la línea marcada en el mapa.' :
+            'Estás a {d} m del sendero {s}. Está prohibido salir de los senderos del parque. Regresá a la línea marcada en el mapa.', vd));
+      $('#fs-gps').textContent = T('En línea recta desde tu posición estimada · GPS ±{p} m', { p: miles(a.precision) });
     }
     var nuevo = el.hidden;
     el.hidden = false;
@@ -1092,39 +1101,39 @@
     if (!s) return;
     var d = s.datos, e = d.estad;
     $('#h-nombre').textContent = s.nombre;
-    $('#h-tipo').textContent = s.oficial ? (s.tipo === 'ramal' ? 'Ramal' : 'Sendero') : 'Trazado importado';
+    $('#h-tipo').textContent = T(s.oficial ? (s.tipo === 'ramal' ? 'Ramal' : 'Sendero') : 'Trazado importado');
     var linea = N.fmtDist(d.longitud);
-    if (e) linea += ' · de I a F sube ' + miles(e.sube) + ' m, baja ' + miles(e.baja) + ' m · ' + miles(e.zMin) + '–' + miles(e.zMax) + ' m' + (s.usaElevArchivo ? ' (archivo)' : ' (modelo)');
-    else linea += ' · sin perfil de elevación (fuera del modelo)';
+    if (e) linea += ' · ' + T(s.usaElevArchivo ? 'de I a F sube {s} m, baja {b} m · {z1}–{z2} m (archivo)' : 'de I a F sube {s} m, baja {b} m · {z1}–{z2} m (modelo)',
+      { s: miles(e.sube), b: miles(e.baja), z1: miles(e.zMin), z2: miles(e.zMax) });
+    else linea += ' · ' + T('sin perfil de elevación (fuera del modelo)');
     $('#h-resumen').textContent = linea;
 
     var pos = estado.vencida ? null : estado.posicion, pr = estado.proy;
     var lugar = $('#h-lugar'), cerca = ubicacionValida(), ramal = s.tipo === 'ramal';
     var medido = ritmoMedido.valor();
     var factor = ajustes.ritmo || (cerca ? medido.factor : 1);
-    var ritmoFijo = { '1.2': 'Rápido', '1': 'Normal', '0.6': 'Lento' };
-    var nota = ajustes.ritmo ? 'Ritmo ' + ritmoFijo[ajustes.ritmo].toLowerCase() : 'Ritmo automático';
+    var ritmoFijo = { '1.2': 'Ritmo rápido', '1': 'Ritmo normal', '0.6': 'Ritmo lento' };
+    var nota = T(ajustes.ritmo ? ritmoFijo[ajustes.ritmo] : 'Ritmo automático');
     $('#b-detener').hidden = estado.vigilancia === null;
     var valores, destino, flecha = null;
     if (cerca) {
       lugar.className = 'lugar sobre';
-      lugar.textContent = 'Desde aquí · GPS ±' + miles(pos.precision) + ' m';
-      if (!ajustes.ritmo && e) nota = pos.precision > 25 ? 'Esperando más precisión para medir' :
-        medido.kmh === null ? 'Midiendo tu ritmo…' :
-        'A tu ritmo · ' + medido.kmh.toFixed(1).replace('.', ',') + ' km/h';
+      lugar.textContent = T('Desde aquí') + ' · GPS ±' + miles(pos.precision) + ' m';
+      if (!ajustes.ritmo && e) nota = pos.precision > 25 ? T('Esperando más precisión para medir') :
+        medido.kmh === null ? T('Midiendo tu ritmo…') :
+        T('A tu ritmo') + ' · ' + N.fmtDecimal(medido.kmh, 1) + ' km/h';
       destino = sentidoActual();
-      // El extremo hacia el que se camina se dice en su tarjeta («Vas al final») y arriba de las tarjetas
-      var etq = { inicio: ramal ? 'Al cruce' : 'Al inicio', fin: ramal ? (s.props.etq_fin || 'Al final') : 'Al final' };
+      // El extremo hacia el que se camina se dice en su tarjeta («Vas al final») y arriba de las tarjetas.
+      // Cada etiqueta es {clave, x}: clave es el texto en español («Al inicio», «Salida por {x}»…) y su forma «Vas…»
+      var etq = { inicio: { clave: ramal ? 'Al cruce' : 'Al inicio' }, fin: { clave: ramal ? (s.props.etq_fin || 'Al final') : 'Al final' } };
       var C = estado.circuito, porCircuito = null;
-      if (C && s === C.salida) etq[C.extremoSalida] = 'A la salida';
+      if (C && s === C.salida) etq[C.extremoSalida] = { clave: 'A la salida' };
       if (C && enCircuito(s) && s !== C.salida) ['inicio', 'fin'].forEach(function (k) {
-        var e = empalmeDe(s, k); if (e) etq[k] = 'Salida por ' + nombreEmpalme(e);
+        var e = empalmeDe(s, k); if (e) etq[k] = { clave: 'Salida por {x}', x: nombreEmpalme(e) };
       });
-      var vas = function (k) {
-        return 'Vas ' + (/^Salida /.test(etq[k]) ? 'a la s' + etq[k].slice(1) : etq[k].charAt(0).toLowerCase() + etq[k].slice(1));
-      };
-      $('#h-etq-inicio').textContent = destino === 'inicio' ? vas('inicio') : etq.inicio;
-      $('#h-etq-fin').textContent = destino === 'fin' ? vas('fin') : etq.fin;
+      var vas = function (k) { return textoEtiqueta(etq[k], T, true); };
+      $('#h-etq-inicio').textContent = destino === 'inicio' ? vas('inicio') : textoEtiqueta(etq.inicio, T);
+      $('#h-etq-fin').textContent = destino === 'fin' ? vas('fin') : textoEtiqueta(etq.fin, T);
       if (destino) lugar.textContent = vas(destino) + ' · GPS ±' + miles(pos.precision) + ' m';
       valores = N.haciaExtremos(d, pr.s, factor, N.omitirDesvios(desviosVigentes(s), pr.s));
       porCircuito = hastaLaSalida(s, valores, factor);
@@ -1133,25 +1142,25 @@
     } else {
       var fuera = pos && pos.precision <= PRECISION_BAJA && pr && pr.dist > CERCA;
       lugar.className = fuera ? 'lugar fuera' : 'lugar';
-      lugar.textContent = ramal ? 'Ramal desde el cruce' : 'Recorrido completo';
-      if (fuera) nota = 'A ' + N.fmtDist(pr.dist) + ' del ' + (ramal ? 'ramal' : 'sendero') + ' en línea recta';
-      else if (ramal) nota = s.props.rotulo_inicio || 'Desde el empalme';
-      else if (!ajustes.ritmo) nota = 'Tiempo estimado sin paradas';
-      $('#h-etq-inicio').textContent = 'Ida y vuelta';
-      $('#h-etq-fin').textContent = ramal ? (s.props.etq_fin || 'Ida') : 'Ida';
+      lugar.textContent = T(ramal ? 'Ramal desde el cruce' : 'Recorrido completo');
+      if (fuera) nota = T(ramal ? 'A {d} del ramal en línea recta' : 'A {d} del sendero en línea recta', { d: N.fmtDist(pr.dist) });
+      else if (ramal) nota = T(s.props.rotulo_inicio || 'Desde el empalme');
+      else if (!ajustes.ritmo) nota = T('Tiempo estimado sin paradas');
+      $('#h-etq-inicio').textContent = T('Ida y vuelta');
+      $('#h-etq-fin').textContent = T(ramal ? (s.props.etq_fin || 'Ida') : 'Ida');
       // Ida de I a F con los desvíos; ida y vuelta con cada desvío una sola vez (el regreso no lo repite)
       var rc = N.recorridoCompleto(d, s.desvios);
       var porRitmo = function (x) { return { distancia: x.distancia, tiempo: x.tiempo === null ? null : x.tiempo / factor, sube: x.sube, baja: x.baja }; };
       valores = { inicio: porRitmo(rc.idaYVuelta), fin: porRitmo(rc.ida) };
     }
     $('#marcha').textContent = nota;
-    if (e) $('#h-resumen').textContent += ' · Regreso ≈ ' + N.fmtTiempo(N.recorridoCompleto(d, s.desvios).regreso.tiempo / factor) +
-      (!s.desvios.length ? '' : s.desvios.every(function (v) { return v.soloIda; }) ? ' sin pasar por el desvío' : ' sin repetir el desvío');
+    if (e) $('#h-resumen').textContent += ' · ' + T(!s.desvios.length ? 'Regreso ≈ {t}' :
+      s.desvios.every(function (v) { return v.soloIda; }) ? 'Regreso ≈ {t} sin pasar por el desvío' : 'Regreso ≈ {t} sin repetir el desvío',
+      { t: N.fmtTiempo(N.recorridoCompleto(d, s.desvios).regreso.tiempo / factor) });
     var cc = e && enCircuito(s) ? circuitoCompleto(factor) : null;
     if (cc && cc.porOtro.tiempo !== null && cc.porSalida.tiempo !== null) {
-      $('#h-resumen').textContent += ' · Circuito ' + cc.otro.nombre + ' y ' + cc.salida.nombre + ' desde la salida: ' +
-        N.fmtDist(cc.porOtro.distancia) + ', ≈ ' + N.fmtTiempo(cc.porOtro.tiempo) + ' entrando por ' + cc.otro.nombre +
-        ' o ≈ ' + N.fmtTiempo(cc.porSalida.tiempo) + ' entrando por ' + cc.salida.nombre;
+      $('#h-resumen').textContent += ' · ' + T('Circuito {a} y {b} desde la salida: {d}, ≈ {t1} entrando por {a} o ≈ {t2} entrando por {b}',
+        { a: cc.otro.nombre, b: cc.salida.nombre, d: N.fmtDist(cc.porOtro.distancia), t1: N.fmtTiempo(cc.porOtro.tiempo), t2: N.fmtTiempo(cc.porSalida.tiempo) });
     }
     // En la vista previa se lee ida y luego el recorrido de ida y vuelta. Con GPS el orden sigue al perfil.
     var tarjetas = document.querySelector('.tarjetas');
@@ -1165,8 +1174,8 @@
       t.classList.toggle('destino', destino === k);
       var pc = porCircuito && porCircuito[k];
       // En Barajas: cuánto falta hasta el empalme y cuánto de Ojo de Agua hasta la salida
-      t.querySelector('.t-nota').textContent = pc ? nombreEmpalme(pc.empalme) + ' a ' + N.fmtDist(pc.hastaEmpalme) + ', luego ' +
-        N.fmtDist(pc.cola) + ' por ' + pc.empalme.sobre.nombre : (destino === k ? 'Vas hacia acá' : '');
+      t.querySelector('.t-nota').textContent = pc ? T('{x} a {d1}, luego {d2} por {s}', { x: nombreEmpalme(pc.empalme), d1: N.fmtDist(pc.hastaEmpalme),
+        d2: N.fmtDist(pc.cola), s: pc.empalme.sobre.nombre }) : (destino === k ? T('Vas hacia acá') : '');
       t.classList.toggle('circuito', !!pc);
     });
     pintarFlecha(flecha);
@@ -1174,23 +1183,23 @@
     if (!$('#p-emergencia').hidden) pintarEmergencia();
     var ficha = $('#perfil-dato');
     ficha.classList.toggle('aqui', cerca);
-    ficha.textContent = !e ? 'Sin elevación' : cerca ?
-      'Aquí ≈ ' + miles(N.elevacionEn(d, pr.s)) + ' m' :
+    ficha.textContent = !e ? T('Sin elevación') : cerca ?
+      T('Aquí ≈ {z} m', { z: miles(N.elevacionEn(d, pr.s)) }) :
       '↑ ' + miles(e.sube) + ' m   ↓ ' + miles(e.baja) + ' m';
-    $('#perfil').setAttribute('aria-label', 'Perfil altitudinal de ' + s.nombre + '. ' +
-      (cerca ? 'Tu posición a ' + N.fmtDist(pr.s) + ' del inicio. ' :
-        (pos && pr && pr.dist <= PERFIL_LEJOS ? 'Estás a ' + miles(pr.dist) + ' m del trazado; el punto más cercano está a ' + N.fmtDist(pr.s) + ' del inicio. ' : '')) +
+    $('#perfil').setAttribute('aria-label', T('Perfil altitudinal de {s}.', { s: s.nombre }) + ' ' +
+      (cerca ? T('Tu posición a {d} del inicio.', { d: N.fmtDist(pr.s) }) + ' ' :
+        (pos && pr && pr.dist <= PERFIL_LEJOS ? T('Estás a {d} m del trazado; el punto más cercano está a {d2} del inicio.', { d: miles(pr.dist), d2: N.fmtDist(pr.s) }) + ' ' : '')) +
       ficha.textContent);
 
     var extra = [];
     if (pos) {
       var zDem = estado.dem.elevacion(pos.lon, pos.lat);
-      if (zDem !== null) extra.push('Elevación del modelo aquí: ' + miles(zDem) + ' m');
+      if (zDem !== null) extra.push(T('Elevación del modelo aquí: {z} m', { z: miles(zDem) }));
       if (pos.altitud !== null && isFinite(pos.altitud)) extra.push('GPS: ' + miles(pos.altitud) + ' m' + (pos.precAlt ? ' ±' + miles(pos.precAlt) : ''));
       var en = N.CRTM05.adelante(pos.lon, pos.lat);
       extra.push('CRTM05: ' + miles(en[0]) + ' E, ' + miles(en[1]) + ' N');
     }
-    if (!s.oficial) extra.push(s.usaElevArchivo ? 'Elevación del archivo' : (e ? 'Elevación del modelo Copernicus' : 'Sin datos de elevación'));
+    if (!s.oficial) extra.push(T(s.usaElevArchivo ? 'Elevación del archivo' : (e ? 'Elevación del modelo Copernicus' : 'Sin datos de elevación')));
     $('#h-extra').textContent = extra.join(' · ');
     $('#h-elev-archivo').hidden = s.oficial || !s.def.conElevacion;
     $('#chk-elev-archivo').checked = !!s.usaElevArchivo;
@@ -1205,6 +1214,24 @@
    * sobre el sendero de la salida; en un sendero fuera del circuito, su inicio. Gana el menor tiempo (o la menor
    * distancia si no hay perfil). Devuelve {lado, valor, etiqueta, opciones} o null.
    */
+  /**
+   * Texto de una etiqueta de extremo {clave, x} en un idioma (tr = T o I.ES). vas: la forma «Vas al inicio».
+   * Las claves son los textos en español: «Al inicio», «Al final», «Al cruce», «A la salida», «Salida por {x}» o la
+   * etiqueta propia de un ramal («Al mirador»).
+   */
+  var VAS = { 'Al inicio': 'Vas al inicio', 'Al final': 'Vas al final', 'Al cruce': 'Vas al cruce', 'A la salida': 'Vas a la salida',
+    'Salida por {x}': 'Vas a la salida por {x}', 'Al mirador': 'Vas al mirador' };
+  function textoEtiqueta(e, tr, vas) {
+    if (vas && VAS[e.clave]) return tr(VAS[e.clave], { x: e.x });
+    if (vas) return tr('Vas') + ' ' + minus(tr(e.clave, { x: e.x }));
+    return tr(e.clave, { x: e.x });
+  }
+  /** «Más rápido: salida por I · ≈ 5 min» o «A la salida · ≈ 3 min» */
+  function etiquetaFlecha(f, tr) {
+    var base = f.opciones > 1 ? (f.etiqueta.clave === 'Salida por {x}' ? tr('Más rápido: salida por {x}', { x: f.etiqueta.x }) :
+      tr('Más rápido') + ': ' + minus(textoEtiqueta(f.etiqueta, tr))) : textoEtiqueta(f.etiqueta, tr);
+    return base + (f.valor.tiempo === null ? ' · ' + N.fmtDist(f.valor.distancia) : ' · ≈ ' + N.fmtTiempo(f.valor.tiempo));
+  }
   function salidaMasRapida(s, valores, etq) {
     var C = estado.circuito, lados;
     if (C && s === C.salida) lados = [C.extremoSalida];
@@ -1254,8 +1281,7 @@
       if (!dx && !dy) break;
       puestos.push({ punto: a, s: m, rumbo: Math.atan2(dx, dy) * 180 / Math.PI });
     }
-    var etiqueta = (f.opciones > 1 ? 'Más rápido: ' + f.etiqueta.charAt(0).toLowerCase() + f.etiqueta.slice(1) : f.etiqueta) +
-      (f.valor.tiempo === null ? ' · ' + N.fmtDist(f.valor.distancia) : ' · ≈ ' + N.fmtTiempo(f.valor.tiempo));
+    var etiqueta = etiquetaFlecha(f, T);
     puestos = puestos.filter(function (p, k) { return k === 0 || Math.abs(p.s - puestos[k - 1].s) >= 6; });
     var tam = mapa.getSize(), yo = estado.marca ? mapa.latLngToContainerPoint(estado.marca) : null;
     var centros = puestos.map(function (p) { return mapa.latLngToContainerPoint([p.punto[1], p.punto[0]]); });
@@ -1290,6 +1316,12 @@
     estado.flecha = { lado: f.lado, etiqueta: etiqueta, lugarEtiqueta: mejor && { flecha: mejor.k, lado: mejor.lado, limpio: mejor.limpio }, flechas: puestos.length, rumbos: puestos.map(function (p) { return p.rumbo; }), ss: puestos.map(function (p) { return p.s; }) };
   }
 
+  /** Ancho aproximado de un texto de 11 px en el perfil (los caracteres chinos y japoneses son más anchos) */
+  function anchoTexto11(t) {
+    var w = 4;
+    for (var i = 0; i < t.length; i++) w += /[\u2e80-\u9fff\uf900-\ufaff\uff00-\uffef]/.test(t.charAt(i)) ? 11 : 6.2;
+    return w;
+  }
   // Ancho del texto de la etiqueta en px (con la misma letra que usa el CSS); sin canvas, una estimación por carácter
   var lienzoTexto = null;
   function anchoTexto(t) {
@@ -1298,7 +1330,7 @@
       catch (e) { lienzoTexto = false; }
     }
     if (lienzoTexto) { lienzoTexto.font = '700 11.5px system-ui, sans-serif'; var m = lienzoTexto.measureText(t).width; if (m > 0) return m + 6; }
-    return t.length * 6.2 + 6;
+    return anchoTexto11(t) + 2;
   }
 
   mapa.on('zoomend moveend', function () { if (ultimaFlecha) pintarFlecha(ultimaFlecha); });
@@ -1306,9 +1338,9 @@
   function pintarTarjeta(sel, v, nota) {
     var el = $(sel);
     el.querySelector('.t-dist').textContent = N.fmtDist(v.distancia);
-    el.querySelector('.t-tiempo').textContent = v.tiempo === null ? 'Sin estimación' :
-      (v.distancia < 0.5 ? '0 min' : (v.tiempo < 30 ? '< 1 min' : '≈ ' + N.fmtTiempo(v.tiempo)));
-    el.querySelector('.t-desn').textContent = v.sube === null ? '' : 'sube ' + miles(v.sube) + ' m · baja ' + miles(v.baja) + ' m';
+    el.querySelector('.t-tiempo').textContent = v.tiempo === null ? T('Sin estimación') :
+      (v.distancia < 0.5 ? N.fmtCero() : (v.tiempo < 30 ? N.fmtTiempo(0) : '≈ ' + N.fmtTiempo(v.tiempo)));
+    el.querySelector('.t-desn').textContent = v.sube === null ? '' : T('sube {s} m · baja {b} m', { s: miles(v.sube), b: miles(v.baja) });
     el.querySelector('.t-nota').textContent = nota || '';
   }
 
@@ -1320,7 +1352,7 @@
     var ancho = perfilSVG.clientWidth || 320, alto = perfilSVG.clientHeight || 120;
     perfilSVG.setAttribute('viewBox', '0 0 ' + ancho + ' ' + alto);
     if (!d.conPerfil) {
-      perfilSVG.innerHTML = '<text x="' + ancho / 2 + '" y="' + alto / 2 + '" text-anchor="middle" class="p-vacio">Sin perfil: el trazado sale del modelo de elevación</text>';
+      perfilSVG.innerHTML = '<text x="' + ancho / 2 + '" y="' + alto / 2 + '" text-anchor="middle" class="p-vacio">' + esc(T('Sin perfil: el trazado sale del modelo de elevación')) + '</text>';
       return;
     }
     var izq = 40, der = 10, arr = 10, aba = 22;
@@ -1367,7 +1399,7 @@
     });
     s.desvios.forEach(function (v) {
       var xa = X(v.a), xb = X(v.b), xp = X(v.punta), yp = Y(N.elevacionEn(d, v.punta));
-      var etq = v.nombre, anchoEtq = etq.length * 6.2 + 4;
+      var etq = T(v.nombre), anchoEtq = anchoTexto11(etq);
       var xe = Math.min(Math.max(xp - anchoEtq / 2, izq), ancho - der - anchoEtq);
       // Nombre sobre la curva; si no cabe o tapa la ubicación, debajo de la curva o en el borde libre del gráfico
       var yMin = arr + 9, yMax = alto - aba - 3;
@@ -1390,13 +1422,13 @@
       var zq = N.elevacionEn(d, pr.s), xq = X(pr.s), yq = Y(zq);
       var dudosa = pos.precision > PRECISION_BAJA;
       var clase = dudosa ? 'dudosa' : 'fuera';
-      var etq = dudosa ? 'GPS ±' + miles(pos.precision) + ' m' : 'Estás a ' + miles(pr.dist) + ' m';
-      var anchoEtq = etq.length * 6.2 + 4;
+      var etq = dudosa ? 'GPS ±' + miles(pos.precision) + ' m' : T('Estás a {d} m', { d: miles(pr.dist) });
+      var anchoEtq = anchoTexto11(etq);
       var xe = Math.min(Math.max(xq - anchoEtq / 2, izq), ancho - der - anchoEtq);
       var ye = yq - 11 < arr + 8 ? yq + 19 : yq - 11;
       h += '<line class="p-yo-l ' + clase + '" x1="' + xq.toFixed(1) + '" x2="' + xq.toFixed(1) + '" y1="' + arr + '" y2="' + (alto - aba) + '"/>' +
         '<circle class="p-yo ' + clase + '" cx="' + xq.toFixed(1) + '" cy="' + yq.toFixed(1) + '" r="6"/>' +
-        '<text class="p-yo-t ' + clase + '" x="' + xe.toFixed(1) + '" y="' + ye.toFixed(1) + '">' + etq + '</text>';
+        '<text class="p-yo-t ' + clase + '" x="' + xe.toFixed(1) + '" y="' + ye.toFixed(1) + '">' + esc(etq) + '</text>';
     }
     h += '<g id="p-cursor" style="display:none"><line class="p-cur-l" y1="' + arr + '" y2="' + (alto - aba) + '"/><circle class="p-cur" r="4"/>' +
       '<rect class="p-cur-fondo" rx="4" height="18"/><text class="p-cur-t" y="0"></text></g>';
@@ -1454,7 +1486,7 @@
   // Solo los senderos abren una ventana; un toque en otra parte del mapa no muestra nada (y cierra la que hubiera).
   function fmtTiempoPunto(v) {
     if (v.tiempo === null) return '';
-    return v.distancia < 0.5 ? '' : (v.tiempo < 30 ? ' · < 1 min' : ' · ≈ ' + N.fmtTiempo(v.tiempo));
+    return v.distancia < 0.5 ? '' : (v.tiempo < 30 ? ' · ' + N.fmtTiempo(0) : ' · ≈ ' + N.fmtTiempo(v.tiempo));
   }
   function textoPunto(s, lon, lat) {
     var d = s.datos, pr = N.proyectar(d, lon, lat);
@@ -1465,10 +1497,10 @@
     var linea = function (etq, x) {
       return '<div class="pt-fila"><span>' + etq + '</span><b>' + N.fmtDist(x.distancia) + fmtTiempoPunto(x) + '</b></div>';
     };
-    var html = '<div class="pt-titulo">' + esc(s.nombre) + (desvio ? ' · ' + esc(desvio.nombre) : '') + '</div>' +
-      linea('Al inicio (' + (refI ? refI.letra : 'I') + ')', v.inicio) +
-      linea('Al final (' + (refF ? refF.letra : 'F') + ')', v.fin);
-    if (d.conPerfil) html += '<div class="pt-fila"><span>Altitud</span><b>≈ ' + miles(N.elevacionEn(d, pr.s)) + ' m</b></div>';
+    var html = '<div class="pt-titulo">' + esc(s.nombre) + (desvio ? ' · ' + esc(T(desvio.nombre)) : '') + '</div>' +
+      linea(esc(T('Al inicio ({x})', { x: refI ? refI.letra : 'I' })), v.inicio) +
+      linea(esc(T('Al final ({x})', { x: refF ? refF.letra : 'F' })), v.fin);
+    if (d.conPerfil) html += '<div class="pt-fila"><span>' + esc(T('Altitud')) + '</span><b>≈ ' + miles(N.elevacionEn(d, pr.s)) + ' m</b></div>';
     var p = puntoEnS(d, pr.s);
     return { html: html, lat: p[1], lon: p[0], s: pr.s, valores: v };
   }
@@ -1486,7 +1518,7 @@
     vista = v ? 'gps' : 'libre';
     $('#b-ubicacion').classList.toggle('activo', v);
     $('#b-ubicacion').setAttribute('aria-pressed', String(v));
-    $('#gps-boton').textContent = v ? 'Siguiendo' : (estado.simulacion ? 'Centrar' : 'Mi ubicación');
+    $('#gps-boton').textContent = T(v ? 'Siguiendo' : (estado.simulacion ? 'Centrar' : 'Mi ubicación'));
   }
   $('#b-ubicacion').addEventListener('click', function () {
     if (estado.siguiendo) { ponerSeguimiento(false); vista = 'activo'; encuadrarActivo(); return; }
@@ -1495,7 +1527,7 @@
     if (estado.posicion && !estado.vencida) {
       var pos = estado.posicion;
       if (!estado.dem.contiene(pos.lon, pos.lat) && estado.activo.oficial) {
-        aviso('Tu posición queda fuera del mapa local del parque.');
+        aviso(T('Tu posición queda fuera del mapa local del parque.'));
         return;
       }
       if (pos.precision <= PRECISION_BAJA) centrarEn(estado.marca || [pos.lat, pos.lon], Math.max(mapa.getZoom(), 16), true);
@@ -1518,11 +1550,13 @@
     focoAnterior = document.activeElement;
     var p = $(id); p.hidden = false; p.scrollTop = 0;
     $('#velo').hidden = false;
+    $('#velo').classList.toggle('alto', id === '#p-idioma'); // el panel de idioma se abre también sobre la bienvenida
     var foco = p.querySelector('button, input, [tabindex]'); if (foco) foco.focus();
   }
   function cerrarPaneles() {
     document.querySelectorAll('.panel').forEach(function (p) { p.hidden = true; });
     $('#velo').hidden = true;
+    $('#velo').classList.remove('alto');
     if (focoAnterior && focoAnterior.isConnected) focoAnterior.focus();
     focoAnterior = null;
   }
@@ -1532,9 +1566,9 @@
   $('#m-version').textContent = 'v' + VERSION;
   // ── Cambio de parque ────────────────────────────────────────────────────
   var otroParque = parque === 'quetzales' ? 'tapanti' : 'quetzales';
-  $('#b-parque-txt').textContent = PARQUES[parque].nombre;
-  document.title = 'Senderos · ' + PARQUES[parque].nombre;
-  $('#b-otro-parque-txt').textContent = 'Ver ' + PARQUES[otroParque].nombre;
+  $('#b-parque-txt').textContent = T(PARQUES[parque].nombre);
+  document.title = T('Senderos') + ' · ' + T(PARQUES[parque].nombre);
+  $('#b-otro-parque-txt').textContent = T('Ver {p}', { p: T(PARQUES[otroParque].nombre) });
   $('#b-otro-parque').addEventListener('click', function () { cambiarParque(otroParque); });
   document.querySelectorAll('input[name="parque"]').forEach(function (i) {
     i.checked = i.value === parque;
@@ -1543,39 +1577,53 @@
   $('#b-menu').addEventListener('click', function () { pintarSinConexion('#m-sin-conexion'); abrirPanel('#p-menu'); });
 
   // ── Emergencia: llamar al 9-1-1 y la ubicación para dictar (funciona sin conexión) ──
+  /**
+   * Ubicación para dictar o enviar. tr: T (idioma elegido) o I.ES (español). En otro idioma se agrega también la
+   * versión en español, que es la que entiende el 9-1-1 de Costa Rica.
+   */
+  function textoUbicacionEn(tr, pos) {
+    var s = estado.activo, pr = estado.proy, en = N.CRTM05.adelante(pos.lon, pos.lat);
+    var mil = function (n) { return tr === T ? miles(n) : Math.round(n).toLocaleString('es-CR'); };
+    var lineas = [s ? tr('{p}, sendero {s}.', { p: tr(PARQUES[parque].nombre), s: s.nombre }) : tr(PARQUES[parque].nombre) + '.'];
+    var f = estado.salidaRapida;
+    var dist = function (m) { return tr === T ? N.fmtDist(m) : (m < 1000 ? Math.round(m) + ' m' : (m / 1000).toFixed(2).replace('.', ',') + ' km'); };
+    var tiempo = function (sg) { var mn = Math.round(sg / 60); return tr === T ? N.fmtTiempo(sg) : mn < 1 ? '< 1 min' : mn < 60 ? mn + ' min' : Math.floor(mn / 60) + ' h ' + (mn % 60 < 10 ? '0' : '') + mn % 60 + ' min'; };
+    if (ubicacionValida() && f) {
+      lineas.push(textoEtiqueta(f.etiqueta, tr) + ': ' + dist(f.valor.distancia) +
+        (f.valor.tiempo === null ? '' : ' (≈ ' + tiempo(f.valor.tiempo) + ')') + '.');
+    } else if (s && pr && pr.dist <= PERFIL_LEJOS) {
+      lineas.push(tr('A {d} m del sendero {s} en línea recta.', { d: mil(pr.dist), s: s.nombre }));
+    }
+    var hora = new Date(pos.hora).toLocaleTimeString(tr === T ? I.locale() : 'es-CR', { hour: '2-digit', minute: '2-digit' });
+    lineas.push(tr('Coordenadas: {lat}, {lon} (WGS84, GPS ±{p} m, {h}).', { lat: pos.lat.toFixed(6), lon: pos.lon.toFixed(6), p: mil(pos.precision), h: hora }));
+    lineas.push('CRTM05: ' + mil(en[0]) + ' E, ' + mil(en[1]) + ' N.');
+    return lineas.join('\n');
+  }
   function textoUbicacion() {
     var pos = estado.vencida ? null : estado.posicion;
     if (!pos) return null;
-    var s = estado.activo, pr = estado.proy, lineas = [PARQUES[parque].nombre + (s ? ', sendero ' + s.nombre : '') + '.'];
-    var f = estado.salidaRapida;
-    if (ubicacionValida() && f) {
-      lineas.push(f.etiqueta + ': ' + N.fmtDist(f.valor.distancia) +
-        (f.valor.tiempo === null ? '' : ' (≈ ' + N.fmtTiempo(f.valor.tiempo) + ')') + '.');
-    } else if (s && pr && pr.dist <= PERFIL_LEJOS) {
-      lineas.push('A ' + miles(pr.dist) + ' m del sendero ' + s.nombre + ' en línea recta.');
-    }
-    var hora = new Date(pos.hora).toLocaleTimeString('es-CR', { hour: '2-digit', minute: '2-digit' });
-    lineas.push('Coordenadas: ' + pos.lat.toFixed(6) + ', ' + pos.lon.toFixed(6) + ' (WGS84, GPS ±' + miles(pos.precision) + ' m, ' + hora + ').');
-    var en = N.CRTM05.adelante(pos.lon, pos.lat);
-    lineas.push('CRTM05: ' + miles(en[0]) + ' E, ' + miles(en[1]) + ' N.');
-    return lineas.join('\n');
+    var t = textoUbicacionEn(T, pos);
+    if (IDIOMA !== 'es') t += '\n\n' + T('En español, para el 9-1-1:') + '\n' + textoUbicacionEn(I.ES, pos);
+    return t;
   }
   function pintarEmergencia() {
     var t = textoUbicacion();
-    $('#e-ubicacion').textContent = t || (estado.vigilancia === null ?
+    $('#e-ubicacion').textContent = t || T(estado.vigilancia === null ?
       'Sin ubicación: el GPS está apagado. Tocá «Obtener mi ubicación».' :
       'Esperando una lectura del GPS. Si tarda, salí a un lugar más abierto del sendero.');
     $('#e-gps').hidden = estado.vigilancia !== null || !!estado.simulacion;
     $('#e-copiar').disabled = $('#e-enviar').disabled = !t;
     // Flecha a la salida: se muestra al abrir SOS y sigue en el mapa al cerrar esta ventana
     var f = estado.flecha, visible = ajustes.flechaSiempre || estado.flechaSOS;
-    $('#e-flecha').textContent = !visible ? 'La flecha está oculta.' :
-      f ? 'En el mapa, las flechas sobre el sendero señalan hacia dónde caminar para llegar antes a la salida (' +
-        f.etiqueta.charAt(0).toLowerCase() + f.etiqueta.slice(1) + '). Siguen visibles al cerrar esta ventana.' :
-      'Las flechas aparecen sobre el sendero cuando el GPS te ubica en él con buena precisión.';
-    $('#e-flecha-b').textContent = visible ? 'Ocultar la flecha' : 'Mostrar la flecha';
+    $('#e-flecha').textContent = !visible ? T('La flecha está oculta.') :
+      f ? T('En el mapa, las flechas sobre el sendero señalan hacia dónde caminar para llegar antes a la salida ({etq}). Siguen visibles al cerrar esta ventana.',
+        { etq: minus(f.etiqueta) }) :
+      T('Las flechas aparecen sobre el sendero cuando el GPS te ubica en él con buena precisión.');
+    $('#e-flecha-b').textContent = T(visible ? 'Ocultar la flecha' : 'Mostrar la flecha');
     $('#e-flecha-b').hidden = !!ajustes.flechaSiempre;
   }
+  $('#e-traduccion').hidden = IDIOMA === 'es';
+  $('#i-solo-es').hidden = IDIOMA === 'es';
   $('#b-emergencia').addEventListener('click', function () {
     estado.flechaSOS = true;
     pintarFlecha(ultimaFlecha);
@@ -1589,17 +1637,17 @@
   $('#e-gps').addEventListener('click', function () { iniciarGPS(); pintarEmergencia(); });
   $('#e-copiar').addEventListener('click', function () {
     var t = textoUbicacion(); if (!t) return;
-    var listo = function () { aviso('Ubicación copiada', 2500); };
+    var listo = function () { aviso(T('Ubicación copiada'), 2500); };
     var aMano = function () { // sin portapapeles: se selecciona el texto para copiarlo a mano
       var r = document.createRange(); r.selectNodeContents($('#e-ubicacion'));
       var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r);
-      aviso('Mantené el dedo sobre el texto seleccionado para copiarlo', 4000);
+      aviso(T('Mantené el dedo sobre el texto seleccionado para copiarlo'), 4000);
     };
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(listo, aMano); else aMano();
   });
   $('#e-enviar').addEventListener('click', function () {
     var t = textoUbicacion(); if (!t) return;
-    if (navigator.share) navigator.share({ title: 'Mi ubicación', text: t }).catch(function () { /* cancelado */ });
+    if (navigator.share) navigator.share({ title: T('Mi ubicación'), text: t }).catch(function () { /* cancelado */ });
     else location.href = 'sms:?&body=' + encodeURIComponent(t);
   });
   $('#b-sendero').addEventListener('click', function () { pintarSelector(); abrirPanel('#p-senderos'); });
@@ -1608,17 +1656,18 @@
 
   function pintarSelector() {
     var s = estado.activo;
-    $('#b-sendero-txt').textContent = s ? (s.tipo === 'ramal' ? (s.props.nombre_corto || s.nombre) : s.nombre) : 'Elegir sendero';
-    $('#b-sendero').setAttribute('aria-label', PARQUES[parque].nombre + '. Elegir parque y sendero. ' + (s ? s.nombre : '') +
-      (ajustes.seleccion === 'auto' ? '. Selección automática' : ''));
+    $('#b-sendero-txt').textContent = s ? (s.tipo === 'ramal' ? (s.props.nombre_corto || s.nombre) : s.nombre) : T('Elegir sendero');
+    $('#b-sendero').setAttribute('aria-label', PARQUES[parque].nombre + '. ' + T('Elegir parque y sendero.') + ' ' + (s ? s.nombre : '') +
+      (ajustes.seleccion === 'auto' ? '. ' + T('Selección automática') : ''));
     var lista = $('#lista-senderos');
-    var h = '<li><button data-id="auto" class="' + (ajustes.seleccion === 'auto' ? 'sel' : '') + '"><b>Automático</b><small>El sendero más cercano a tu ubicación</small></button></li>';
+    var h = '<li><button data-id="auto" class="' + (ajustes.seleccion === 'auto' ? 'sel' : '') + '"><b>' + esc(T('Automático')) + '</b><small>' +
+      esc(T('El sendero más cercano a tu ubicación')) + '</small></button></li>';
     estado.senderos.forEach(function (x) {
       var e = x.datos.estad;
       h += '<li><button data-id="' + esc(x.id) + '" class="' + (ajustes.seleccion === x.id ? 'sel' : '') + '"><b>' + esc(x.nombre) +
-        (x.oficial ? '' : ' <span class="etq">importado</span>') + '</b><small>' + N.fmtDist(x.datos.longitud) +
-        (e ? ' · ↑ ' + miles(e.sube) + ' m · ↓ ' + miles(e.baja) + ' m · ida ≈ ' + N.fmtTiempo(e.tiempoIda / (ajustes.ritmo || 1)) : '') + '</small>' +
-        (x.tipo === 'ramal' ? '<small class="ramal">Solo desde el cruce con ' + esc(nombrePadre(x)) + '</small>' : '') +
+        (x.oficial ? '' : ' <span class="etq">' + esc(T('importado')) + '</span>') + '</b><small>' + N.fmtDist(x.datos.longitud) +
+        (e ? ' · ↑ ' + miles(e.sube) + ' m · ↓ ' + miles(e.baja) + ' m · ' + esc(T('ida ≈ {t}', { t: N.fmtTiempo(e.tiempoIda / (ajustes.ritmo || 1)) })) : '') + '</small>' +
+        (x.tipo === 'ramal' ? '<small class="ramal">' + esc(T('Solo desde el cruce con {s}', { s: nombrePadre(x) })) + '</small>' : '') +
         (notaDesvio(x) ? '<small class="ramal">' + esc(notaDesvio(x)) + '</small>' : '') + '</button></li>';
     });
     lista.innerHTML = h;
@@ -1628,12 +1677,13 @@
     var v = x.desvios || [];
     if (!v.length) return '';
     var extra = v.reduce(function (t, k) { return t + k.b - k.a; }, 0);
-    var dest = 'al ' + v[0].nombre.charAt(0).toLowerCase() + v[0].nombre.slice(1);
-    return 'Incluye ida y vuelta ' + dest + ' (' + N.fmtDist(extra) + ')' + (v.every(function (k) { return k.soloIda; }) ? ', solo a la ida' : '');
+    var dest = T('al ' + v[0].nombre.charAt(0).toLowerCase() + v[0].nombre.slice(1));
+    return T(v.every(function (k) { return k.soloIda; }) ? 'Incluye ida y vuelta {dest} ({d}), solo a la ida' : 'Incluye ida y vuelta {dest} ({d})',
+      { dest: dest, d: N.fmtDist(extra) });
   }
   function nombrePadre(x) {
     var p = x.props && x.props.padre && buscar(x.props.padre);
-    return p ? p.nombre : 'su sendero';
+    return p ? p.nombre : T('su sendero');
   }
   $('#lista-senderos').addEventListener('click', function (ev) {
     var b = ev.target.closest('button[data-id]'); if (b) elegir(b.getAttribute('data-id'));
@@ -1678,7 +1728,7 @@
   });
 
   // Ritmo
-  function pintarRitmo() { $('#ritmo-nota').textContent = RITMOS[String(ajustes.ritmo)] || ''; }
+  function pintarRitmo() { $('#ritmo-nota').textContent = RITMOS[String(ajustes.ritmo)] ? T(RITMOS[String(ajustes.ritmo)]) : ''; }
   document.querySelectorAll('input[name="ritmo"]').forEach(function (i) {
     i.checked = Math.abs(parseFloat(i.value) - ajustes.ritmo) < 1e-6;
     i.addEventListener('change', function () {
@@ -1718,20 +1768,21 @@
         var def = { id: 'imp-' + Date.now().toString(36) + '-' + k, nombre: l.nombre, tipo: 'importado', oficial: false,
           coords: l.coords.map(function (c) { return c.map(function (v, j) { return j < 2 ? Math.round(v * 1e7) / 1e7 : Math.round(v * 10) / 10; }); }),
           conElevacion: l.conElevacion, usarElevacionArchivo: l.conElevacion,
+          // Los rótulos se guardan en español y se traducen al mostrarlos
           props: { rotulo_inicio: 'Inicio del trazado', rotulo_fin: 'Final del trazado', archivo: f.name, importado: new Date().toISOString() } };
         nuevos.push(agregarSendero(def));
         guardados.push(def);
       });
       try { localStorage.setItem(CLAVE_IMPORTADOS, JSON.stringify(guardados)); }
-      catch (e) { aviso('El trazado se muestra, pero no se pudo guardar en el teléfono (almacenamiento lleno).'); }
+      catch (e) { aviso(T('El trazado se muestra, pero no se pudo guardar en el teléfono (almacenamiento lleno).')); }
       elegir(nuevos[0].id);
       var fuera = nuevos.filter(function (s) { return !s.datos.conPerfil; }).length;
       var pImp = parqueDeTrazado(nuevos[0].def.coords);
-      aviso('Cargué ' + nuevos.length + (nuevos.length === 1 ? ' trazado' : ' trazados') + ' de ' + f.name + '.' +
-        (pImp && pImp !== parque ? ' Queda en el ' + PARQUES[pImp].nombre + ' y se mostrará con sus senderos.' : '') +
-        (r.avisos.length ? ' ' + r.avisos.join(' ') : '') +
-        (fuera ? ' ' + fuera + ' sin perfil porque salen del modelo de elevación y no traen elevación propia.' : ''));
-    }).catch(function (e) { aviso('No pude leer el archivo: ' + e.message); });
+      aviso(T(nuevos.length === 1 ? 'Cargué {n} trazado de {f}.' : 'Cargué {n} trazados de {f}.', { n: nuevos.length, f: f.name }) +
+        (pImp && pImp !== parque ? ' ' + T('Queda en el {p} y se mostrará con sus senderos.', { p: T(PARQUES[pImp].nombre) }) : '') +
+        (r.avisos.length ? ' ' + r.avisos.map(function (x) { return T(x); }).join(' ') : '') +
+        (fuera ? ' ' + T('{n} sin perfil porque salen del modelo de elevación y no traen elevación propia.', { n: fuera }) : ''));
+    }).catch(function (e) { aviso(T('No pude leer el archivo: {m}', { m: T(e.message) })); });
   });
   $('#chk-elev-archivo').addEventListener('change', function (ev) {
     var s = estado.activo; if (!s || s.oficial) return;
@@ -1740,11 +1791,11 @@
   });
   $('#h-borrar').addEventListener('click', function () {
     var s = estado.activo; if (!s || s.oficial) return;
-    if (!window.confirm('¿Quitar «' + s.nombre + '» del visor? Solo se borra de este teléfono.')) return;
+    if (!window.confirm(T('¿Quitar «{s}» del visor? Solo se borra de este teléfono.', { s: s.nombre }))) return;
     mapa.removeLayer(s.capa); mapa.removeLayer(s.toque); mapa.removeLayer(s.rotulo);
     estado.senderos = estado.senderos.filter(function (x) { return x !== s; });
     var g = (leerJSON(CLAVE_IMPORTADOS) || []).filter(function (d) { return d.id !== s.id; });
-    try { localStorage.setItem(CLAVE_IMPORTADOS, JSON.stringify(g)); } catch (e) { aviso('No pude guardar el cambio en el teléfono.'); }
+    try { localStorage.setItem(CLAVE_IMPORTADOS, JSON.stringify(g)); } catch (e) { aviso(T('No pude guardar el cambio en el teléfono.')); }
     if (ajustes.seleccion === s.id) ajustes.seleccion = 'auto';
     guardarAjustes();
     activar(estado.senderos[0], false);
@@ -1798,7 +1849,8 @@
   // La prueba de precarga contrasta esta lista y la versión con sw.js.
   var CLAVES_OFFLINE = [
     './', 'index.html', 'manifest.webmanifest', 'css/estilos.css',
-    'js/nucleo.js', 'js/importar.js', 'js/app.js', 'vendor/leaflet/leaflet.js',
+    'js/nucleo.js', 'js/importar.js', 'js/idiomas.js',
+    'js/i18n/en.js', 'js/i18n/fr.js', 'js/i18n/de.js', 'js/i18n/it.js', 'js/i18n/ru.js', 'js/i18n/he.js', 'js/i18n/ar.js', 'js/i18n/ja.js', 'js/i18n/zh.js', 'js/app.js', 'vendor/leaflet/leaflet.js',
     'vendor/leaflet/leaflet.css', 'vendor/leaflet/images/layers.png', 'vendor/leaflet/images/layers-2x.png', 'vendor/leaflet/images/marker-icon.png',
     'vendor/leaflet/images/marker-icon-2x.png', 'vendor/leaflet/images/marker-shadow.png',
     'data/quetzales/senderos.geojson', 'data/quetzales/dem.json', 'data/quetzales/dem.bin', 'data/quetzales/relieve.json',
@@ -1810,9 +1862,9 @@
   function pintarSinConexion(sel) {
     var el = $(sel); if (!el) return;
     if (!('caches' in window) || !('serviceWorker' in navigator)) {
-      el.textContent = 'Este navegador no permite guardar el visor para usarlo sin conexión.'; el.className = 'offline mal'; return;
+      el.textContent = T('Este navegador no permite guardar el visor para usarlo sin conexión.'); el.className = 'offline mal'; return;
     }
-    el.textContent = 'Revisando lo guardado…'; el.className = 'offline';
+    el.textContent = T('Revisando lo guardado…'); el.className = 'offline';
     var base = new URL('./', location.href).href;
     caches.keys().then(function (ks) {
       var app = ks.filter(function (k) { return k === 'pnlq-app-' + VERSION; })[0];
@@ -1826,15 +1878,14 @@
       var guardados = new Set(r[0].map(function (request) { return request.url; }));
       var completos = CLAVES_OFFLINE.every(function (u) { return guardados.has(new URL(u, base).href); });
       var teselas = r[1].length;
-      var txt = completos
-        ? 'Listo sin conexión · Senderos, perfiles y relieve guardados.'
-        : 'Mapa sin guardar. Abrí el visor con conexión y esperá a que se complete la descarga.';
+      var txt = T(completos ? 'Listo sin conexión · Senderos, perfiles y relieve guardados.' :
+        'Mapa sin guardar. Abrí el visor con conexión y esperá a que se complete la descarga.');
       if (sel !== '#m-sin-conexion') {
-        txt += ' Piezas de OpenStreetMap o de la imagen satelital guardadas en el teléfono: ' + miles(teselas) + '.';
-        if (r[2] === false) txt += ' El navegador podría borrar estos archivos si necesita espacio.';
+        txt += ' ' + T('Piezas de OpenStreetMap o de la imagen satelital guardadas en el teléfono: {n}.', { n: miles(teselas) });
+        if (r[2] === false) txt += ' ' + T('El navegador podría borrar estos archivos si necesita espacio.');
       }
       el.textContent = txt; el.className = 'offline ' + (completos ? 'bien' : 'mal');
-    }).catch(function () { el.textContent = 'No pude revisar lo guardado en este navegador.'; el.className = 'offline mal'; });
+    }).catch(function () { el.textContent = T('No pude revisar lo guardado en este navegador.'); el.className = 'offline mal'; });
   }
   // Pedir almacenamiento persistente solo si el visor está instalado (no muestra preguntas en ese caso)
   if (navigator.storage && navigator.storage.persist && window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) {
@@ -1850,19 +1901,22 @@
   var BV_COMPRA = 'https://serviciosenlinea.sinac.go.cr/';
   var bv = { paso: 0, pasos: [] };
   function pasosBienvenida() {
-    var B = PARQUES[parque].bienvenida, lista = function (a) { return '<ul>' + a.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>'; };
-    var fuente = '<p class="bv-fuente">Fuente: página oficial del ' + esc(B.nombreLargo) + ' en el sitio del SINAC, consultada el 22 de diciembre de 2026. ' +
-      'Si algo cambió, vale lo que diga la administración del parque. <a href="' + esc(B.fuente) + '" target="_blank" rel="noopener">Ver la página</a></p>';
+    var B = PARQUES[parque].bienvenida, lista = function (a) { return '<ul>' + a.map(function (t) { return '<li>' + esc(T(t)) + '</li>'; }).join('') + '</ul>'; };
+    var nombre = T(B.nombreLargo);
+    var fuente = '<p class="bv-fuente">' + esc(T('Fuente: página oficial del {p} en el sitio del SINAC, consultada el 22 de diciembre de 2026.', { p: nombre })) + ' ' +
+      esc(T('Si algo cambió, vale lo que diga la administración del parque.')) + ' <a href="' + esc(B.fuente) + '" target="_blank" rel="noopener">' + esc(T('Ver la página')) + '</a></p>';
+    // En otro idioma, cada paso dice que es una traducción y que, si hay diferencias, vale el texto en español
+    var traduccion = IDIOMA === 'es' ? '' : '<p class="bv-traduccion">' + esc(T('Traducción del texto oficial en español. Si hay diferencias, vale el texto en español.')) + '</p>';
     return [
-      '<h1 id="bv-titulo">Bienvenido al ' + esc(B.nombreLargo) + '</h1>' +
-        '<p>Este visor muestra los senderos del parque, tu ubicación, el perfil altitudinal y la distancia y el tiempo hasta el inicio o el final de cada sendero. Una vez abierto con señal, funciona sin conexión.</p>' +
-        '<div class="bv-dato"><b>Horario</b>' + esc(B.horario) + '</div>' +
-        '<div class="bv-dato"><b>Entradas</b>' + esc(B.entradas) + ' <a href="' + BV_COMPRA + '" target="_blank" rel="noopener">serviciosenlinea.sinac.go.cr</a></div>' + fuente,
-      '<h2 id="bv-titulo">Recomendaciones</h2>' + lista(B.recomendaciones) + fuente,
-      '<h2 id="bv-titulo">En el parque no se permite</h2>' + lista(B.prohibiciones) +
-        B.avisos.map(function (t) { return '<p class="bv-aviso">' + esc(t) + '</p>'; }).join('') +
-        (B.cierre ? '<p>' + esc(B.cierre) + '</p>' : '') +
-        '<p>En caso de emergencia, el botón rojo SOS de arriba te ayuda a llamar al 9-1-1 y a dar tu ubicación.</p>' + fuente
+      '<h1 id="bv-titulo">' + esc(T('Bienvenido al {p}', { p: nombre })) + '</h1>' + traduccion +
+        '<p>' + esc(T('Este visor muestra los senderos del parque, tu ubicación, el perfil altitudinal y la distancia y el tiempo hasta el inicio o el final de cada sendero. Una vez abierto con señal, funciona sin conexión.')) + '</p>' +
+        '<div class="bv-dato"><b>' + esc(T('Horario')) + '</b>' + esc(T(B.horario)) + '</div>' +
+        '<div class="bv-dato"><b>' + esc(T('Entradas')) + '</b>' + esc(T(B.entradas)) + ' <a href="' + BV_COMPRA + '" target="_blank" rel="noopener">serviciosenlinea.sinac.go.cr</a></div>' + fuente,
+      '<h2 id="bv-titulo">' + esc(T('Recomendaciones')) + '</h2>' + traduccion + lista(B.recomendaciones) + fuente,
+      '<h2 id="bv-titulo">' + esc(T('En el parque no se permite')) + '</h2>' + traduccion + lista(B.prohibiciones) +
+        B.avisos.map(function (t) { return '<p class="bv-aviso">' + esc(T(t)) + '</p>'; }).join('') +
+        (B.cierre ? '<p>' + esc(T(B.cierre)) + '</p>' : '') +
+        '<p>' + esc(T('En caso de emergencia, el botón rojo SOS de arriba te ayuda a llamar al 9-1-1 y a dar tu ubicación.')) + '</p>' + fuente
     ];
   }
   function pintarBienvenida() {
@@ -1871,18 +1925,18 @@
     $('#bv-saltar').hidden = false;
     $('#bv-cuerpo').innerHTML = bv.pasos[bv.paso];
     $('#bv-cuerpo').scrollTop = 0;
-    $('#bv-parque').textContent = 'Paso ' + (bv.paso + 1) + ' de ' + n;
+    $('#bv-parque').textContent = T('Paso {n} de {t}', { n: bv.paso + 1, t: n });
     $('#bv-atras').disabled = bv.paso === 0;
-    $('#bv-siguiente').textContent = bv.paso === n - 1 ? 'Ir a los senderos' : 'Siguiente';
+    $('#bv-siguiente').textContent = T(bv.paso === n - 1 ? 'Ir a los senderos' : 'Siguiente');
     $('#bv-puntos').innerHTML = bv.pasos.map(function (x, k) { return '<i' + (k === bv.paso ? ' class="act"' : '') + '></i>'; }).join('');
   }
   /** Antes de ir directo a los senderos: ¿conocés los deberes y responsabilidades de ingreso? */
   function preguntarDeberes() {
     $('#bienvenida').classList.add('pregunta');
     $('#bv-saltar').hidden = true;
-    $('#bv-parque').textContent = PARQUES[parque].nombre;
-    $('#bv-cuerpo').innerHTML = '<h2 id="bv-titulo">¿Conocés los deberes y responsabilidades para ingresar al parque?</h2>' +
-      '<p>Son el horario, las recomendaciones y lo que no se permite en el ' + esc(PARQUES[parque].bienvenida.nombreLargo) + '.</p>';
+    $('#bv-parque').textContent = T(PARQUES[parque].nombre);
+    $('#bv-cuerpo').innerHTML = '<h2 id="bv-titulo">' + esc(T('¿Conocés los deberes y responsabilidades para ingresar al parque?')) + '</h2>' +
+      '<p>' + esc(T('Son el horario, las recomendaciones y lo que no se permite en el {p}.', { p: T(PARQUES[parque].bienvenida.nombreLargo) })) + '</p>';
     $('#bv-cuerpo').scrollTop = 0;
     $('#bv-si').focus();
   }
@@ -1912,6 +1966,37 @@
     if (ev.key === 'Escape' && !$('#bienvenida').hidden && !$('#bienvenida').classList.contains('pregunta')) preguntarDeberes();
   });
   $('#b-bienvenida').addEventListener('click', abrirBienvenida);
+
+  // ── Idioma ──────────────────────────────────────────────────────────────
+  // Primer botón de Opciones y botón del globo en la bienvenida. El español es el de origen y va siempre primero.
+  // Al elegir otro idioma se guarda y se vuelve a abrir el visor en ese idioma (sin repetir la bienvenida si se cambió
+  // desde Opciones). Todos los idiomas quedan guardados para usar sin conexión.
+  $('#b-idioma-actual').textContent = I.datos().nombre;
+  $('#bv-idioma-cod').textContent = IDIOMA.toUpperCase();
+  function pintarIdiomas() {
+    $('#lista-idiomas').innerHTML = I.LISTA.map(function (x) {
+      return '<li><button data-idioma="' + x.c + '" lang="' + x.lang + '" dir="' + x.dir + '" class="' + (x.c === IDIOMA ? 'sel' : '') + '"' +
+        (x.c === IDIOMA ? ' aria-current="true"' : '') + '><b>' + esc(x.nombre) + '</b>' +
+        (x.c === 'es' ? '<small lang="es">' + esc(T('Idioma original')) + '</small>' : '') + '</button></li>';
+    }).join('');
+  }
+  function abrirIdiomas() { pintarIdiomas(); abrirPanel('#p-idioma'); }
+  $('#b-idioma').addEventListener('click', abrirIdiomas);
+  $('#bv-idioma').addEventListener('click', abrirIdiomas);
+  $('#lista-idiomas').addEventListener('click', function (ev) {
+    var b = ev.target.closest('button[data-idioma]'); if (!b) return;
+    var c = b.getAttribute('data-idioma');
+    if (c === IDIOMA) { cerrarPaneles(); return; }
+    var desdeBienvenida = !$('#bienvenida').hidden;
+    // Se guarda aunque sea una simulación (que no guarda los demás ajustes)
+    try {
+      var g = leerJSON(CLAVE_AJUSTES) || {}; g.idioma = c; ajustes.idioma = c;
+      localStorage.setItem(CLAVE_AJUSTES, JSON.stringify(g));
+      if (!desdeBienvenida) sessionStorage.setItem('pnlq-recarga-version', '1');
+    } catch (e) { /* sin almacenamiento: el idioma vale solo para esta vez, por la dirección */ }
+    var q = new URLSearchParams(location.search); q.set('idioma', c);
+    location.replace(location.pathname + '?' + q.toString());
+  });
   // La opción «No mostrar al abrir» (hasta 1.11) ya no existe: la bienvenida sale siempre al abrir
   if ('bienvenidaOculta' in ajustes) { delete ajustes.bienvenidaOculta; guardarAjustes(); }
   (function () {
@@ -1944,7 +2029,7 @@
     $('#simulacion').hidden = false;
     $('#simulacion').textContent = 'Simulación · Salir ×';
     $('#simulacion').href = './?parque=' + parque;
-    $('#gps-boton').textContent = 'Centrar';
+    $('#gps-boton').textContent = T('Centrar');
     $('#simulacion').title = 'Posición ficticia que recorre el sendero ida y vuelta; el GPS real no se usa.';
     function paso() {
       var t = (Date.now() - estado.simulacion.inicio) / 1000;
@@ -1987,7 +2072,7 @@
         w.addEventListener('statechange', function () {
           if (w.state === 'installed' && navigator.serviceWorker.controller) ofrecer(w);
           if (w.state === 'installed' && !navigator.serviceWorker.controller && !estado.simulacion) {
-            aviso('Mapa guardado · Listo sin conexión', 3000);
+            aviso(T('Mapa guardado · Listo sin conexión'), 3000);
           }
           if (w.state === 'installed' || w.state === 'redundant') {
             ['#m-sin-conexion', '#i-sin-conexion', '#c-sin-conexion'].forEach(function (sel) {
@@ -2016,4 +2101,4 @@
 
   // Exponer para depuración
   window.VisorPNLQ = { estado: estado, mapa: mapa, ajustes: ajustes, parque: parque, PARQUES: PARQUES };
-})();
+});

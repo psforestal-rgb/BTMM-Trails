@@ -76,6 +76,18 @@ Las elevaciones son del modelo de superficie (ver nota arriba).
 - La página se sirve primero desde lo guardado (desde 1.1.0), para que abra al instante con señal débil; las versiones nuevas se ofrecen con el aviso «Hay una versión nueva».
 - Los paneles **Capas** y **Fuentes y método** muestran si todo está guardado, cuántas piezas de OpenStreetMap o de la imagen satelital hay guardadas y si el navegador podría borrar lo guardado por falta de espacio. Instalado en la pantalla de inicio, el visor pide almacenamiento persistente.
 
+## Cambios en 1.13.0: el visor en diez idiomas
+
+- **Idioma · Language** es lo primero de Opciones, y la bienvenida tiene un botón con un globo y el código del idioma (ES, EN…). El panel de idiomas lista el español primero («Idioma original») y luego inglés, francés, alemán, italiano, ruso, hebreo, árabe, japonés y chino simplificado. El idioma no se elige solo: por defecto es el español. Se guarda en el teléfono y se cambia recargando la página (sin perder la posición del GPS más que esos segundos). Si se cambia desde Opciones, la bienvenida no se repite al recargar.
+- **El español es el idioma de origen.** Cada texto de la interfaz se escribe en español en el código y se busca en el diccionario del idioma (`js/i18n/<código>.js`, clave = texto en español). Si falta una traducción se muestra el español. Si el diccionario no carga, la interfaz queda entera en español.
+- **Avisos de traducción:** cada paso de la bienvenida (horario, recomendaciones y lo que no se permite) dice «Traducción del texto oficial en español. Si hay diferencias, vale el texto en español», y la ventana de emergencia dice lo mismo. El panel de idiomas recuerda que las traducciones son orientativas. «Fuentes y método» queda en español, con un aviso.
+- **SOS:** en otro idioma, la ubicación para dictar o enviar va traducida y, debajo, también en español («En español, para el 9-1-1:»), para leerla tal cual al operador.
+- **Hebreo y árabe** se muestran de derecha a izquierda (`dir="rtl"`); el mapa y el perfil conservan su orientación. **Japonés, chino, hebreo y árabe** usan las fuentes del sistema del teléfono, que ya traen esos alfabetos: no se descarga ninguna fuente y todo sigue funcionando sin conexión. Los diez idiomas se precargan (unos 270 kB en total).
+- Cada idioma tiene su formato de números (separador decimal) y de tiempos («1 h 05 min», «1 Std. 05 Min.», «1時間05分»…).
+- Los nombres de los senderos y lugares (Ojo de Agua, Barajas, Principal…) quedan como están en el parque.
+- **Las traducciones se hicieron con ayuda de IA** y no las ha revisado una persona que hable cada idioma. Conviene revisarlas, sobre todo las normas del parque y la ventana de emergencia.
+- `tools/textos.js` extrae todos los textos traducibles (292); `prueba_idiomas.js` comprueba que cada diccionario los tenga todos con las mismas marcas `{…}` y que cada idioma abra traducido.
+
 ## Cambios en 1.12.0: bienvenida siempre al abrir y pregunta de deberes
 
 - **Siempre al abrir.** Se quitó la casilla «No mostrar al abrir»: la bienvenida sale cada vez que se abre el visor, también al cambiar de parque. Si alguien la había marcado, la opción guardada se borra. No sale en simulación, con `?sinbienvenida` ni en la recarga que aplica una versión nueva (para no interrumpir a media caminata; solo esa vez).
@@ -297,6 +309,7 @@ Herramientas: `tools/depurar_trazados.py` (pasos por sendero) y `tools/trazados.
 index.html, css/, js/          interfaz
 js/nucleo.js                   cálculos (proyección, perfil, tiempos); también corre en Node
 js/importar.js                 lectura de GPX/KML/KMZ/GeoJSON
+js/idiomas.js, js/i18n/        idiomas: el español es el origen; un diccionario por idioma
 sw.js, manifest.webmanifest    PWA y modo sin conexión
 data/quetzales/, data/tapanti/ datos precalculados de cada parque (no requieren ninguna API en el campo)
 tools/depurar_trazados.py      depura y suaviza los trazados (Tapantí) y corrige Los Quetzales con el GPX
@@ -305,6 +318,8 @@ tools/construir_datos.py       genera data/<parque>/ desde fuentes/<parque>/send
 tools/pruebas_nucleo.js        pruebas de los cálculos y de los datos de los dos parques
 tools/huellas.js               escribe en sw.js la huella de cada archivo precargado
 tools/prueba_sw.js             prueba del service worker con caché y red simuladas
+tools/textos.js                lista los textos traducibles de la interfaz
+tools/prueba-interfaz/          pruebas de la interfaz en jsdom
 fuentes/quetzales/             catálogo CRTM05 original y trazados depurados
 fuentes/tapanti/               trazados depurados (CRTM05)
 vendor/leaflet/                Leaflet 1.9.4 (BSD-2)
@@ -377,4 +392,5 @@ node prueba_bienvenida.js "$(cd ../.. && pwd)" tapanti
 node prueba_vias.js "$(cd ../.. && pwd)"
 node prueba_privado.js "$(cd ../.. && pwd)"
 node prueba_toque.js "$(cd ../.. && pwd)"
+node prueba_idiomas.js "$(cd ../.. && pwd)"
 ```
