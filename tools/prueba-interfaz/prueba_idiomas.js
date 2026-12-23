@@ -59,7 +59,7 @@ const NOMBRES = /^(Ojo de Agua|Barajas|Zeledonia|Principal|Mirador|Oropéndola|P
     // 2) Cada idioma abre traducido
     for (const c of CODIGOS) {
       const w = abrir('?parque=quetzales&idioma=' + c);
-      const $ = s => w.document.querySelector(s), t = s => $(s).textContent.replace(/\s+/g, ' ').trim();
+      const $ = s => w.document.querySelector(s), t = s => $(s).textContent.replace(/[\u2066-\u2069]/g, '').replace(/\s+/g, ' ').trim();
       await espera(2500);
       const L = w.Idiomas.LISTA.filter(x => x.c === c)[0];
       assert.strictEqual(w.Idiomas.actual(), c);
@@ -108,6 +108,8 @@ const NOMBRES = /^(Ojo de Agua|Barajas|Zeledonia|Principal|Mirador|Oropéndola|P
       w.__gps({ coords: { latitude: 9.6125, longitude: -83.8155, accuracy: 8, altitude: null, heading: null, speed: null }, timestamp: Date.now() });
       await espera(400);
       const ubic = $('#e-ubicacion').textContent;
+      // De derecha a izquierda, las coordenadas van en un aislamiento de izquierda a derecha (no se invierte su orden)
+      if (L.dir === 'rtl') assert.match(ubic.split('\n\n')[0], /\u2066\u20689\.61\d+\u2069, \u2068-83\.81\d+\u2069\u2069/, c + ': coordenadas sin aislar');
       const partes = ubic.split(dic[c]['En español, para el 9-1-1:']);
       assert.strictEqual(partes.length, 2, c + ': falta la versión en español para el 9-1-1: ' + ubic);
       assert.match(partes[1], /Coordenadas: 9\.61\d+, -83\.81\d+ \(WGS84, GPS ±8 m/, c + ': la versión en español no trae las coordenadas');

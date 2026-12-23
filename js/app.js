@@ -7,7 +7,7 @@ window.Idiomas.listo(function () {
   var I = window.Idiomas, T = I.T, IDIOMA = I.actual();
   I.aplicar();
   I.traducirDOM(document.body);
-  var VERSION = '1.13.1';
+  var VERSION = '1.13.2';
   var CLAVE_AJUSTES = 'pnlq-visor-ajustes';
   var CLAVE_IMPORTADOS = 'pnlq-visor-importados';
   var CERCA = 25; // m desde el trazado, independiente de la precisión

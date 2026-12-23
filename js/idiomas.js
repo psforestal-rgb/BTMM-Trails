@@ -33,7 +33,14 @@
   /** Texto en el idioma elegido. es: texto de origen en español; v: valores para {nombre} */
   function T(es, v) {
     var d = diccionarios[codigo], t = (d && Object.prototype.hasOwnProperty.call(d, es)) ? d[es] : es;
-    if (v) t = t.replace(/\{(\w+)\}/g, function (m, k) { return v[k] === undefined || v[k] === null ? m : String(v[k]); });
+    // De derecha a izquierda, cada valor (nombre de sendero, letra, cifra con su unidad) va aislado (U+2068…U+2069)
+    // para que el algoritmo bidireccional no lo mezcle con la puntuación y las palabras de alrededor
+    var aislar = porCodigo[codigo].dir === 'rtl';
+    if (v) t = t.replace(/\{(\w+)\}/g, function (m, k) {
+      if (v[k] === undefined || v[k] === null) return m;
+      var x = String(v[k]);
+      return aislar && x ? '\u2068' + x + '\u2069' : x;
+    });
     return t;
   }
   /** El mismo texto siempre en español (para lo que se le dicta al 9-1-1) */

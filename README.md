@@ -76,7 +76,7 @@ Las elevaciones son del modelo de superficie (ver nota arriba).
 - La página se sirve primero desde lo guardado (desde 1.1.0), para que abra al instante con señal débil; las versiones nuevas se ofrecen con el aviso «Hay una versión nueva».
 - Los paneles **Capas** y **Fuentes y método** muestran si todo está guardado, cuántas piezas de OpenStreetMap o de la imagen satelital hay guardadas y si el navegador podría borrar lo guardado por falta de espacio. Instalado en la pantalla de inicio, el visor pide almacenamiento persistente.
 
-## Cambios en 1.13.0 y 1.13.1: el visor en diez idiomas
+## Cambios en 1.13.0 a 1.13.2: el visor en diez idiomas
 
 - **Idioma · Language** es lo primero de Opciones, y la bienvenida tiene un botón con un globo y el código del idioma (ES, EN…). El panel de idiomas lista el español primero («Idioma original») y luego inglés, francés, alemán, italiano, ruso, hebreo, árabe, japonés y chino simplificado. El idioma no se elige solo: por defecto es el español. Se guarda en el teléfono y se cambia recargando la página (sin perder la posición del GPS más que esos segundos). Si se cambia desde Opciones, la bienvenida no se repite al recargar.
 - **El español es el idioma de origen.** Cada texto de la interfaz se escribe en español en el código y se busca en el diccionario del idioma (`js/i18n/<código>.js`, clave = texto en español). Si falta una traducción se muestra el español. Si el diccionario no carga, la interfaz queda entera en español.
@@ -84,6 +84,7 @@ Las elevaciones son del modelo de superficie (ver nota arriba).
 - **SOS:** en otro idioma, la ubicación para dictar o enviar va traducida y, debajo, también en español («En español, para el 9-1-1:»), para leerla tal cual al operador.
 - **Hebreo y árabe** se muestran de derecha a izquierda (`dir="rtl"`); el mapa y el perfil conservan su orientación. **Japonés, chino, hebreo y árabe** usan las fuentes del sistema del teléfono, que ya traen esos alfabetos: no se descarga ninguna fuente y todo sigue funcionando sin conexión. Los diez idiomas se precargan (unos 270 kB en total).
 - Cada idioma tiene su formato de números (separador decimal), de tiempos («1 h 05 min», «1 Std. 05 Min.», «1時間05分»…) y de unidades (en ruso «м/км»; en hebreo y árabe sus propias abreviaturas de metros y kilómetros, para que cifra y unidad no se inviertan al leer de derecha a izquierda). La ubicación en español para el 9-1-1 siempre usa «m».
+- De derecha a izquierda, cada dato que se inserta en una frase (nombre de sendero, letra, cifra) va aislado con los caracteres Unicode U+2068…U+2069, las coordenadas van juntas en un aislamiento de izquierda a derecha (no se invierte el orden latitud, longitud) y cada línea de la ubicación para dictar toma su propio sentido, así la parte en español se lee de izquierda a derecha.
 - Los nombres de los senderos y lugares (Ojo de Agua, Barajas, Principal…) quedan como están en el parque.
 - **Las traducciones se hicieron con ayuda de IA** y no las ha revisado una persona que hable cada idioma. Conviene revisarlas, sobre todo las normas del parque y la ventana de emergencia.
 - `tools/textos.js` extrae todos los textos traducibles (292); `prueba_idiomas.js` comprueba que cada diccionario los tenga todos con las mismas marcas `{…}` y que cada idioma abra traducido.

@@ -296,7 +296,7 @@ window.Idiomas.agregar("he", {
  "Vías": "דרכים",
  "{p}, sendero {s}.": "{p}, שביל {s}.",
  "A {d} m del sendero {s} en línea recta.": "{d} מ׳ מהשביל {s} בקו אווירי.",
- "Coordenadas: {lat}, {lon} (WGS84, GPS ±{p} m, {h}).": "קואורדינטות: {lat}, {lon} (WGS84, ‏GPS ‏±{p} מ׳, {h}).",
+ "Coordenadas: {lat}, {lon} (WGS84, GPS ±{p} m, {h}).": "קואורדינטות: ⁦{lat}, {lon}⁩ (WGS84, ‏GPS ‏±{p} מ׳, {h}).",
  "Más rápido: salida por {x}": "המהיר ביותר: יציאה דרך {x}",
  "PN Los Quetzales": "פארק לוס קצאלס",
  "PN Tapantí": "פארק טפנטי"
