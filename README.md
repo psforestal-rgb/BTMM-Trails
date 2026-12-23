@@ -76,7 +76,7 @@ Las elevaciones son del modelo de superficie (ver nota arriba).
 - La página se sirve primero desde lo guardado (desde 1.1.0), para que abra al instante con señal débil; las versiones nuevas se ofrecen con el aviso «Hay una versión nueva».
 - Los paneles **Capas** y **Fuentes y método** muestran si todo está guardado, cuántas piezas de OpenStreetMap o de la imagen satelital hay guardadas y si el navegador podría borrar lo guardado por falta de espacio. Instalado en la pantalla de inicio, el visor pide almacenamiento persistente.
 
-## Cambios en 1.13.0 a 1.13.2: el visor en diez idiomas
+## Cambios en 1.13.0 a 1.13.3: el visor en diez idiomas
 
 - **Idioma · Language** es lo primero de Opciones, y la bienvenida tiene un botón con un globo y el código del idioma (ES, EN…). El panel de idiomas lista el español primero («Idioma original») y luego inglés, francés, alemán, italiano, ruso, hebreo, árabe, japonés y chino simplificado. El idioma no se elige solo: por defecto es el español. Se guarda en el teléfono y se cambia recargando la página (sin perder la posición del GPS más que esos segundos). Si se cambia desde Opciones, la bienvenida no se repite al recargar.
 - **El español es el idioma de origen.** Cada texto de la interfaz se escribe en español en el código y se busca en el diccionario del idioma (`js/i18n/<código>.js`, clave = texto en español). Si falta una traducción se muestra el español. Si el diccionario no carga, la interfaz queda entera en español.
