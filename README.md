@@ -76,7 +76,7 @@ Las elevaciones son del modelo de superficie (ver nota arriba).
 - La página se sirve primero desde lo guardado (desde 1.1.0), para que abra al instante con señal débil; las versiones nuevas se ofrecen con el aviso «Hay una versión nueva».
 - Los paneles **Capas** y **Fuentes y método** muestran si todo está guardado, cuántas piezas de OpenStreetMap o de la imagen satelital hay guardadas y si el navegador podría borrar lo guardado por falta de espacio. Instalado en la pantalla de inicio, el visor pide almacenamiento persistente.
 
-## Cambios en 1.14.0: correcciones de la revisión de las traducciones
+## Cambios en 1.14.0 y 1.14.1: correcciones de la revisión de las traducciones
 
 - Se aplicaron las 442 sustituciones marcadas como seguras en una revisión externa de las nueve traducciones (hecha sobre el commit 2ed3524, con los doce archivos leídos completos), después de cotejar cada una con su clave en español y con el uso en el código. Entre ellas: «quebrada» como arroyo en SOS («no bajar siguiendo el cauce», antes «barrancos» o «valles»), «transitar» sin limitarlo a caminar, mascotas además de animales domésticos, nadar en vez de bañarse, «tocá SOS» para ver las coordenadas, la salida «pasando por» la letra (no «desde» la letra), espacios indivisibles en francés y concordancias.
 - Los nombres oficiales quedan en español en todos los idiomas: «Parque Nacional Los Quetzales», «PN Los Quetzales», «Carretera Interamericana», «Interamericana (ruta 2)» y Providencia, iguales a los del mapa, los letreros y el texto que se dicta al 9-1-1.
@@ -84,6 +84,7 @@ Las elevaciones son del modelo de superficie (ver nota arriba).
 - No se aplicaron las 31 propuestas que la revisión marcó como dudosas (alcance de «propaganda», «drogas», si «Mirador» es nombre propio, algunas posiciones del signo ± en hebreo y árabe, entre otras).
 - Simulación (?simular=, solo para pruebas): el rótulo y su ayuda se traducen, y la ubicación de SOS empieza con «SIMULACIÓN: posición ficticia de prueba, no es una ubicación real.» en el idioma elegido y en español, para que nunca se comparta como real.
 - El mensaje «El trazado necesita al menos dos puntos distintos.» (importación) se traduce.
+- 1.14.1: en hebreo y árabe, la ubicación de SOS se veía con las coordenadas invertidas («83.81- ,9.60») y, ya con el aislamiento, «9-1-1» como «1-1-9» dentro del recuadro (Chromium no respetaba los aislamientos con `unicode-bidi: plaintext`). Ahora cada renglón del recuadro es un bloque con dirección explícita: la del idioma en la parte traducida y de izquierda a derecha, con `lang="es-CR"`, en la parte en español. Comprobado en pantalla a 360 px.
 
 ## Cambios en 1.13.0 a 1.13.4: el visor en diez idiomas
 

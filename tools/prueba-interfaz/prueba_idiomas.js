@@ -122,6 +122,11 @@ const NOMBRES = /^(Ojo de Agua|Barajas|Zeledonia|Principal|Mirador|Oropéndola|P
       assert.match(partes[1], /Coordenadas: 9\.61\d+, -83\.81\d+ \(WGS84, GPS ±8 m/, c + ': la versión en español no trae las coordenadas');
       assert.match(partes[1], /PN Los Quetzales/, c + ': la versión en español no nombra el parque en español');
       assert.ok(!/Coordenadas/.test(partes[0]), c + ': la parte traducida quedó en español');
+      // Cada línea con su dirección: la del idioma hasta el título «En español, para el 9-1-1:», luego izquierda a derecha
+      const lin = [...$('#e-ubicacion').children], iT = lin.findIndex(d => d.textContent.trim() === dic[c]['En español, para el 9-1-1:']);
+      assert.ok(iT > 0, c + ': sin título de la parte en español');
+      lin.forEach((d, i) => assert.strictEqual(d.dir, i > iT ? 'ltr' : L.dir, c + ': dirección de la línea ' + i + ' «' + d.textContent + '»'));
+      assert.ok(lin.slice(iT + 1).every(d => d.lang === 'es-CR'), c + ': la parte en español sin lang es-CR');
       // Fuentes y método queda en español, con su aviso
       assert.ok(!$('#i-solo-es').hidden);
       console.log('ok   ' + c + ': ' + L.dir + ', bienvenida, Opciones, SOS (ubicación también en español) y sin textos en español');
