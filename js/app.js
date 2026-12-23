@@ -7,7 +7,7 @@ window.Idiomas.listo(function () {
   var I = window.Idiomas, T = I.T, IDIOMA = I.actual();
   I.aplicar();
   I.traducirDOM(document.body);
-  var VERSION = '1.16.1';
+  var VERSION = '1.16.2';
   var CLAVE_AJUSTES = 'pnlq-visor-ajustes';
   var CLAVE_IMPORTADOS = 'pnlq-visor-importados';
   var CERCA = 25; // m desde el trazado, independiente de la precisión
@@ -1373,12 +1373,18 @@ window.Idiomas.listo(function () {
         '<text class="p-eje" x="' + (izq - 4) + '" y="' + (Y(zt) + 3.5).toFixed(1) + '" text-anchor="end">' + miles(zt) + '</text>';
     }
     var pasoX = escalaBonita(L, Math.max(2, Math.floor((ancho - izq - der) / 70)));
+    // Marcas de distancia: se omite la que no cabe entera entre la anterior y la del final (el ancho se estima por el
+    // largo del texto, que cambia con el idioma: «1,00 km», «1.00 کیلومتر»)
+    var anchoEtq = function (t) { return t.length * 6.5; };
+    var etqFin = N.fmtDist(L), limiteFin = X(L) - anchoEtq(etqFin) - 6, finAnterior = -Infinity;
     for (var xt = 0; xt < L; xt += pasoX) {
-      if (xt && X(L) - X(xt) < 79) continue;
+      var etq = N.fmtDist(xt), w = anchoEtq(etq), x0 = xt ? X(xt) - w / 2 : X(xt);
+      if (xt && (x0 + w > limiteFin || x0 < finAnterior + 6)) continue;
+      finAnterior = x0 + w;
       h += '<text class="p-eje" x="' + X(xt).toFixed(1) + '" y="' + (alto - 5) + '" text-anchor="' +
-        (xt ? 'middle' : 'start') + '">' + N.fmtDist(xt) + '</text>';
+        (xt ? 'middle' : 'start') + '">' + etq + '</text>';
     }
-    h += '<text class="p-eje" x="' + X(L).toFixed(1) + '" y="' + (alto - 5) + '" text-anchor="end">' + N.fmtDist(L) + '</text>';
+    h += '<text class="p-eje" x="' + X(L).toFixed(1) + '" y="' + (alto - 5) + '" text-anchor="end">' + etqFin + '</text>';
     h += '<path class="p-area" d="' + area + '"/><path class="p-linea" d="' + camino + '"/>';
     var pr = estado.proy, pos = estado.posicion;
     // Punto de la ubicación en el perfil (si se dibuja), para que el nombre del desvío no lo tape

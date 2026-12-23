@@ -80,6 +80,7 @@ Las elevaciones son del modelo de superficie (ver nota arriba).
 
 - **Lo primero al abrir es elegir idioma.** La pantalla «Idioma · Language» sale cada vez que se abre el visor, antes de la bienvenida, con el último idioma elegido ya marcado: tocarlo sigue a la bienvenida; tocar otro guarda el nuevo idioma y vuelve a abrir el visor en él, directo en la bienvenida. Tiene el botón SOS. No sale en simulación, con `?sinbienvenida`, al recargar por una versión nueva ni cuando la dirección trae `?idioma=` (el idioma ya está elegido). «Idioma · Language» sigue siendo lo primero de Opciones para cambiarlo en cualquier momento.
 - **Portugués de Brasil (`pt`, «Português (Brasil)»)** se agrega como duodécimo idioma, con coma decimal, horario en formato de 24 horas, los nombres oficiales en español y los mismos avisos de que vale el texto en español en normas y SOS. Traducción hecha por una IA; nadie que hable portugués la ha revisado.
+- 1.16.1 y 1.16.2: la lista de la pantalla de idioma va sin sangría, y en el perfil se omite una marca de distancia cuando su texto no cabe entero junto a la del final (el ancho se estima por el largo del texto, que en persa es mayor: «1.00 کیلومتر»).
 
 ## Cambios en 1.15.0: persa y espacio para lenguas indígenas
 
