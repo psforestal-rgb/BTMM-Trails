@@ -9,6 +9,7 @@
     { c: 'fr', nombre: 'Français', lang: 'fr', locale: 'fr-FR', dir: 'ltr' },
     { c: 'de', nombre: 'Deutsch', lang: 'de', locale: 'de-DE', dir: 'ltr' },
     { c: 'it', nombre: 'Italiano', lang: 'it', locale: 'it-IT', dir: 'ltr' },
+    { c: 'pt', nombre: 'Português (Brasil)', lang: 'pt-BR', locale: 'pt-BR', dir: 'ltr' },
     { c: 'ru', nombre: 'Русский', lang: 'ru', locale: 'ru-RU', dir: 'ltr' },
     { c: 'he', nombre: 'עברית', lang: 'he', locale: 'he-IL', dir: 'rtl' },
     { c: 'ar', nombre: 'العربية', lang: 'ar', locale: 'ar-u-nu-latn', dir: 'rtl' },

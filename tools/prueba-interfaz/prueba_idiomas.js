@@ -8,7 +8,7 @@ const assert = require('node:assert/strict');
 const { JSDOM, VirtualConsole, ResourceLoader } = require('jsdom');
 const fs = require('fs'), path = require('path'), vm = require('vm'), { execFileSync } = require('child_process');
 const raiz = process.argv[2];
-const CODIGOS = ['en', 'fr', 'de', 'it', 'ru', 'he', 'ar', 'fa', 'ja', 'zh'];
+const CODIGOS = ['en', 'fr', 'de', 'it', 'pt', 'ru', 'he', 'ar', 'fa', 'ja', 'zh'];
 let fallar = null;
 class Cargador extends ResourceLoader { fetch(u) { if (fallar && fallar.test(u)) return Promise.reject(new Error('sin red')); return Promise.resolve(fs.readFileSync(path.join(raiz, u.replace(/^https:\/\/prueba.test\//, '').replace(/[?].*/, '')))); } }
 const err = []; let navegaciones = 0;
@@ -121,7 +121,8 @@ const NOMBRES = /^(Ojo de Agua|Barajas|Zeledonia|Principal|Mirador|Oropéndola|P
       assert.strictEqual(partes.length, 2, c + ': falta la versión en español para el 9-1-1: ' + ubic);
       assert.match(partes[1], /Coordenadas: 9\.61\d+, -83\.81\d+ \(WGS84, GPS ±8 m/, c + ': la versión en español no trae las coordenadas');
       assert.match(partes[1], /PN Los Quetzales/, c + ': la versión en español no nombra el parque en español');
-      assert.ok(!/Coordenadas/.test(partes[0]), c + ': la parte traducida quedó en español');
+      const kc = 'Coordenadas: {lat}, {lon} (WGS84, GPS ±{p} m, {h}).';  // en portugués se escribe igual
+      if (dic[c][kc] !== kc) assert.ok(!/Coordenadas/.test(partes[0]), c + ': la parte traducida quedó en español');
       // Fuentes y método queda en español, con su aviso
       assert.ok(!$('#i-solo-es').hidden);
       console.log('ok   ' + c + ': ' + L.dir + ', bienvenida, Opciones, SOS (ubicación también en español) y sin textos en español');
@@ -131,6 +132,8 @@ const NOMBRES = /^(Ojo de Agua|Barajas|Zeledonia|Principal|Mirador|Oropéndola|P
     {
       const w = abrir('?parque=quetzales'); const $ = s => w.document.querySelector(s);
       await espera(2500);
+      assert.ok(!$('#pantalla-idioma').hidden, 'sin pantalla de idioma al abrir');
+      $('#pi-lista [data-idioma="es"]').click();
       assert.strictEqual(w.document.documentElement.lang, 'es-CR'); assert.strictEqual(w.document.documentElement.dir, 'ltr');
       assert.ok(!$('#bv-cuerpo .bv-traduccion')); assert.ok($('#e-traduccion').hidden); assert.ok($('#i-solo-es').hidden);
       assert.strictEqual($('#bv-titulo').textContent.trim(), 'Bienvenido al Parque Nacional Los Quetzales');
@@ -156,6 +159,13 @@ const NOMBRES = /^(Ojo de Agua|Barajas|Zeledonia|Principal|Mirador|Oropéndola|P
       const w = abrir('?parque=quetzales', { idioma: 'ar' }); const $ = s => w.document.querySelector(s);
       await espera(2500);
       assert.strictEqual(w.Idiomas.actual(), 'ar'); assert.strictEqual(w.document.documentElement.dir, 'rtl');
+      // La pantalla de idioma traducida, con el árabe guardado marcado; tocarlo sigue a la bienvenida
+      assert.ok(!$('#pantalla-idioma').hidden);
+      assert.strictEqual($('#pi-lista button.sel').getAttribute('data-idioma'), 'ar');
+      assert.strictEqual($('#pantalla-idioma .p-nota').textContent.trim(), dic.ar['Las traducciones son orientativas. Si hay diferencias, vale el texto en español.']);
+      assert.strictEqual($('#pi-sos').getAttribute('aria-label'), dic.ar['Emergencia']);
+      $('#pi-lista button.sel').click();
+      assert.ok(!$('#bienvenida').hidden, 'tocar el idioma marcado no siguió a la bienvenida');
       $('#bv-siguiente').click(); $('#bv-siguiente').click(); $('#bv-siguiente').click();
       $('#b-menu').click(); $('#b-idioma').click();
       assert.ok(!$('#p-idioma').hidden);
@@ -165,6 +175,16 @@ const NOMBRES = /^(Ojo de Agua|Barajas|Zeledonia|Principal|Mirador|Oropéndola|P
       const w2 = abrir('?parque=quetzales', { idioma: 'es' }, { 'pnlq-recarga-version': '1' });
       await espera(2500);
       assert.strictEqual(w2.Idiomas.actual(), 'es'); assert.ok(w2.document.querySelector('#bienvenida').hidden, 'la bienvenida volvió tras cambiar desde Opciones');
+      // Elegir otro idioma en la pantalla de idioma: se guarda y se vuelve a abrir con ?idioma=, directo en la bienvenida
+      const w3 = abrir('?parque=quetzales', { idioma: 'es' }); await espera(2000);
+      const nav0 = navegaciones;
+      w3.document.querySelector('#pi-lista [data-idioma="pt"]').click();
+      assert.strictEqual(JSON.parse(w3.localStorage.getItem('pnlq-visor-ajustes')).idioma, 'pt');
+      assert.strictEqual(navegaciones, nav0 + 1, 'no recargó al elegir otro idioma');
+      assert.strictEqual(w3.sessionStorage.getItem('pnlq-recarga-version'), null);
+      const w4 = abrir('?parque=quetzales&idioma=pt', { idioma: 'pt' }); await espera(2500);
+      assert.ok(w4.document.querySelector('#pantalla-idioma').hidden, 'la pantalla de idioma se repitió tras elegir');
+      assert.ok(!w4.document.querySelector('#bienvenida').hidden, 'tras elegir idioma no siguió la bienvenida');
       console.log('ok   idioma guardado al abrir; cambio desde Opciones sin repetir la bienvenida');
     }
     {

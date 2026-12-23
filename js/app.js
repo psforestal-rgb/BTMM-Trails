@@ -7,7 +7,7 @@ window.Idiomas.listo(function () {
   var I = window.Idiomas, T = I.T, IDIOMA = I.actual();
   I.aplicar();
   I.traducirDOM(document.body);
-  var VERSION = '1.15.0';
+  var VERSION = '1.16.0';
   var CLAVE_AJUSTES = 'pnlq-visor-ajustes';
   var CLAVE_IMPORTADOS = 'pnlq-visor-importados';
   var CERCA = 25; // m desde el trazado, independiente de la precisión
@@ -1853,7 +1853,7 @@ window.Idiomas.listo(function () {
   var CLAVES_OFFLINE = [
     './', 'index.html', 'manifest.webmanifest', 'css/estilos.css',
     'js/nucleo.js', 'js/importar.js', 'js/idiomas.js',
-    'js/i18n/en.js', 'js/i18n/fr.js', 'js/i18n/de.js', 'js/i18n/it.js', 'js/i18n/ru.js', 'js/i18n/he.js', 'js/i18n/ar.js', 'js/i18n/fa.js', 'js/i18n/ja.js', 'js/i18n/zh.js', 'js/app.js', 'vendor/leaflet/leaflet.js',
+    'js/i18n/en.js', 'js/i18n/fr.js', 'js/i18n/de.js', 'js/i18n/it.js', 'js/i18n/pt.js', 'js/i18n/ru.js', 'js/i18n/he.js', 'js/i18n/ar.js', 'js/i18n/fa.js', 'js/i18n/ja.js', 'js/i18n/zh.js', 'js/app.js', 'vendor/leaflet/leaflet.js',
     'vendor/leaflet/leaflet.css', 'vendor/leaflet/images/layers.png', 'vendor/leaflet/images/layers-2x.png', 'vendor/leaflet/images/marker-icon.png',
     'vendor/leaflet/images/marker-icon-2x.png', 'vendor/leaflet/images/marker-shadow.png',
     'data/quetzales/senderos.geojson', 'data/quetzales/dem.json', 'data/quetzales/dem.bin', 'data/quetzales/relieve.json',
@@ -1976,21 +1976,43 @@ window.Idiomas.listo(function () {
   // desde Opciones). Todos los idiomas quedan guardados para usar sin conexión.
   $('#b-idioma-actual').textContent = I.datos().nombre;
   $('#bv-idioma-cod').textContent = IDIOMA.toUpperCase();
-  function pintarIdiomas() {
-    $('#lista-idiomas').innerHTML = I.LISTA.map(function (x) {
+  function htmlIdiomas() {
+    return I.LISTA.map(function (x) {
       return '<li><button data-idioma="' + x.c + '" lang="' + x.lang + '" dir="' + x.dir + '" class="' + (x.c === IDIOMA ? 'sel' : '') + '"' +
         (x.c === IDIOMA ? ' aria-current="true"' : '') + '><b>' + esc(x.nombre) + '</b>' +
         (x.c === 'es' ? '<small lang="es">' + esc(T('Idioma original')) + '</small>' : '') + '</button></li>';
     }).join('');
   }
+  function pintarIdiomas() { $('#lista-idiomas').innerHTML = htmlIdiomas(); }
   function abrirIdiomas() { pintarIdiomas(); abrirPanel('#p-idioma'); }
   $('#b-idioma').addEventListener('click', abrirIdiomas);
   $('#bv-idioma').addEventListener('click', abrirIdiomas);
+  // Pantalla de idioma: lo primero al abrir el visor, antes de la bienvenida, con el último idioma elegido marcado.
+  // Tocar ese idioma sigue a la bienvenida; tocar otro vuelve a abrir el visor en ese idioma, directo en la bienvenida.
+  // El botón SOS está disponible también aquí.
+  function abrirPantallaIdioma() {
+    cerrarPaneles();
+    $('#pi-lista').innerHTML = htmlIdiomas();
+    $('#pantalla-idioma').hidden = false;
+    var sel = $('#pi-lista button.sel'); if (sel) sel.focus();
+  }
+  function cerrarPantallaIdioma() { $('#pantalla-idioma').hidden = true; }
+  $('#pi-sos').addEventListener('click', function () { cerrarPantallaIdioma(); $('#b-emergencia').click(); });
+  $('#pi-lista').addEventListener('click', function (ev) {
+    var b = ev.target.closest('button[data-idioma]'); if (!b) return;
+    var c = b.getAttribute('data-idioma');
+    if (c === IDIOMA) { cerrarPantallaIdioma(); abrirBienvenida(); return; }
+    cambiarIdioma(c, true);
+  });
   $('#lista-idiomas').addEventListener('click', function (ev) {
     var b = ev.target.closest('button[data-idioma]'); if (!b) return;
     var c = b.getAttribute('data-idioma');
     if (c === IDIOMA) { cerrarPaneles(); return; }
-    var desdeBienvenida = !$('#bienvenida').hidden;
+    cambiarIdioma(c, !$('#bienvenida').hidden);
+  });
+  /** Guarda el idioma y vuelve a abrir el visor en él (?idioma=). Desde la bienvenida o la pantalla de idioma se abre
+   *  en la bienvenida; desde Opciones, directo en el mapa. */
+  function cambiarIdioma(c, desdeBienvenida) {
     // Se guarda aunque sea una simulación (que no guarda los demás ajustes)
     try {
       var g = leerJSON(CLAVE_AJUSTES) || {}; g.idioma = c; ajustes.idioma = c;
@@ -1999,13 +2021,17 @@ window.Idiomas.listo(function () {
     } catch (e) { /* sin almacenamiento: el idioma vale solo para esta vez, por la dirección */ }
     var q = new URLSearchParams(location.search); q.set('idioma', c);
     location.replace(location.pathname + '?' + q.toString());
-  });
+  }
   // La opción «No mostrar al abrir» (hasta 1.11) ya no existe: la bienvenida sale siempre al abrir
   if ('bienvenidaOculta' in ajustes) { delete ajustes.bienvenidaOculta; guardarAjustes(); }
   (function () {
     var q = new URLSearchParams(location.search), trasActualizar = null;
     try { trasActualizar = sessionStorage.getItem('pnlq-recarga-version'); sessionStorage.removeItem('pnlq-recarga-version'); } catch (e) { /* sin almacenamiento */ }
-    if (!trasActualizar && !q.has('simular') && !q.has('sinbienvenida')) abrirBienvenida();
+    // Al abrir: primero la pantalla de idioma y luego la bienvenida. Con ?idioma= (al volver a abrir tras elegir
+    // idioma) el idioma ya está elegido y se va directo a la bienvenida.
+    if (!trasActualizar && !q.has('simular') && !q.has('sinbienvenida')) {
+      if (q.has('idioma')) abrirBienvenida(); else abrirPantallaIdioma();
+    }
   })();
 
   // ── Simulación para pruebas: ?simular=<id del sendero>[&velocidad=1.2] ──

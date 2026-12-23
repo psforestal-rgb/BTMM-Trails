@@ -76,6 +76,11 @@ Las elevaciones son del modelo de superficie (ver nota arriba).
 - La página se sirve primero desde lo guardado (desde 1.1.0), para que abra al instante con señal débil; las versiones nuevas se ofrecen con el aviso «Hay una versión nueva».
 - Los paneles **Capas** y **Fuentes y método** muestran si todo está guardado, cuántas piezas de OpenStreetMap o de la imagen satelital hay guardadas y si el navegador podría borrar lo guardado por falta de espacio. Instalado en la pantalla de inicio, el visor pide almacenamiento persistente.
 
+## Cambios en 1.16.0: pantalla de idioma al abrir y portugués
+
+- **Lo primero al abrir es elegir idioma.** La pantalla «Idioma · Language» sale cada vez que se abre el visor, antes de la bienvenida, con el último idioma elegido ya marcado: tocarlo sigue a la bienvenida; tocar otro guarda el nuevo idioma y vuelve a abrir el visor en él, directo en la bienvenida. Tiene el botón SOS. No sale en simulación, con `?sinbienvenida`, al recargar por una versión nueva ni cuando la dirección trae `?idioma=` (el idioma ya está elegido). «Idioma · Language» sigue siendo lo primero de Opciones para cambiarlo en cualquier momento.
+- **Portugués de Brasil (`pt`, «Português (Brasil)»)** se agrega como duodécimo idioma, con coma decimal, horario en formato de 24 horas, los nombres oficiales en español y los mismos avisos de que vale el texto en español en normas y SOS. Traducción hecha por una IA; nadie que hable portugués la ha revisado.
+
 ## Cambios en 1.15.0: persa y espacio para lenguas indígenas
 
 - **Persa (فارسی, `fa`)** se agrega como undécimo idioma, después del árabe: de derecha a izquierda, con cifras latinas (`fa-IR-u-nu-latn`) para que las coordenadas y el 9-1-1 se lean igual que en español, «متر» y «کیلومتر» como unidades, el «9-1-1» en un aislamiento de izquierda a derecha (como en árabe), los nombres oficiales en español y los mismos avisos de que vale el texto en español. La traducción la hizo una IA siguiendo los criterios de la revisión aplicada en 1.14.0; nadie que hable persa la ha revisado.
@@ -111,7 +116,7 @@ Solo con una traducción hecha o revisada por hablantes de la lengua, sobre todo
 - De derecha a izquierda, cada dato que se inserta en una frase (nombre de sendero, letra, cifra) va aislado con los caracteres Unicode U+2068…U+2069, las coordenadas van juntas en un aislamiento de izquierda a derecha (no se invierte el orden latitud, longitud) y cada línea de la ubicación para dictar toma su propio sentido, así la parte en español se lee de izquierda a derecha.
 - Los nombres de los senderos y lugares (Ojo de Agua, Barajas, Principal…) quedan como están en el parque.
 - **Las traducciones se hicieron con ayuda de IA** y no las ha revisado una persona que hable cada idioma. Conviene revisarlas, sobre todo las normas del parque y la ventana de emergencia.
-- `tools/textos.js` extrae todos los textos traducibles (296 desde 1.14.0; persa desde 1.15.0); `prueba_idiomas.js` comprueba que cada diccionario los tenga todos con las mismas marcas `{…}` y que cada idioma abra traducido.
+- `tools/textos.js` extrae todos los textos traducibles (296 desde 1.14.0; persa desde 1.15.0 y portugués desde 1.16.0); `prueba_idiomas.js` comprueba que cada diccionario los tenga todos con las mismas marcas `{…}` y que cada idioma abra traducido.
 
 ## Cambios en 1.12.0: bienvenida siempre al abrir y pregunta de deberes
 

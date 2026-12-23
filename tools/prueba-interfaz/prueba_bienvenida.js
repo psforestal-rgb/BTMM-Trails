@@ -31,10 +31,22 @@ const NORMAS = {
 }[parque];
 (async () => {
   try {
-    // 1) Al abrir aparece, paso 1 de 3
+    // 0) Al abrir sale primero la pantalla de idioma, con el idioma guardado marcado y SOS; tocarlo sigue a la bienvenida
     let w = abrir('?parque=' + parque);
     let $ = s => w.document.querySelector(s), t = s => $(s).textContent.replace(/\s+/g, ' ').trim();
     await espera(2500);
+    assert.ok(!$('#pantalla-idioma').hidden, 'la pantalla de idioma no apareció al abrir');
+    assert.ok($('#bienvenida').hidden, 'la bienvenida salió antes que la pantalla de idioma');
+    const opciones = [...w.document.querySelectorAll('#pi-lista button')];
+    assert.deepStrictEqual(opciones.map(b => b.getAttribute('data-idioma')), Array.from(w.Idiomas.LISTA, x => x.c));
+    assert.strictEqual(opciones[0].getAttribute('data-idioma'), 'es');
+    assert.strictEqual(w.document.activeElement, $('#pi-lista button.sel'));
+    assert.strictEqual($('#pi-lista button.sel').getAttribute('data-idioma'), 'es');
+    assert.ok($('#pi-sos'));
+    $('#pi-lista button.sel').click();
+    assert.ok($('#pantalla-idioma').hidden, 'la pantalla de idioma no se cerró');
+    console.log('ok   al abrir, primero la pantalla de idioma (español marcado, ' + opciones.length + ' idiomas, SOS); tocarlo sigue a la bienvenida');
+    // 1) Luego aparece la bienvenida, paso 1 de 3
     assert.ok(!$('#bienvenida').hidden, 'no apareció al abrir');
     assert.strictEqual(w.document.activeElement, $('#bv-cuerpo'));
     assert.strictEqual(t('#bv-titulo'), 'Bienvenido al ' + NORMAS.nombre);
@@ -105,6 +117,8 @@ const NORMAS = {
     for (const [nombre, aj, ses] of [['ya vista en la sesión', {}, true], ['«No mostrar» guardado antes', { bienvenidaOculta: true }, false]]) {
       w = abrir('?parque=' + parque, aj, ses); $ = s => w.document.querySelector(s);
       await espera(1500);
+      assert.ok(!$('#pantalla-idioma').hidden, 'la pantalla de idioma no apareció con ' + nombre);
+      $('#pi-lista button.sel').click();
       assert.ok(!$('#bienvenida').hidden, 'no apareció con ' + nombre);
       assert.ok(!('bienvenidaOculta' in JSON.parse(w.localStorage.getItem('pnlq-visor-ajustes'))), 'quedó bienvenidaOculta');
       w.close();
@@ -115,9 +129,16 @@ const NORMAS = {
       w = abrir(consulta, {}, false, recarga); $ = s => w.document.querySelector(s);
       await espera(1500);
       assert.ok($('#bienvenida').hidden, 'apareció con ' + nombre);
+      assert.ok($('#pantalla-idioma').hidden, 'la pantalla de idioma apareció con ' + nombre);
       if (recarga) assert.strictEqual(w.sessionStorage.getItem('pnlq-recarga-version'), null, 'la marca de recarga no se borró');
       w.close();
     }
+    // SOS desde la pantalla de idioma abre la emergencia
+    w = abrir('?parque=' + parque); $ = s => w.document.querySelector(s);
+    await espera(1500);
+    $('#pi-sos').click();
+    assert.ok($('#pantalla-idioma').hidden && !$('#p-emergencia').hidden, 'SOS desde la pantalla de idioma no abrió la emergencia');
+    w.close();
     console.log('ok   aparece siempre al abrir; no en simulación, con ?sinbienvenida ni al recargar por una versión nueva');
   } catch (e) { err.push(String(e.stack || e).split('\n').slice(0, 3).join(' / ')); }
   console.log(parque + ' ERRORES:', err.length ? '\n' + err.join('\n') : 'ninguno');
