@@ -12,7 +12,7 @@ window.Idiomas.listo(function () {
   if (IDIOMA === 'ja' || IDIOMA === 'zh') document.querySelectorAll('.e-lista b').forEach(function (b) {
     var n = b.nextSibling; if (n && n.nodeType === 3) n.nodeValue = n.nodeValue.replace(/^\s+/, '');
   });
-  var VERSION = '1.22.0-d1';
+  var VERSION = '1.22.0-d2';
   var CLAVE_AJUSTES = 'pnlqd-visor-ajustes';
   var CLAVE_IMPORTADOS = 'pnlqd-visor-importados';
   var CERCA = 25; // m desde el trazado, independiente de la precisión

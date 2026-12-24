@@ -20,6 +20,8 @@
 .bv-escena{flex:none;margin:4px -16px 0;line-height:0}
 .bv-escena svg{display:block;width:100%;height:clamp(104px,19vh,168px)}
 .pantalla-idioma .bv-escena svg{height:clamp(84px,13vh,120px)}
+/* La escena se recorta desde abajo: en pantallas anchas se le da más alto para que el quetzal y el colibrí queden enteros */
+@media (min-width:480px){.bv-escena svg{height:clamp(130px,24vh,230px)}.pantalla-idioma .bv-escena svg{height:clamp(100px,18vh,170px)}}
 .bv-cab{position:relative;z-index:1}
 
 /* Pie de Opciones: danta y coyote, quietos */

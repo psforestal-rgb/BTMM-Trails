@@ -13,7 +13,7 @@ var huellas = require('./huellas.js');
 var raiz = path.join(__dirname, '..');
 var dest = path.join(raiz, 'diseno');
 var fuente = path.join(__dirname, 'diseno');
-var SUFIJO_VERSION = '-d1'; // cambia la versión de la copia cuando cambia el diseño sin cambiar el visor
+var SUFIJO_VERSION = '-d2'; // cambia la versión de la copia cuando cambia el diseño sin cambiar el visor (-d2: colibrí entero a 360 px)
 
 function leer(rel) { return fs.readFileSync(path.join(raiz, rel), 'utf8'); }
 function leerFuente(n) { return fs.readFileSync(path.join(fuente, n), 'utf8'); }
@@ -53,7 +53,7 @@ var ESCENA = '<svg viewBox="0 0 360 210" preserveAspectRatio="xMidYMax slice" fo
   '<g stroke="#cfdcc4" stroke-width="1.3" stroke-linecap="round" opacity=".95"><path d="M180 152 v16 M184 152 v10 M190 151 v20 M300 140 v14 M306 139 v20 M312 138 v11"/></g>' +
   '<g transform="translate(206 120) scale(.42)"><path d="M50 112 C30 100 14 90 6 74 C24 82 38 94 50 108Z" fill="#4c8f3a"/><path d="M50 112 C70 100 86 90 94 74 C76 82 62 94 50 108Z" fill="#3f7c30"/><path d="M50 112 C40 92 34 74 34 56 C44 70 50 90 52 110Z" fill="#5aa046"/><path d="M50 108 C48 84 50 60 54 40 C58 54 58 80 54 108Z" fill="#c8243a"/></g>' +
   anidado('quetzal.svg', 262, 82, 67.2, 126) +
-  '<g class="iv-flota">' + anidado('colibri.svg', 40, 56, 80, 65) + '</g>' +
+  '<g class="iv-flota">' + anidado('colibri.svg', 40, 80, 80, 65) + '</g>' +
   '<path d="M0 210 C10 190 30 184 44 190 C40 200 30 206 0 210Z" fill="#2a5c22"/><path d="M360 210 C352 192 336 186 322 192 C330 202 340 206 360 210Z" fill="#2a5c22"/>' +
   '</svg>';
 
@@ -61,7 +61,7 @@ var ESCENA_IDIOMA = '<svg viewBox="0 0 360 210" preserveAspectRatio="xMidYMax sl
   '<defs><linearGradient id="iv-cielo2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d6eef8"/><stop offset="1" stop-color="#f6fbf4"/></linearGradient></defs>' +
   '<rect width="360" height="210" fill="url(#iv-cielo2)"/>' + CERROS +
   '<path d="M0 176 C14 160 36 156 48 164 C58 148 84 146 96 158 C108 148 132 146 144 160 C156 150 178 150 188 162 C200 150 224 150 236 162 C250 152 272 152 282 164 C296 154 320 154 330 166 C342 158 354 160 360 164 V210 H0Z" fill="#407b30"/>' +
-  '<g class="iv-flota">' + anidado('colibri.svg', 150, 70, 110, 89) + '</g>' +
+  '<g class="iv-flota">' + anidado('colibri.svg', 150, 120, 80, 65) + '</g>' +
   '</svg>';
 
 var BACULO = '<svg class="baculo-desc" viewBox="0 0 60 60" aria-hidden="true" focusable="false"><path d="M30 58 C31 44 30 34 32 24" stroke="#4a3b2e" stroke-width="4" stroke-linecap="round" fill="none"/>' +
