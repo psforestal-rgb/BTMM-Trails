@@ -696,6 +696,8 @@
    *   t: hora de la lectura (ms); d: distancia (m) de la posición filtrada al sendero oficial más cercano;
    *   juzgable: la lectura es reciente y su precisión permite juzgar (si es false no cambia nada);
    *   enExtremo: el punto más cercano es un extremo del trazado (la persona salió por el inicio o el final: acceso, parqueo).
+   *   armable (opcional, true si falta): false en los primeros metros desde un acceso (1.22.0): ahí estar sobre el
+   *   sendero no arma el aviso, pero tampoco desarma lo ya armado.
    * Se arma al estar a regreso m o menos de un sendero; avisa si, armado, pasa más de umbral m durante espera ms.
    * cerrar() oculta el aviso hasta volver al sendero. reiniciar() olvida todo (al detener el GPS).
    * Devuelve { mostrar: bool, fuera: bool, armado: bool }.
@@ -705,13 +707,14 @@
     var umbral = opciones.umbral || 25, regreso = opciones.regreso || 20, espera = opciones.espera === undefined ? 10000 : opciones.espera;
     var armado = false, desde = null, mostrar = false, cerrado = false, fuera = false;
     function estadoActual() { return { mostrar: mostrar, fuera: fuera, armado: armado }; }
-    function actualizar(t, d, juzgable, enExtremo) {
+    function actualizar(t, d, juzgable, enExtremo, armable) {
       if (!juzgable || !isFinite(d)) return estadoActual();
       if (enExtremo && d > regreso) {
         // Más allá del inicio o del final del trazado: salida normal por un acceso; no se avisa
         armado = false; desde = null; mostrar = false; cerrado = false; fuera = false;
       } else if (d <= regreso) {
-        armado = true; desde = null; mostrar = false; cerrado = false; fuera = false;
+        if (armable !== false) armado = true;
+        desde = null; mostrar = false; cerrado = false; fuera = false;
       } else if (d > umbral) {
         fuera = true;
         if (armado) {

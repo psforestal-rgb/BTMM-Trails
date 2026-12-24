@@ -12,7 +12,7 @@ window.Idiomas.listo(function () {
   if (IDIOMA === 'ja' || IDIOMA === 'zh') document.querySelectorAll('.e-lista b').forEach(function (b) {
     var n = b.nextSibling; if (n && n.nodeType === 3) n.nodeValue = n.nodeValue.replace(/^\s+/, '');
   });
-  var VERSION = '1.21.1';
+  var VERSION = '1.22.0';
   var CLAVE_AJUSTES = 'pnlq-visor-ajustes';
   var CLAVE_IMPORTADOS = 'pnlq-visor-importados';
   var CERCA = 25; // m desde el trazado, independiente de la precisión
@@ -22,6 +22,9 @@ window.Idiomas.listo(function () {
   var ANCHO_LATERAL = 760;
   var REGRESO = 20; // m: a esta distancia o menos vuelve a contar como sobre el sendero (histéresis del aviso)
   var ESPERA_AVISO = 10000; // ms seguidos a más de CERCA antes de avisar que saliste del sendero
+  // m que hay que avanzar por el sendero desde su inicio de acceso antes de que el aviso «Fuera del sendero» quede
+  // armado (1.22.0, pedido del personal del parque: asegurar que ya se empezó a caminar el sendero)
+  var ARMA_AVANCE = 25;
   var PERFIL_LEJOS = 500; // m: hasta esta distancia se marca en el perfil el punto del sendero más cercano
 
   var $ = function (s) { return document.querySelector(s); };
@@ -1014,9 +1017,13 @@ window.Idiomas.listo(function () {
     // La punta de un desvío de ida y vuelta (un mirador) cuenta igual que un extremo.
     var enExtremo = mejor.pr.s <= 0.5 || mejor.pr.s >= mejor.s.datos.longitud - 0.5 ||
       mejor.s.hitos.some(function (h) { return h.vuelta && Math.abs(mejor.pr.s - h.s) <= 0.5; });
+    // Primeros ARMA_AVANCE m desde un inicio de acceso (rótulo «Inicio (acceso)»): ahí el aviso no se arma, y salir hacia
+    // un costado cuenta como salir por el acceso (parqueo, camino), igual que más allá del extremo. Los inicios en un
+    // empalme con otro sendero y los finales no tienen esta zona.
+    var zonaAcceso = mejor.pr.s < ARMA_AVANCE && /acceso/i.test((mejor.s.props && mejor.s.props.rotulo_inicio) || '');
     var juzgable = !estado.vencida && pos.precision <= PRECISION_BAJA && Date.now() - pos.hora < EDAD_MAX + 1000 &&
       (!estado.dem || estado.dem.contiene(pos.lon, pos.lat));
-    var r = estado.vigia.actualizar(pos.hora, mejor.pr.dist, juzgable, enExtremo);
+    var r = estado.vigia.actualizar(pos.hora, mejor.pr.dist, juzgable, enExtremo || zonaAcceso, !zonaAcceso);
     var pv = vigilarPrivado(pos, mejor, juzgable);
     if (pv) { if (juzgable) pintarAdvertencia({ dist: mejor.pr.dist, s: mejor.s, precision: pos.precision, privado: true }); }
     else if (!r.mostrar) pintarAdvertencia(null);

@@ -76,6 +76,16 @@ Las elevaciones son del modelo de superficie (ver nota arriba).
 - La página se sirve primero desde lo guardado (desde 1.1.0), para que abra al instante con señal débil; las versiones nuevas se ofrecen con el aviso «Hay una versión nueva».
 - Los paneles **Capas** y **Fuentes y método** muestran si todo está guardado, cuántas piezas de OpenStreetMap o de la imagen satelital hay guardadas y si el navegador podría borrar lo guardado por falta de espacio. Instalado en la pantalla de inicio, el visor pide almacenamiento persistente.
 
+## Cambios en 1.22.0: aviso «Fuera del sendero» después de avanzar 25 m
+
+A pedido del personal del parque, el aviso de salida del sendero se arma solo después de avanzar al menos 25 m por el sendero desde su inicio de acceso, para asegurar que la persona ya empezó a caminarlo.
+
+- Zona de acceso: los primeros 25 m (`ARMA_AVANCE`, js/app.js) desde un inicio con rótulo «Inicio (acceso)»: Ojo de Agua, Barajas, Zeledonia y Principal. Ahí estar sobre el sendero no arma el aviso, y alejarse hacia un costado cuenta como salir por el acceso (camino, parqueo), igual que más allá del extremo: no avisa y deja el aviso desarmado.
+- Fuera de esa zona el aviso funciona igual que antes: se arma a 20 m o menos de un sendero y avisa tras 10 s seguidos a más de 25 m de todos los senderos oficiales.
+- Sin zona: los inicios en un empalme con otro sendero (Árboles Caídos, Oropéndola, Pava-Catarata en Tapantí), el ramal al Mirador de la Catarata y todos los finales. El circuito Barajas–Ojo de Agua no cambia: la B y el paso de un sendero a otro quedan fuera de la zona. El aviso de propiedad privada al final de Ojo de Agua tampoco cambia.
+- `N.vigiaSendero().actualizar` recibe un quinto valor, `armable` (false en la zona de acceso): sobre el sendero no arma, pero no desarma lo ya armado.
+- Pruebas: `pruebas_nucleo.js` (armable) y `prueba_fuera_acceso.js` (nueva, Ojo de Agua y Oropéndola). La prueba nueva falla con la 1.21.1, que avisaba en los primeros metros.
+
 ## Cambios en 1.21.0: mejoras de la revisión de UX para turistas (etapas 1 y 2)
 
 Del informe `docs/revision-ux-turistas-2026-12-23.md`, verificado contra el código; el plan completo quedó fuera del repositorio.
@@ -500,4 +510,5 @@ node prueba_toque.js "$(cd ../.. && pwd)"
 node prueba_idiomas.js "$(cd ../.. && pwd)"
 node prueba_accesibilidad.js "$(cd ../.. && pwd)"
 node prueba_horario.js "$(cd ../.. && pwd)"
+node prueba_fuera_acceso.js "$(cd ../.. && pwd)"
 ```

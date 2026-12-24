@@ -347,6 +347,17 @@ prueba('vigiaSendero: avisa tras 10 s a más de 25 m, solo después de haber est
   assert.strictEqual(v.actualizar(45000, 18, true, false).mostrar, false);
 });
 
+prueba('vigiaSendero: en la zona de acceso (armable false) estar sobre el sendero no arma, pero no desarma lo armado', function () {
+  var v = N.vigiaSendero(), t = 0;
+  // Sobre el sendero solo en los primeros metros: no se arma; alejarse 40 m durante 15 s no avisa
+  v.actualizar(t, 5, true, false, false);
+  for (var i = 0; i < 16; i++) { t += 1000; v.actualizar(t, 40, true, false, true); }
+  assert.strictEqual(v.estado().armado, false); assert.strictEqual(v.estado().mostrar, false);
+  // Ya armado más adelante, volver a la zona de acceso sobre el sendero lo deja armado
+  v.actualizar(t += 1000, 5, true, false, true); assert.strictEqual(v.estado().armado, true);
+  v.actualizar(t += 1000, 5, true, false, false); assert.strictEqual(v.estado().armado, true);
+});
+
 prueba('vigiaSendero: cerrar oculta hasta volver; salida por un extremo y alejamientos breves no avisan', function () {
   var v = N.vigiaSendero();
   v.actualizar(0, 3, true, false);
