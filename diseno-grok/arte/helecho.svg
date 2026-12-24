@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 64" fill="none" aria-hidden="true">
+  <!-- Separador: fronda de Cyathea. Decorativo. -->
+  <path d="M24 60V18" stroke="#2f5c24" stroke-width="1.6"/>
+  <path d="M24 22c-10-2-16 4-16 10 6-2 12 0 16 4M24 22c10-2 16 4 16 10-6-2-12 0-16 4" fill="#3d8a38"/>
+  <path d="M24 34c-8-1-12 4-12 8 5-1 9 0 12 3M24 34c8-1 12 4 12 8-5-1-9 0-12 3" fill="#4a9a40"/>
+  <path d="M24 18c-1-8 6-12 10-8 2 5-2 8-6 9" fill="none" stroke="#4a9a40" stroke-width="1.8" stroke-linecap="round"/>
+</svg>
