@@ -1,0 +1,54 @@
+/* Identidad visual de prueba (página aparte en diseno/): colores del sitio público del SINAC y motivos del bosque montano.
+   Solo se carga en la copia que arma tools/construir_diseno.js; el visor principal no la usa.
+   El mapa, los senderos, el punto de ubicación, el SOS y los avisos conservan sus colores. Las animaciones solo
+   corren en la pantalla de idioma, la bienvenida y el aviso de descarga, y se apagan con «reducir movimiento». */
+:root{--sinac:#67a961;--sinac-logo:#779f60;--celeste:#70caed;--cian:#29d8e1;--naranja:#e6652b}
+
+/* Encabezado del mapa: franja fina con los colores del SINAC bajo el nombre del sendero */
+.chip{position:relative;overflow:hidden}
+.chip::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:linear-gradient(90deg,var(--verde-2),var(--sinac) 60%,var(--celeste));pointer-events:none}
+
+/* Hoja del sendero: borde superior con copas de árboles; se desplaza con el contenido */
+.hoja{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='10' viewBox='0 0 60 10'%3E%3Cpath d='M0 0 H60 V3 C56 8 50 9 46 5 C42 9 34 9 30 4 C26 9 18 9 14 4 C10 9 4 8 0 3Z' fill='%2367a961' fill-opacity='.55'/%3E%3C/svg%3E") repeat-x 0 0/60px 10px local,var(--fondo);padding-top:12px}
+
+/* Perfil altitudinal y tarjetas: textura suave de curvas de nivel */
+.p-linea{stroke:var(--verde)}
+.ficha,.bv-dato,.bv-acepta{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='120' viewBox='0 0 160 120'%3E%3Cg fill='none' stroke='%232a5c22' stroke-width='1' opacity='.08'%3E%3Cpath d='M-10 30 C30 10 60 50 100 28 S150 20 170 34'/%3E%3Cpath d='M-10 52 C28 34 62 72 102 50 S150 44 170 56'/%3E%3Cpath d='M-10 76 C26 58 64 96 104 74 S150 68 170 80'/%3E%3Cpath d='M-10 100 C24 84 66 118 106 98 S150 92 170 104'/%3E%3C/g%3E%3C/svg%3E")}
+.bv-dato{border-left:4px solid var(--sinac)}
+
+/* Escena de la bienvenida: robledal con neblina, quetzal y colibrí garganta de fuego */
+.bv-escena{flex:none;margin:4px -16px 0;line-height:0}
+.bv-escena svg{display:block;width:100%;height:clamp(104px,19vh,168px)}
+.pantalla-idioma .bv-escena svg{height:clamp(84px,13vh,120px)}
+.bv-cab{position:relative;z-index:1}
+
+/* Pie de Opciones: danta y coyote, quietos */
+.fauna-pie{display:flex;justify-content:center;align-items:flex-end;gap:14px;margin:14px 0 4px;opacity:.95}
+.fauna-pie svg{height:56px;width:auto}
+
+/* Aviso de descarga con un báculo de helecho que se desenrolla */
+.fila-descarga{display:flex;align-items:center;gap:8px}
+.fila-descarga .descarga{flex:1}
+.baculo-desc{order:-1;flex:none;width:30px;height:30px}
+.descarga[hidden]+.baculo-desc{display:none}
+
+/* En idiomas de derecha a izquierda, los animales miran hacia donde empieza la lectura */
+html[dir="rtl"] .bv-escena svg,html[dir="rtl"] .fauna-pie svg{transform:scaleX(-1)}
+
+/* Animaciones: solo desplazamiento y transparencia, con pocas repeticiones */
+@keyframes iv-neblina{from{transform:translateX(0)}to{transform:translateX(-120px)}}
+.iv-neblina{animation:iv-neblina 38s linear 4 alternate}
+.iv-neblina.lenta{animation-duration:60s}
+@keyframes iv-flota{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+.iv-flota{animation:iv-flota 1.6s ease-in-out 6}
+@keyframes iv-ala{from{opacity:.55}to{opacity:.12}}
+.bv-escena .c-ala{animation:iv-ala .09s linear 100 alternate}
+@keyframes iv-colas{0%,100%{transform:rotate(0)}50%{transform:rotate(1.6deg)}}
+.bv-escena .q-colas{transform-box:fill-box;transform-origin:50% 0;animation:iv-colas 5s ease-in-out 3}
+.bv-escena .q-rama{display:none}
+@keyframes iv-baculo{from{stroke-dashoffset:60}to{stroke-dashoffset:0}}
+.baculo-desc .p-baculo{stroke-dasharray:60;animation:iv-baculo 3s ease-out infinite}
+@media (prefers-reduced-motion:reduce){
+  .iv-neblina,.iv-flota,.bv-escena .c-ala,.bv-escena .q-colas,.baculo-desc .p-baculo{animation:none!important}
+  .baculo-desc .p-baculo{stroke-dasharray:none}
+}

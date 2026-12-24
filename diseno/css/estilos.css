@@ -1,0 +1,446 @@
+/* Senderos PN Los Quetzales y PN Tapantí. Los controles respetan la zona segura del teléfono. */
+:root {
+  --verde:#2a5c22; --verde-2:#407b30; --rojo:#a12d50; --texto:#1b3317; --texto-2:#3c5a36;
+  --fondo:#fff; --fondo-2:#eef6ea; --borde:#d3e3cc; --azul:#135ed0; --radio:15px;
+  --sombra:0 2px 4px #102d2214,0 4px 14px #102d2221,0 0 0 1px #1037250f;
+  --sup:env(safe-area-inset-top,0px); --inf:env(safe-area-inset-bottom,0px);
+  --izq:max(12px,env(safe-area-inset-left,0px)); --der:max(12px,env(safe-area-inset-right,0px));
+  --hoja-alto:0px;
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",sans-serif;
+  color:var(--texto); -webkit-text-size-adjust:100%;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#e3eade}
+body{overscroll-behavior:none}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:active{filter:brightness(.92)}
+button:focus-visible,a:focus-visible{outline:3px solid var(--azul);outline-offset:2px}
+button svg{flex:none;width:22px;height:22px;stroke:currentColor;stroke-width:1.95;fill:none;stroke-linecap:round;stroke-linejoin:round}
+[hidden]{display:none!important}
+#mapa{position:fixed;inset:0;background:#e4ebdc}
+.leaflet-container{font:inherit}
+.relieve-pnlq{filter:grayscale(1) contrast(1.16);mix-blend-mode:multiply}
+.leaflet-relieve-pane{mix-blend-mode:multiply;opacity:.56}
+#mapa .leaflet-control-attribution{font-size:10px;line-height:1.15;max-width:calc(100vw - 118px);white-space:normal;overflow-wrap:anywhere;text-align:right;padding:1px 9px 1px 4px}
+.leaflet-bottom{bottom:calc(var(--hoja-alto) + 1px)}
+.leaflet-control-scale-line{font-size:12px;font-weight:650;line-height:14px;background:#ffffffbd;color:#28352b;border-color:#4b5c52}
+.leaflet-left .leaflet-control-scale{margin-left:var(--izq);margin-bottom:12px}
+.leaflet-popup-content{font-size:14px;line-height:1.4;margin:10px 14px}
+.cargando,.simulacion,.sin-red{position:fixed;z-index:1200;background:var(--verde);color:#fff;border-radius:12px;box-shadow:var(--sombra);text-align:center;line-height:1.35}
+.cargando{top:40%;left:50%;transform:translateX(-50%);width:max-content;max-width:85vw;padding:12px 18px;font-size:14px}
+.simulacion,.sin-red{top:calc(var(--sup) + 78px);left:var(--izq);font-size:12px;font-weight:650;padding:7px 11px;max-width:calc(100vw - 115px)}
+.simulacion{background:#58439a;text-decoration:none}
+.sin-red{background:#453922}
+body.simulando .sin-red{left:auto;right:var(--der)}
+/* Selector, opciones y controles para una mano */
+.barra,.botonera,.acciones-mapa{position:fixed;display:flex;gap:9px;z-index:1000;align-items:center}
+.barra{top:calc(var(--sup) + 12px);left:var(--izq);right:var(--der);max-width:425px}
+.chip,.boton,.zoom-grupo{box-shadow:var(--sombra);border:0;border-radius:var(--radio);background:#fff;color:var(--verde);display:flex;align-items:center;justify-content:center}
+.chip{flex:1;gap:11px;padding:7px 12px 7px 9px;min-width:0;min-height:56px;text-align:left}
+.insignia{width:40px;height:40px;padding:5px;background:var(--verde);color:#fff;border-radius:11px;stroke-width:2.15}
+.identidad{min-width:0;flex:1}
+.chip-etq{display:block;color:var(--verde-2);font-size:11.5px;font-weight:750;text-transform:uppercase;line-height:1.35;letter-spacing:.6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:380px){.chip-etq{font-size:11px;letter-spacing:.1px}} /* 1.21.1: «PN LOS QUETZALES» entero a 360 px */
+#b-sendero-txt{display:block;font-size:18px;line-height:1.25;letter-spacing:-.35px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;color:#1b3317}
+.flecha{height:18px;width:18px;stroke-width:2.4}
+.boton{height:46px;width:46px;flex:none;padding:0}
+#b-menu{height:54px;width:54px}
+#b-menu svg{width:25px;height:25px}
+/* Emergencia */
+.boton.sos{height:54px;width:50px;background:#c62828;color:#fff;font:800 14px/1 system-ui,sans-serif;letter-spacing:.5px}
+.e-pasos{margin:4px 0 0;padding-left:20px}
+.e-pasos>li{margin:6px 0 10px}
+.b-911{display:flex;align-items:center;justify-content:center;min-height:52px;border-radius:14px;background:#c62828;color:#fff;font-size:18px;font-weight:800;text-decoration:none;box-shadow:var(--sombra)}
+.e-ubicacion{white-space:pre-line;unicode-bidi:plaintext;background:#fff;border:1.5px solid #e0b4b4;border-radius:12px;padding:10px 12px;font-size:14.5px;line-height:1.45;color:#1b3317;margin:6px 0 8px;user-select:text;-webkit-user-select:text}
+.e-acciones{display:flex;flex-wrap:wrap;gap:8px}
+.e-acciones button{min-height:44px;padding:0 14px;border-radius:12px;border:1.5px solid var(--verde-2);background:#fff;color:var(--verde);font-weight:700;font-size:14px}
+.e-lista{padding-left:20px;margin:4px 0 8px;font-size:14.5px;line-height:1.45}
+.e-lista li{margin:4px 0}
+.botonera{right:var(--der);bottom:calc(var(--hoja-alto) + 87px);flex-direction:column}
+.zoom-grupo{flex-direction:column;overflow:hidden}
+.boton.zoom{height:44px;box-shadow:none;border-radius:0;font-size:24px;font-weight:500}
+.boton.zoom+.zoom{border-top:1px solid var(--borde)}
+.acciones-mapa{bottom:calc(var(--hoja-alto) + 31px);right:var(--der)}
+#b-ubicacion{background:var(--verde);color:white;gap:8px;font-weight:650;font-size:15px;width:auto;padding:0 16px;border-radius:23px;min-height:46px}
+#b-ubicacion.activo{background:#1658b1}
+/* La hoja abierta incluye el perfil, sin controles secundarios */
+.hoja{position:fixed;z-index:1001;left:0;right:0;bottom:0;overflow-y:auto;max-height:55vh;max-height:55dvh;
+  border-radius:22px 22px 0 0;background:var(--fondo);box-shadow:0 -2px 18px #13362624;
+  padding:5px max(15px,var(--der)) calc(var(--inf) + 11px) max(15px,var(--izq));overscroll-behavior:contain}
+.cabecera-hoja,.perfil-titulo{display:flex;gap:6px;justify-content:space-between;align-items:center}
+.cabecera-hoja{min-height:46px;margin-bottom:3px}
+.estado-ruta{min-width:0;font-size:13px;font-weight:650;line-height:1.35}
+.lugar{display:block;color:var(--texto);font-size:14px}
+.lugar.sobre{color:#114e9d}
+.lugar.fuera{color:#884000}
+#marcha{font-size:12px;color:var(--texto-2);font-weight:500;display:block}
+#marcha:empty{display:none}
+.h-mas{flex:none;display:flex;align-items:center;gap:5px;min-height:44px;background:transparent;color:var(--verde);border:none;font-size:14px;font-weight:680;border-radius:12px;padding:0 3px 0 8px}
+.h-mas svg{width:19px;height:19px}
+.h-mas .flecha{width:15px}
+.h-mas[aria-expanded=false] .flecha{transform:rotate(180deg)}
+.hoja.compacta .h-cuerpo{display:none}
+.gps-estado{margin:0 0 7px;font-size:13px;line-height:1.32;padding:7px 10px;border-radius:9px;background:#fff4d4;color:#643b00}
+.gps-estado.error{background:#fde2e1;color:#7a1712}
+.tarjetas{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.tarjeta{display:grid;align-content:center;min-width:0;background:#eef6ea;border-radius:15px;padding:9px 13px 10px;gap:2px;font-variant-numeric:tabular-nums}
+.t-etq{display:flex;gap:6px;align-items:center;color:var(--texto-2);font-size:13px;font-weight:650;line-height:1.25}
+.punto{display:grid;place-items:center;flex:none;border-radius:50%;font-size:11px;font-weight:750;color:white;width:18px;height:18px}
+.plan .punto{display:none}
+.plan .t-etq::before{display:block;width:18px;height:18px;content:"";background:var(--verde-2);mask:center / 17px no-repeat var(--icono);-webkit-mask:center / 17px no-repeat var(--icono)}
+.plan .fin{--icono:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 12h17m-6-6 6 6-6 6'/%3E%3C/svg%3E")}
+.plan .inicio{--icono:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 7h16l-4-4m4 14H4l4 4M20 7l-4 4M4 17l4-4'/%3E%3C/svg%3E")}
+.punto.i{background:var(--verde-2)}
+.punto.f{background:var(--rojo)}
+.t-dist{font-weight:750;letter-spacing:-.7px;font-size:clamp(21px,6.6vw,26px);line-height:1.17}
+.t-tiempo{font-size:15px;color:var(--verde);font-weight:650;line-height:1.2}
+.t-desn,.t-nota{display:none}
+/* Circuito Barajas–Ojo de Agua: en la tarjeta hacia la que se camina, cuánto falta al empalme y cuánto por Ojo de Agua */
+.tarjeta.circuito.destino .t-nota{display:block;font-size:12px;line-height:1.25;color:var(--texto-2)}
+.tarjeta.destino{background:#e2f0dc;box-shadow:inset 0 0 0 2px var(--verde-2)}
+.tarjeta.destino .t-etq{color:var(--verde)}
+.tarjeta.destino .t-etq{font-weight:750}
+.tarjeta.destino .t-etq::after{content:"";flex:none;width:15px;height:15px;margin-left:auto;background:var(--verde-2);mask:center / 15px no-repeat var(--flecha-vas);-webkit-mask:center / 15px no-repeat var(--flecha-vas);--flecha-vas:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 12h15m-6-6 6 6-6 6'/%3E%3C/svg%3E")}
+/* La otra tarjeta queda atenuada: se lee, pero el destino se ve primero */
+.tarjetas.con-destino .tarjeta:not(.destino){background:#f4f6f5}
+.tarjetas.con-destino .tarjeta:not(.destino) .t-dist{color:#5b6b63;font-size:clamp(19px,5.6vw,22px)}
+.tarjetas.con-destino .tarjeta:not(.destino) .t-tiempo{color:#5b6b63}
+.perfil-titulo{margin-top:11px;font-size:13px;font-weight:700;color:var(--texto);flex-wrap:wrap}
+#perfil-dato{font-size:12px;font-weight:600;color:var(--texto-2);font-variant-numeric:tabular-nums}
+#perfil-dato.aqui{color:#1358b3}
+.perfil{display:block;width:100%;height:clamp(82px,13.4vh,119px);height:clamp(82px,13.4dvh,119px);margin-top:3px;touch-action:none;user-select:none;-webkit-user-select:none}
+.p-guia{stroke:#d3e3cc;stroke-width:1}
+.p-eje,.p-vacio{font-size:12px;fill:var(--texto-2);font-variant-numeric:tabular-nums}
+.p-area{fill:url(#sombra-perfil)}
+.p-linea{fill:none;stroke:#24774d;stroke-width:2.3;stroke-linejoin:round;stroke-linecap:round}
+.p-yo-l{stroke:var(--azul);stroke-width:1.8;stroke-dasharray:3 3}
+.p-yo{fill:var(--azul);stroke:#fff;stroke-width:2.2}
+.p-yo.fuera,.p-yo.dudosa{fill:#fff;stroke-width:2.6}
+.p-yo.fuera{stroke:#c0471a}.p-yo-l.fuera{stroke:#c0471a}
+.p-yo.dudosa{stroke:var(--azul);stroke-dasharray:3 2}.p-yo-l.dudosa{opacity:.6}
+.p-yo-t{font-size:12px;font-weight:700;paint-order:stroke;stroke:#fff;stroke-width:3px;stroke-linejoin:round}
+.p-yo-t.fuera{fill:#a33a12}.p-yo-t.dudosa{fill:#1a4f9c}
+.p-cur-l{stroke:#7448a5;stroke-width:1.7}
+.p-cur{fill:#7448a5;stroke:#fff;stroke-width:1.5}
+.p-cur-fondo{fill:#1b3029}
+.p-cur-t{fill:white;font-size:12px;font-weight:650;font-variant-numeric:tabular-nums}
+.p-toque{fill:transparent;cursor:crosshair}
+.ficha{border-radius:16px;background:var(--fondo-2);padding:12px 14px}
+.h-tipo{color:var(--verde-2);font-weight:700;font-size:12px;letter-spacing:.06em;text-transform:uppercase}
+.ficha h3{font-size:18px;margin:3px 0;overflow-wrap:anywhere}
+.ficha p,.ritmo-nota{margin:6px 0 0;color:var(--texto-2);font-size:13px;line-height:1.45}
+.ficha p:empty{display:none}
+.ritmo{margin:15px 0 0;border:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;min-width:0}
+.ritmo legend{font-size:15px;font-weight:700;padding:0 0 9px}
+.ritmo label{position:relative}
+.ritmo input{position:absolute;opacity:0;inset:0;margin:0;width:100%;height:100%;cursor:pointer}
+.ritmo span{display:grid;place-items:center;min-height:44px;background:var(--fondo-2);font-size:14px;font-weight:650;border-radius:11px}
+.ritmo input:checked+span{background:var(--verde);color:white}
+.ritmo input:focus-visible+span{outline:3px solid var(--azul)}
+.parques{margin:0;grid-template-columns:repeat(2,minmax(0,1fr))}
+.parques span{padding:4px 6px;text-align:center;line-height:1.2}
+.parques-nota{margin:8px 0 14px}
+.opciones-lista{margin:12px 0}
+.opciones-lista button{width:100%;background:white;border:0;border-top:1px solid var(--borde);display:flex;align-items:center;gap:13px;text-align:left;min-height:52px;font-size:15px;font-weight:620;color:var(--verde)}
+.opciones-lista button::after{content:"›";font-size:23px;color:var(--texto-2);margin-left:auto}
+.h-check{display:flex;align-items:center;gap:8px;min-height:44px;font-size:14px}
+.b-texto{color:#91243d;font-size:14px;font-weight:650;padding:6px 0;min-height:44px;border:none;background:none}
+.version{display:block;text-align:center;color:var(--texto-2);font-size:12px;margin:8px 0}
+
+/* Estado de lo guardado sin conexión */
+.offline { font-size: 13px; line-height: 1.45; padding: 8px 10px; border-radius: 10px; background: var(--fondo-2); margin: 4px 0 8px; }
+.offline.bien { background: #e2f0dc; color: #17391f; }
+.offline.mal { background: #fff3cd; color: #5c4400; }
+.p-sub { font-size: 14px; margin: 14px 0 2px; }
+
+/* Rótulos de los senderos sobre el mapa */
+.rotulo-sendero { pointer-events: none; }
+.rotulo-sendero span {
+  position: absolute; transform: translate(-50%, -50%); white-space: nowrap; font-size: 13px; font-weight: 700;
+  color: #8e0f45; text-shadow: 0 0 2px #fff, 0 0 2px #fff, 0 0 3px #fff, 0 0 4px #fff; letter-spacing: .01em;
+}
+.rotulo-sendero.ramal span { color: #9a4a00; font-size: 12px; }
+.rotulo-sendero.importado span { color: #0d47a1; }
+.rotulo-sendero.activo span { font-size: 13px; }
+
+/* Paneles */
+.velo { position: fixed; inset: 0; z-index: 1500; background: rgba(0, 0, 0, .35); }
+.panel {
+  position: fixed; z-index: 1600; left: 0; right: 0; bottom: 0; max-height: 82vh; max-height: 82dvh; overflow-y: auto;
+  background: var(--fondo); border-radius: 18px 18px 0 0; padding: 6px 16px calc(var(--inf) + 16px); box-shadow: var(--sombra);
+}
+.p-cab { display: flex; align-items: center; justify-content: space-between; position: sticky; top: -6px; background: var(--fondo); padding: 8px 0; z-index: 1; }
+.p-cab h2 { font-size: 18px; margin: 0; }
+.cerrar { width: 44px; height: 44px; border: 0; border-radius: 22px; background: var(--fondo-2); font-size: 18px; cursor: pointer; }
+.lista { list-style: none; margin: 0; padding: 0; }
+.lista li + li { margin-top: 6px; }
+.lista button {
+  width: 100%; text-align: left; border: 2px solid transparent; border-radius: 12px; background: var(--fondo-2);
+  padding: 10px 12px; cursor: pointer; display: flex; flex-direction: column; gap: 2px; min-height: 52px;
+}
+.lista button.sel { border-color: var(--verde); background: #e6f2e1; }
+.lista small { color: var(--texto-2); font-size: 13px; }
+.etq { font-size: 12px; font-weight: 700; color: #fff; background: #1565c0; border-radius: 8px; padding: 1px 6px; vertical-align: middle; }
+.opciones { border: 0; padding: 0; margin: 4px 0 12px; }
+.opciones legend { font-weight: 700; font-size: 14px; margin-bottom: 6px; padding: 0; }
+.opciones label { display: grid; grid-template-columns: 26px 1fr; align-items: center; column-gap: 6px; padding: 8px 0; min-height: 44px; font-size: 15px; }
+.opciones label small { grid-column: 2; color: var(--texto-2); font-size: 13px; }
+.opciones input { width: 20px; height: 20px; margin: 0; grid-row: span 2; }
+.p-nota { font-size: 13px; color: var(--texto-2); line-height: 1.45; }
+.texto { font-size: 14px; line-height: 1.5; }
+.texto h3 { font-size: 15px; margin: 16px 0 4px; }
+.texto p { margin: 0 0 8px; }
+.texto ul { padding-left: 18px; margin: 0 0 8px; }
+
+.aviso {
+  position: fixed; z-index: 1700; left: 12px; right: 12px; top: calc(var(--sup) + 78px);
+  background: #263238; color: #fff; padding: 12px 14px; border-radius: 12px; font-size: 14px; box-shadow: var(--sombra);
+}
+.fuera-sendero {
+  position: fixed; z-index: 1250; left: 12px; right: 12px; top: calc(var(--sup) + 72px);
+  display: flex; gap: 10px; align-items: flex-start;
+  background: #b3261e; color: #fff; padding: 10px 10px 10px 14px; border-radius: 12px; box-shadow: var(--sombra);
+  font-size: 14px; line-height: 1.3;
+}
+.fuera-sendero .fs-texto { flex: 1; min-width: 0; }
+.fuera-sendero strong { display: block; font-size: 15px; margin-bottom: 2px; }
+.fuera-sendero p { margin: 0 0 4px; }
+.fuera-sendero small { display: block; font-size: 12px; opacity: .9; }
+.fs-cerrar {
+  flex: none; min-height: 44px; padding: 0 14px; border: 2px solid #fff; border-radius: 10px;
+  background: transparent; color: #fff; font: inherit; font-weight: 700; cursor: pointer;
+}
+.fs-cerrar:focus-visible { outline: 3px solid #ffd54f; outline-offset: 2px; }
+.actualizar {
+  position: fixed; z-index: 1700; left: 12px; right: 12px; top: calc(var(--sup) + 78px); border: 0;
+  background: var(--azul); color: #fff; padding: 12px 14px; border-radius: 12px; font-size: 14px; font-weight: 600; box-shadow: var(--sombra);
+}
+
+/* Marcadores */
+.extremo span {
+  display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; color: #fff; font-weight: 700; font-size: 13px;
+  border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, .4);
+}
+.yo { position: relative; }
+.yo-punto {
+  position: absolute; left: 13px; top: 13px; width: 18px; height: 18px; border-radius: 50%;
+  background: var(--azul); border: 3px solid #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, .25), 0 1px 5px rgba(0, 0, 0, .4);
+}
+.yo.adherido .yo-punto { box-shadow: 0 0 0 1px rgba(0, 0, 0, .25), 0 0 0 5px rgba(26, 115, 232, .25), 0 1px 5px rgba(0, 0, 0, .4); }
+.yo-rumbo {
+  display: none; position: absolute; left: 0; top: 0; width: 44px; height: 44px; transform-origin: 22px 22px;
+}
+.yo-rumbo::before {
+  content: ""; position: absolute; left: 15px; top: 0; border: 7px solid transparent; border-bottom: 14px solid var(--azul); border-top: 0;
+}
+
+/* Pantallas anchas: la hoja pasa a un costado */
+@media (min-width: 760px) {
+  .hoja { left: 10px; right: auto; bottom: 10px; width: 380px; border-radius: 18px; max-height: calc(100vh - 80px); }
+  .leaflet-bottom.leaflet-left { left: 400px; }
+  .leaflet-bottom { bottom: 0; }
+  #mapa .leaflet-control-attribution{max-width:calc(100vw - 515px)}
+  .barra { width: 380px; left: 10px; }
+  .panel { left: auto; right: 66px; top: 10px; bottom: auto; width: 380px; border-radius: 18px; max-height: calc(100vh - 20px); }
+  .panel.ancho { width: 520px; }
+}
+.rotulo-sendero span{color:#244d3d;text-shadow:0 1px 1px #fff,1px 0 2px #fff,-1px 0 2px #fff,0 0 4px #fff,0 0 5px #fff;transform:translate(-50%,-145%)}
+.rotulo-sendero.activo span{color:#8c1548}
+.rotulo-sendero.ramal span{transform:translate(-50%,100%);color:#743805}
+.rotulo-sendero.importado span{color:#18447a}
+.panel{overscroll-behavior:contain}
+.lista button{overflow-wrap:anywhere;border-radius:14px;gap:4px;padding:12px}
+.lista button.sel{background:#e6f2e1}
+.lista b{font-size:16px}
+.lista small{line-height:1.4}
+.lista small.ramal{font-size:12px;color:#794310}
+.aviso,.actualizar{max-width:520px;width:calc(100% - 24px);text-align:center}
+@media (min-width:760px){.fuera-sendero{left:auto;right:12px;width:420px}}
+.actualizar{font-weight:700;min-height:48px}
+@media (max-width:355px){
+  .tarjetas{gap:7px}.tarjeta{padding:8px 9px}
+  .hoja{padding-left:12px;padding-right:12px}
+  .t-etq{font-size:12px}.lugar{font-size:13px}
+  .chip{gap:7px;padding-right:8px}.chip-etq{font-size:11px}
+  .insignia{display:none} /* a 355 px o menos, el nombre del parque y del sendero caben enteros */
+  #b-sendero-txt{font-size:16px}.ritmo span{font-size:13px}
+}
+@media (max-height:665px) and (max-width:759px){
+  .tarjeta{padding-top:7px;padding-bottom:7px}
+  .t-dist{font-size:21px}.t-tiempo{font-size:14px}
+  .perfil{height:79px}.perfil-titulo{margin-top:7px}
+}
+@media (max-height:550px) and (max-width:759px){
+  .botonera{flex-direction:row-reverse;bottom:auto;top:calc(var(--sup) + 80px)}
+  .zoom-grupo{flex-direction:row}
+  .boton.zoom+.zoom{border:0;border-left:1px solid var(--borde)}
+}
+@media (max-height:470px) and (min-width:550px) and (max-width:759px){
+  .hoja{left:var(--izq);bottom:6px;width:305px;border-radius:18px;max-height:calc(100dvh - var(--sup) - 84px)}
+  .barra{max-width:305px}
+  .leaflet-bottom.leaflet-left{left:320px;bottom:18px}
+  .tarjeta{padding:6px 8px}.t-dist{font-size:19px}
+  #b-sendero-txt{font-size:16px}
+  #mapa .leaflet-control-attribution{max-width:calc(100vw - 322px)}
+}
+/* Punta de un desvío de ida y vuelta (mirador de Barajas, final del desvío de Pava-Catarata) */
+.hito{background:none;border:0}
+.hito i{position:absolute;left:2px;top:2px;width:10px;height:10px;border-radius:50%;background:#fff;border:2.5px solid #5b2a86;box-sizing:border-box;box-shadow:0 0 0 1.5px #fff}
+.hito span{position:absolute;left:15px;top:-2px;white-space:nowrap;font:700 12px/1.2 system-ui,sans-serif;color:#4a1f72;paint-order:stroke;-webkit-text-stroke:3px #fff;text-shadow:0 0 2px #fff}
+.p-desvio{fill:#5b2a86;opacity:.07}
+/* Flecha hacia la salida más rápida: tres flechas sobre el sendero, delante de tu punto */
+.flecha-salida{background:none;border:0}
+.flecha-salida i{position:absolute;left:0;top:0;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 0 0 2px #1d5c3a,0 1px 3px rgba(0,0,0,.35)}
+.flecha-salida i::before{content:"";position:absolute;left:5px;top:4px;width:12px;height:14px;background:#1d5c3a;clip-path:polygon(50% 0,100% 60%,68% 60%,68% 100%,32% 100%,32% 60%,0 60%)}
+.flecha-salida span{position:absolute;left:27px;top:2px;white-space:nowrap;font:700 11.5px/1.2 system-ui,sans-serif;color:#1d5c3a;paint-order:stroke;-webkit-text-stroke:3px #fff;text-shadow:0 0 2px #fff}
+.flecha-salida span.izq{left:auto;right:27px}
+.flecha-salida span.abajo{left:50%;top:26px;transform:translateX(-50%)}
+.flecha-salida span.arriba{left:50%;top:auto;bottom:26px;transform:translateX(-50%)}
+/* Puntos de referencia con letra (B: final de Barajas sobre Ojo de Agua) */
+.referencia{background:none;border:0}
+.referencia i{position:absolute;left:2px;top:2px;width:10px;height:10px;border-radius:50%;background:#fff;border:2.5px solid #8a4b00;box-sizing:border-box;box-shadow:0 0 0 1.5px #fff}
+.referencia b{position:absolute;left:12px;top:-17px;display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#8a4b00;color:#fff;font:700 12px/1 system-ui,sans-serif;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.4)}
+.referencia.junto-extremo i{display:none}
+.referencia.junto-extremo b{left:16px;top:-26px}
+.p-ref{stroke:#8a4b00;stroke-width:1.2;stroke-dasharray:2 3}
+.p-ref-c{fill:#fff;stroke:#8a4b00;stroke-width:2}
+.p-ref-t{font-size:12px;font-weight:700;fill:#8a4b00;paint-order:stroke;stroke:#fff;stroke-width:3px;stroke-linejoin:round}
+.p-hito{stroke:#5b2a86;stroke-width:1.4;stroke-dasharray:2 3}
+.p-hito-t{font-size:12px;font-weight:700;fill:#4a1f72;paint-order:stroke;stroke:#fff;stroke-width:3px;stroke-linejoin:round}
+
+/* Bienvenida: pantalla completa al abrir, con normas oficiales del parque */
+.bienvenida{position:fixed;inset:0;z-index:1800;background:var(--fondo);display:flex;justify-content:center}
+.bienvenida[hidden]{display:none}
+.bv-caja{display:flex;flex-direction:column;width:100%;max-width:560px;height:100%;padding:calc(var(--sup) + 10px) max(16px,env(safe-area-inset-right,0px)) calc(var(--inf) + 12px) max(16px,env(safe-area-inset-left,0px));box-sizing:border-box}
+.bv-cab{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px}
+.bv-parque{font-size:12px;font-weight:750;letter-spacing:1px;text-transform:uppercase;color:var(--verde-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bv-saltar{flex:none;border:0;background:none;color:var(--verde);font:700 14px/1.2 system-ui,sans-serif;padding:12px 0 12px 8px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.bv-cuerpo{flex:1;overflow-y:auto;overscroll-behavior:contain;outline:none;font-size:15.5px;line-height:1.5;color:var(--texto);padding-bottom:8px}
+.bv-cuerpo h1{font-size:24px;line-height:1.2;margin:10px 0 12px;color:var(--verde)}
+.bv-cuerpo h2{font-size:19px;margin:10px 0 10px;color:var(--verde)}
+.bv-cuerpo p{margin:0 0 10px}
+.bv-cuerpo ul{padding-left:20px;margin:0 0 12px}
+.bv-cuerpo li{margin:6px 0}
+.bv-dato{background:var(--fondo-2);border-radius:12px;padding:10px 12px;margin:0 0 10px}
+.bv-dato b{display:block;font-size:12px;text-transform:uppercase;letter-spacing:.6px;color:var(--verde-2);margin-bottom:2px}
+.bv-dato a{color:var(--azul);word-break:break-word}
+/* Enlaces de la bienvenida: 44 px de alto para tocar sin cambiar el renglón (1.21.0) */
+.bv-dato a,.bv-fuente a{display:inline-block;max-width:100%;padding-block:13px;margin-block:-13px}
+.bv-aviso{border-left:4px solid #c62828;background:#fdf1f1;border-radius:0 12px 12px 0;padding:8px 12px;margin:0 0 12px;font-size:14.5px}
+.bv-fuente{font-size:12.5px;color:var(--texto-2);line-height:1.4;margin-top:14px!important}
+.bv-fuente a{color:var(--texto-2)}
+.bv-pie{border-top:1px solid var(--borde);padding-top:8px}
+.bv-sos{flex:none;height:44px;width:50px;border:0;border-radius:12px;background:#c62828;color:#fff;font:800 13px/1 system-ui,sans-serif;letter-spacing:.5px;cursor:pointer}
+.bv-cab .bv-parque{flex:1;min-width:0}
+.bv-saltar[hidden]{display:none}
+/* Pregunta de deberes: dos respuestas en lugar de Atrás / Siguiente */
+.bv-resp{display:none;grid-template-columns:auto 1fr;gap:10px;align-items:center}
+.bienvenida.pregunta .bv-resp{display:grid}
+.bienvenida.pregunta .bv-nav{display:none}
+.bv-resp .bv-siguiente{justify-self:stretch}
+.bv-pie{padding-top:10px}
+.bv-nav{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:8px}
+.bv-atras,.bv-siguiente{min-height:50px;border-radius:14px;font:700 16px/1.1 system-ui,sans-serif;cursor:pointer;padding:0 14px}
+.bv-atras{justify-self:start;border:2px solid #6f857b;background:var(--fondo);color:var(--texto)}
+.bv-atras[disabled]{visibility:hidden}
+.bv-siguiente{justify-self:end;border:0;background:var(--verde);color:#fff;min-width:130px;white-space:nowrap}
+.bv-nav .bv-siguiente,.bv-resp .bv-siguiente{white-space:normal;text-align:center;padding:6px 14px}
+.bv-nav .bv-siguiente{max-width:200px}
+.bv-acepta{font-weight:650;background:#eef6ea;border-radius:12px;padding:10px 12px;margin:12px 0 10px!important}
+.bv-puntos{display:flex;gap:6px;justify-content:center}
+.bv-puntos i{width:8px;height:8px;border-radius:50%;background:var(--borde)}
+.bv-puntos i.act{background:var(--verde)}
+/* El aviso de versión nueva queda visible también sobre la bienvenida */
+.actualizar{z-index:1900}
+/* Rótulos de carreteras y caminos */
+.rotulo-via{pointer-events:none}
+.rotulo-via span{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;font:700 12px/1.2 system-ui,sans-serif;color:#45484d;text-shadow:0 0 2px #fff,0 0 2px #fff,0 0 3px #fff,0 0 4px #fff}
+.rotulo-via.camino span{color:#6d4c2e}
+/* Ventana del punto tocado sobre el sendero */
+.popup-punto .leaflet-popup-content{margin:10px 12px;min-width:180px}
+.pt-titulo{font:700 14px/1.25 system-ui,sans-serif;color:var(--verde);margin-bottom:6px}
+.pt-fila{display:flex;justify-content:space-between;gap:12px;font-size:13.5px;line-height:1.6}
+.pt-fila span{color:var(--texto-2)}
+.pt-fila b{color:var(--texto);white-space:nowrap}
+/* ── Idiomas ── */
+/* Botón de idioma: primero en Opciones; en la bienvenida, el globo con el código del idioma */
+.b-idioma{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;margin:2px 0 10px;padding:8px 12px;border:2px solid var(--verde);border-radius:14px;background:#eef6ea;color:var(--verde);text-align:start}
+.b-idioma svg{flex:none;width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8}
+.b-idioma span{display:flex;flex-direction:column;line-height:1.25}
+.b-idioma b{font-size:15.5px}
+.b-idioma small{font-size:13px;color:var(--texto-2)}
+.bv-idioma.resaltado{background:var(--verde);color:#fff;box-shadow:0 0 0 3px #bcd9ae}
+.bv-idioma{flex:none;display:flex;align-items:center;gap:5px;height:44px;padding:0 10px;border:2px solid var(--verde);border-radius:12px;background:#eef6ea;color:var(--verde);font:800 13px/1 system-ui,sans-serif;cursor:pointer}
+.bv-idioma svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.9}
+.solo-lector{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.bv-cab{gap:8px}
+.bv-cab .bv-saltar{margin-inline-start:auto;text-align:end;min-width:0;white-space:normal}
+/* El panel de idioma también se abre encima de la bienvenida */
+.panel.idiomas{z-index:1850}
+.pantalla-idioma{z-index:1810}
+.pantalla-idioma .bv-cuerpo ul.lista{padding:0;margin:0}
+.pantalla-idioma .bv-cuerpo h1{margin-top:14px}
+.pantalla-idioma .p-nota{margin-top:12px}
+.descarga{margin:6px 0 0;font-size:12.5px;line-height:1.35;color:var(--texto-2)}
+.bv-pie .descarga{margin:0 0 6px}
+/* Franja del horario de cierre sobre el sendero (1.21.0): queda mientras dure; debajo de «Fuera del sendero» */
+.aviso-hora{position:fixed;z-index:1240;left:12px;right:12px;top:calc(var(--sup) + 72px);display:flex;gap:10px;align-items:center;background:#6d3d00;color:#fff;padding:8px 10px 8px 14px;border-radius:12px;box-shadow:var(--sombra);font-size:14px;line-height:1.3}
+.aviso-hora.grave{background:#8a1f17}
+.aviso-hora p{flex:1;min-width:0;margin:0}
+.aviso-hora[hidden]{display:none}
+@media (min-width:760px){.aviso-hora{left:auto;right:12px;width:420px}}
+.b-leyenda-mapa{font:800 20px/1 system-ui,sans-serif}
+/* Pantalla de idioma: mientras quede lista abajo, un degradado y una marca de flecha al pie (1.21.0) */
+.pantalla-idioma .bv-caja{position:relative}
+.pantalla-idioma.sigue .bv-caja::after{content:"";position:absolute;left:0;right:0;bottom:calc(var(--inf) + 12px);height:56px;pointer-events:none;background:linear-gradient(to bottom,rgba(255,255,255,0),var(--fondo) 85%)}
+.pantalla-idioma.sigue .bv-caja::before{content:"";position:absolute;left:50%;bottom:calc(var(--inf) + 22px);width:12px;height:12px;margin-left:-6px;border-right:3px solid var(--verde);border-bottom:3px solid var(--verde);transform:rotate(45deg);z-index:1;pointer-events:none}
+.velo.alto{z-index:1840}
+.bv-traduccion,.e-traduccion{font-size:12.5px;color:var(--texto-2);background:var(--fondo-2);border-radius:10px;padding:7px 10px;margin:0 0 10px!important;line-height:1.4}
+/* Derecha a izquierda (hebreo y árabe): el texto y las listas se invierten; el mapa y el perfil siguen de izquierda a
+   derecha (distancias y coordenadas), con los textos de sus rótulos en su propio sentido */
+#mapa,#perfil{direction:ltr}
+#mapa .rotulo-sendero span,#mapa .rotulo-via span,#mapa .hito span,#mapa .flecha-salida span,.leaflet-popup-content{unicode-bidi:plaintext}
+html[dir=rtl] .leaflet-popup-content{direction:rtl;text-align:right}
+html[dir=rtl] .chip,html[dir=rtl] .lista button,html[dir=rtl] .opciones-lista button{text-align:right}
+html[dir=rtl] .e-pasos,html[dir=rtl] .e-lista,html[dir=rtl] .bv-cuerpo ul{padding-left:0;padding-right:20px}
+html[dir=rtl] .opciones-lista button::after{content:"‹";margin-left:0;margin-right:auto}
+html[dir=rtl] .tarjeta.destino .t-etq::after{margin-left:0;margin-right:auto;transform:scaleX(-1)}
+html[dir=rtl] .bv-aviso{border-left:0;border-right:4px solid #c62828;border-radius:12px 0 0 12px}
+html[dir=rtl] .fuera-sendero,html[dir=rtl] .aviso,html[dir=rtl] .aviso-hora{text-align:right}
+/* Letras de cada idioma: las del sistema del teléfono, que funcionan sin conexión */
+html:lang(ja) body{font-family:system-ui,-apple-system,"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Noto Sans CJK JP","Yu Gothic",Meiryo,sans-serif}
+html:lang(zh-Hans) body{font-family:system-ui,-apple-system,"PingFang SC","Noto Sans SC","Noto Sans CJK SC","Microsoft YaHei","Source Han Sans SC",sans-serif}
+html:lang(he) body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Hebrew",Arial,sans-serif}
+html:lang(ar) body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Arabic","Noto Naskh Arabic",Tahoma,sans-serif}
+html:lang(fa) body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Vazirmatn,"Noto Sans Arabic","Noto Naskh Arabic",Tahoma,sans-serif}
+/* ── 1.18.0 ── */
+/* «Ir a los senderos»: al menos 44 px de alto para tocarlo */
+.bv-saltar{min-height:44px;display:inline-flex;align-items:center;justify-content:flex-end}
+/* GPS y batería, en el primer nivel de Opciones */
+.gps-bateria{margin:16px 0 4px}
+.gps-bateria .offline{margin:0 0 4px 32px}
+html[dir=rtl] .gps-bateria .offline{margin:0 32px 4px 0}
+/* SOS: Detener GPS en rojo, como en Opciones; el comienzo de cada consejo en negrita */
+.e-acciones button.peligro{border-color:#91243d;color:#91243d}
+.e-lista b{font-weight:750}
+/* Cómo leer el mapa */
+.leyenda{list-style:none;margin:4px 0 8px;padding:0}
+.leyenda li{display:grid;grid-template-columns:64px 1fr;column-gap:10px;align-items:start;padding:10px 0;border-top:1px solid var(--borde)}
+.leyenda li:first-child{border-top:0}
+.leyenda li[hidden]{display:none}
+.leyenda p{grid-column:2;margin:0 0 4px;font-size:14px;line-height:1.45;color:var(--texto)}
+.ley-marca{grid-row:span 2;display:flex;gap:4px;align-items:center;justify-content:center;min-height:30px;direction:ltr}
+.ley-ext{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;color:#fff;font:700 12px/1 system-ui,sans-serif;font-style:normal;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4)}
+.ley-yo{display:block;width:16px;height:16px;border-radius:50%;background:var(--azul);border:3px solid #fff;box-shadow:0 0 0 7px rgba(26,115,232,.18),0 1px 3px rgba(0,0,0,.4)}
+.ley-hueco{display:block;width:10px;height:10px;border-radius:50%;background:#fff;border:2px solid #1a73e8;box-shadow:12px 0 0 -4px #1a73e8,22px 0 0 -4px #1a73e8;margin-right:22px}
+.ley-flecha{position:relative;display:block;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 0 0 2px #1d5c3a,0 1px 3px rgba(0,0,0,.35)}
+.ley-flecha::before{content:"";position:absolute;left:5px;top:4px;width:12px;height:14px;background:#1d5c3a;clip-path:polygon(50% 0,100% 60%,68% 60%,68% 100%,32% 100%,32% 60%,0 60%)}
+.ley-ref{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#8a4b00;color:#fff;font:700 12px/1 system-ui,sans-serif;font-style:normal;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.4)}
+.ley-aviso{display:grid;place-items:center;width:24px;height:24px;border-radius:6px;background:#b3261e;color:#fff;font:800 15px/1 system-ui,sans-serif;font-style:normal}
+/* ── 1.19.0: bienvenida en tres pasos ── */
+.bv-cuerpo h2.bv-sub{font-size:17px;margin:14px 0 8px}
+.bv-cuerpo h3.bv-sub3{font-size:15.5px;margin:6px 0 4px;color:var(--texto)}
+.bv-dato ul{margin:4px 0 0;padding-left:18px}
+html[dir=rtl] .bv-dato ul{padding-left:0;padding-right:18px}
+.bv-dato li{margin:4px 0}
+.bv-origen{display:block;font-size:12px;font-weight:700;letter-spacing:.3px;text-transform:uppercase;color:#8a2a20;margin-bottom:2px}

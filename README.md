@@ -26,6 +26,15 @@ Diseñada primero para teléfono (probada a 360 px de ancho). Sin servidor propi
 
 Ids (se aceptan también con guiones y sin tildes): `ojo-de-agua`, `barajas`, `zeledonia`. En Tapantí se agrega `parque=tapanti`: `principal`, `arboles-caidos`, `oropendola`, `pava-catarata`, `mirador-catarata`, por ejemplo `?parque=tapanti&simular=oropendola`. El parque se elige con `?parque=quetzales` o `?parque=tapanti`; sin ese parámetro abre el último que usaste. [Probar a 500 m del inicio de Barajas](https://psforestal-rgb.github.io/BTMM-Trails/?simular=barajas&desde=500&velocidad=0.9). Esta prueba usa una posición ficticia, sin encender el GPS. Tocá «Simulación · Salir» para volver al visor.
 
+## Página de prueba con la identidad visual nueva
+
+[diseno/](https://psforestal-rgb.github.io/BTMM-Trails/diseno/) es una copia del visor con una identidad visual de prueba: los colores del sitio público del SINAC (verde de la barra `#67a961`, verde oscuro del banner `#407b30`, verde del logo `#779f60`, celeste del logo `#70caed`, cian `#29d8e1` y naranja del programa de turismo `#e6652b`, medidos el 24 de diciembre de 2026 en la página del PN Los Quetzales) y dibujos propios del bosque montano: quetzal macho, danta centroamericana (*Tapirus bairdii*, sin crin), coyote, colibrí garganta de fuego (*Panterpe insignis*), roble con hojas enteras, bromelia, helecho arborescente y sombrilla de pobre. El visor principal no cambia.
+
+- Colores de texto y botones: verde primario `#2a5c22` (texto blanco encima: 7,9 a 1), `#407b30` para etiquetas sobre blanco (5,1 a 1), texto `#1b3317` (13,7 a 1). El verde de la barra del SINAC no alcanza con texto blanco (2,8 a 1) y solo se usa como decoración. El mapa, los senderos, el punto de ubicación, el SOS y los avisos conservan sus colores.
+- Animaciones solo en la pantalla de idioma, la bienvenida (neblina, colibrí y colas del quetzal, con pocas repeticiones) y el aviso de descarga (un báculo de helecho); ninguna en el mapa. Con «reducir movimiento» no se anima nada. En idiomas de derecha a izquierda la escena se refleja.
+- No choca con el visor principal en el mismo sitio: tiene su propio service worker (alcance `diseno/`), cachés `pnlqd-app-…` y `pnlqd-teselas-v1` (el visor principal solo borra las `pnlq-app-…`), y ajustes guardados aparte (`pnlqd-visor-ajustes`, `pnlqd-visor-importados`), así que pide su propio idioma y su propia aceptación. Lee los datos, Leaflet y los íconos de la carpeta principal; si el teléfono ya tiene el visor principal guardado, reutiliza esas copias y solo baja sus 19 archivos propios. Lleva `noindex` para que los buscadores no la muestren.
+- Se arma desde el visor principal con `node tools/construir_diseno.js` (fuentes en `tools/diseno/`); no se edita a mano. `node tools/prueba_diseno.js` comprueba que esté al día, la separación de cachés y ajustes, las huellas, la convivencia de los dos service workers y que «reducir movimiento» apague cada animación. Las 22 pruebas de interfaz pasan también sobre la copia.
+
 ## Fuentes de datos
 
 | Capa | Fuente | Notas |
@@ -432,6 +441,9 @@ tools/construir_datos.py       genera data/<parque>/ desde fuentes/<parque>/send
 tools/pruebas_nucleo.js        pruebas de los cálculos y de los datos de los dos parques
 tools/huellas.js               escribe en sw.js la huella de cada archivo precargado
 tools/prueba_sw.js             prueba del service worker con caché y red simuladas
+tools/construir_diseno.js      arma diseno/ (identidad visual de prueba) desde el visor principal
+tools/prueba_diseno.js         prueba de diseno/ y de su convivencia con el visor principal
+diseno/                        página de prueba con la identidad visual nueva (generada)
 tools/textos.js                lista los textos traducibles de la interfaz
 tools/prueba-interfaz/          pruebas de la interfaz en jsdom
 fuentes/quetzales/             catálogo CRTM05 original y trazados depurados
@@ -475,6 +487,7 @@ node tools/huellas.js --revisar
 node tools/pruebas_nucleo.js
 node tools/prueba_sw.js
 node tools/prueba_diccionarios.js
+node tools/prueba_diseno.js
 ```
 
 ## Licencias y atribución

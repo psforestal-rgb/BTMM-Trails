@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="es-CR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Senderos · PN Los Quetzales y PN Tapantí</title>
+<meta name="description" content="Visor de los senderos de los parques nacionales Los Quetzales y Tapantí con ubicación, perfil altitudinal, distancias y tiempos estimados. Funciona sin conexión.">
+<meta name="theme-color" content="#2a5c22">
+<meta name="robots" content="noindex, nofollow">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="../icons/icono-192.png" type="image/png">
+<link rel="apple-touch-icon" href="../icons/icono-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Senderos PN">
+<link rel="stylesheet" href="../vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="css/estilos.css">
+<link rel="stylesheet" href="css/identidad.css">
+</head>
+<body>
+<div id="mapa" role="application" aria-label="Mapa de senderos"></div>
+
+<div id="cargando" class="cargando">Cargando senderos y relieve…</div>
+<a id="simulacion" class="simulacion" href="./" hidden></a>
+<div id="sin-red" class="sin-red" hidden>Sin red</div>
+
+<header class="barra">
+  <button id="b-sendero" class="chip" aria-haspopup="dialog" aria-controls="p-senderos">
+    <svg class="insignia" viewBox="0 0 36 36" aria-hidden="true">
+      <path d="M2 26 13.5 7l7.2 12L26 11l9 15" stroke-linejoin="round"/>
+      <path d="M4 29h7c10 0 1-6 11-6h3M14 33h7c9 0 0-5 10-5h3" />
+      <circle cx="22" cy="6" r="2.8" fill="#dceba9" stroke="none"/>
+    </svg>
+    <span class="identidad"><span id="b-parque-txt" class="chip-etq">PN Los Quetzales</span><strong id="b-sendero-txt">Senderos</strong></span>
+    <svg class="flecha" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+  </button>
+  <button id="b-emergencia" class="boton sos" aria-haspopup="dialog" aria-label="Emergencia" aria-controls="p-emergencia" title="Emergencia">SOS</button>
+  <button id="b-menu" class="boton" aria-haspopup="dialog" aria-label="Opciones" aria-controls="p-menu" title="Opciones">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h5m4 0h7M4 17h10m4 0h2"/><circle cx="11" cy="7" r="2.5"/><circle cx="16" cy="17" r="2.5"/></svg>
+  </button>
+</header>
+
+<div class="botonera" role="group" aria-label="Controles del mapa">
+  <div class="zoom-grupo">
+    <button id="b-mas" class="boton zoom" aria-label="Acercar" title="Acercar">+</button>
+    <button id="b-menos" class="boton zoom" aria-label="Alejar" title="Alejar">−</button>
+  </div>
+  <button id="b-encuadrar" class="boton" title="Ver el sendero completo" aria-label="Ver el sendero completo">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>
+  </button>
+</div>
+<div class="acciones-mapa">
+  <button id="b-leyenda-mapa" class="boton b-leyenda-mapa" aria-haspopup="dialog" title="Cómo leer el mapa" aria-label="Cómo leer el mapa"><span aria-hidden="true">?</span></button>
+  <button id="b-ubicacion" class="boton" aria-pressed="false">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="8"/></svg>
+    <span id="gps-boton">Mi ubicación</span>
+  </button>
+</div>
+<input id="archivo" type="file" accept=".gpx,.kml,.kmz,.geojson,.json,application/gpx+xml,application/vnd.google-earth.kml+xml,application/vnd.google-earth.kmz,application/geo+json,application/json" hidden>
+
+<section id="hoja" class="hoja" aria-label="Datos del sendero">
+  <div class="cabecera-hoja">
+    <div class="estado-ruta">
+      <span id="h-lugar" class="lugar">Cargando…</span>
+      <span id="marcha"></span>
+    </div>
+    <button id="h-mas" class="h-mas" aria-expanded="true" aria-controls="h-cuerpo">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18h18M3 14l6-7 4 5 3-3 5 5"/></svg>
+      Perfil
+      <svg class="flecha" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+    </button>
+  </div>
+  <p id="gps-estado" class="gps-estado" role="status" hidden></p>
+  <div class="tarjetas">
+    <div id="h-inicio" class="tarjeta inicio">
+      <div class="t-etq"><span class="punto i">I</span><span id="h-etq-inicio">Al inicio</span></div>
+      <div class="t-dist">—</div>
+      <div class="t-tiempo"></div>
+      <div class="t-desn"></div>
+      <div class="t-nota"></div>
+    </div>
+    <div id="h-fin" class="tarjeta fin">
+      <div class="t-etq"><span class="punto f">F</span><span id="h-etq-fin">Al final</span></div>
+      <div class="t-dist">—</div>
+      <div class="t-tiempo"></div>
+      <div class="t-desn"></div>
+      <div class="t-nota"></div>
+    </div>
+  </div>
+  <div id="h-cuerpo" class="h-cuerpo">
+    <div class="perfil-titulo"><span>Perfil altitudinal</span><span id="perfil-dato"></span></div>
+    <svg id="perfil" class="perfil" role="img" aria-label="Perfil altitudinal. Tocá o deslizá para consultar la altura."></svg>
+  </div>
+</section>
+
+<div id="velo" class="velo" hidden></div>
+
+<div id="p-menu" class="panel" role="dialog" aria-modal="true" aria-labelledby="t-menu" hidden>
+  <div class="p-cab"><h2 id="t-menu">Opciones</h2><button class="cerrar" aria-label="Cerrar">✕</button></div>
+  <button id="b-idioma" class="b-idioma" aria-haspopup="dialog" aria-controls="p-idioma">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.7 2.6 15.3 0 18M12 3c-2.6 2.7-2.6 15.3 0 18"/></svg><span data-sin-traducir><b>Idioma · Language</b><small id="b-idioma-actual">Español</small></span></button>
+  <div class="ficha">
+    <span id="h-tipo" class="h-tipo"></span>
+    <h3 id="h-nombre">Senderos</h3>
+    <p id="h-resumen"></p>
+    <p id="h-extra"></p>
+    <label id="h-elev-archivo" class="h-check" hidden><input id="chk-elev-archivo" type="checkbox"> Usar la elevación del archivo</label>
+    <button id="h-borrar" class="b-texto peligro" hidden>Quitar este trazado del teléfono</button>
+  </div>
+  <fieldset class="ritmo">
+    <legend>Ritmo de caminata</legend>
+    <label><input type="radio" name="ritmo" value="0"><span>Auto</span></label>
+    <label><input type="radio" name="ritmo" value="0.6"><span>Lento</span></label>
+    <label><input type="radio" name="ritmo" value="1"><span>Normal</span></label>
+    <label><input type="radio" name="ritmo" value="1.2"><span>Rápido</span></label>
+  </fieldset>
+  <p id="ritmo-nota" class="ritmo-nota"></p>
+  <fieldset class="opciones gps-bateria">
+    <legend>GPS y batería</legend>
+    <label><input id="chk-pantalla" type="checkbox"> Mantener la pantalla encendida con el GPS activo <small>Con la pantalla apagada el navegador pausa el GPS. Gasta más batería; al salir del visor la pantalla vuelve a apagarse sola.</small></label>
+    <p id="pantalla-estado" role="status" class="offline"></p>
+    <label><input id="chk-flecha" type="checkbox"> Flecha hacia la salida más rápida siempre visible <small>Si no, aparece al tocar SOS. Sobre el sendero, delante de tu punto, con el tiempo estimado</small></label>
+    <label><input id="chk-adherir" type="checkbox"> Pegar mi punto a la línea del sendero <small>Solo a 25 m o menos y con GPS de ±30 m o mejor</small></label>
+    <button id="b-detener" class="b-texto peligro" hidden>Detener GPS</button>
+  </fieldset>
+  <div class="opciones-lista">
+    <button id="b-capas" aria-haspopup="dialog">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l9-5 9 5-9 5zM3 12l9 5 9-5M3 17l9 5 9-5"/></svg>Capas del mapa</button>
+    <button id="b-leyenda" aria-haspopup="dialog">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/></svg>Cómo leer el mapa</button>
+    <button id="b-otro-parque">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 20 9 7l4 7 3-4 6 10z" stroke-linejoin="round"/><path d="M7 4h4M9 2v4"/></svg><span id="b-otro-parque-txt">Ver otro parque</span></button>
+    <button id="b-importar">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M4 15v5h16v-5"/></svg>Importar trazado</button>
+    <button id="b-bienvenida" aria-haspopup="dialog">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l3 3v15H5z"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>Bienvenida y normas del parque</button>
+    <button id="b-info" aria-haspopup="dialog">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7v.5"/></svg>Fuentes y método</button>
+  </div>
+  <p id="m-sin-conexion" role="status" class="offline"></p>
+  <p id="m-instalar" class="p-nota" hidden>Para tenerlo como aplicación: en Android, abrí el menú del navegador y elegí instalar o agregar a la pantalla principal. En iPhone, en Safari, tocá Compartir y elegí agregar a la pantalla de inicio.</p>
+  <div class="fauna-pie" aria-hidden="true"><svg class="f-danta" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 150">
+ <!-- patas lejanas -->
+ <path d="M170 108 L168 140 L180 140 L182 108Z M86 108 L82 140 L94 140 L98 108Z" fill="#37312d"/>
+ <!-- cuerpo: grupa más alta que la cruz, cuello grueso de perfil liso, sin crin -->
+ <path d="M68 50 C88 40 118 36 150 34 C182 32 206 44 214 66 C220 86 212 108 198 114 L196 140 L182 140 L180 118 C156 124 126 124 106 120 L104 140 L90 140 L88 116 C78 112 70 106 66 98Z" fill="#4b4440"/>
+ <!-- cabeza alargada que baja hacia la probóscide -->
+ <path d="M72 48 C62 46 52 48 44 54 C34 62 24 72 16 80 C10 86 5 90 3 95 C2 99 6 101 9 99 C12 97 14 96 18 98 C24 102 30 106 38 109 C48 113 62 112 72 106 C78 96 80 64 72 48Z" fill="#4b4440"/>
+ <!-- mejillas, garganta y pecho claros, típicos de T. bairdii -->
+ <path d="M20 99 C26 96 34 96 42 98 C54 100 66 98 76 92 C78 98 78 104 74 107 C62 113 48 113 38 109 C30 106 24 102 20 99Z" fill="#c9bea9"/>
+ <!-- pliegue de la probóscide -->
+ <path d="M12 85 C14 83 17 83 19 84 M16 81 C18 79 21 79 23 80" stroke="#37312d" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+ <!-- oreja ovalada, erguida, con borde blanco -->
+ <path d="M60 50 C56 38 58 28 64 26 C70 28 72 40 68 52Z" fill="#37312d" stroke="#f1ece2" stroke-width="2.6" stroke-linejoin="round"/>
+ <!-- ojo pequeño -->
+ <circle cx="40" cy="70" r="2.3" fill="#141110"/>
+ <!-- cola corta -->
+ <path d="M213 70 C218 74 220 80 218 86" stroke="#37312d" stroke-width="4" fill="none" stroke-linecap="round"/>
+ <!-- vientre en sombra -->
+ <path d="M88 116 C116 124 160 124 198 112 C194 118 188 120 180 118 C156 125 124 125 104 121 C96 120 92 118 88 116Z" fill="#37312d"/>
+ <!-- pezuñas: dedos -->
+ <path d="M90 138 h14 v3 h-14Z M182 138 h14 v3 h-14Z M82 138 h12 v3 h-12Z M168 138 h12 v3 h-12Z" fill="#26211e"/>
+ <path d="M95 138 v3 M99 138 v3 M187 138 v3 M191 138 v3" stroke="#4b4440" stroke-width=".8"/>
+</svg><svg class="f-coyote" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 150">
+ <path d="M150 96 L158 140 L166 140 L160 94Z M74 98 L70 140 L78 140 L84 98Z" fill="#8a6440"/>
+ <!-- cola tupida llevada baja, punta negra -->
+ <path d="M164 68 C184 74 196 96 198 124 C194 132 184 130 182 122 C178 102 172 90 158 84Z" fill="#9c8b72"/>
+ <path d="M192 116 C196 120 198 124 198 124 C196 134 184 134 182 124 C186 124 190 120 192 116Z" fill="#1d1b19"/>
+ <!-- cuerpo -->
+ <path d="M58 62 C78 50 122 50 156 58 C172 62 176 82 166 94 C160 102 152 100 146 98 L148 140 L140 140 L134 100 C112 104 96 104 86 100 L82 140 L74 140 L72 98 C60 92 52 76 58 62Z" fill="#a8977c"/>
+ <path d="M64 60 C84 50 124 50 156 58 C150 64 122 66 98 66 C82 66 70 64 64 60Z" fill="#7a6c58"/>
+ <path d="M74 96 C92 102 120 102 140 96 C134 102 112 106 94 104 C84 102 78 100 74 96Z" fill="#e6dac3"/>
+ <path d="M72 100 L74 140 L82 140 L84 102Z M138 98 L142 140 L150 140 L146 96Z" fill="#b97a42"/>
+ <!-- cuello profundo y cabeza grande -->
+ <path d="M68 62 C62 50 56 40 46 36 C38 34 30 38 24 42 C18 46 10 48 4 50 C2 54 4 58 10 60 C18 62 24 66 30 72 C38 82 50 90 64 90 C70 86 72 74 68 62Z" fill="#a8977c"/>
+ <!-- hocico y garganta claros -->
+ <path d="M10 60 C18 62 24 66 30 72 C38 82 50 88 62 90 C58 96 50 96 44 92 C34 86 26 76 18 68 C14 64 12 62 10 60Z" fill="#e6dac3"/>
+ <!-- orejas grandes y puntiagudas -->
+ <path d="M38 38 L40 14 L52 34Z" fill="#b97a42"/>
+ <path d="M41 30 L42 20 L48 32Z" fill="#e6dac3" opacity=".85"/>
+ <path d="M48 38 L58 18 L60 40Z" fill="#9c6a3a"/>
+ <!-- nariz, boca y ojo ámbar -->
+ <ellipse cx="5" cy="52" rx="3" ry="2.6" fill="#1d1b19"/>
+ <path d="M6 58 C12 60 18 60 22 58" stroke="#5a4c3c" stroke-width="1.2" fill="none"/>
+ <path d="M26 44 l6 -1.5" stroke="#1d1b19" stroke-width="3" stroke-linecap="round"/>
+ <circle cx="29.5" cy="43.3" r=".9" fill="#d9a53a"/>
+</svg></div>
+  <small class="version">Senderos PN Los Quetzales y PN Tapantí · <span id="m-version"></span></small>
+</div>
+
+<div id="bienvenida" class="bienvenida" role="dialog" aria-modal="true" aria-labelledby="bv-titulo" hidden>
+  <div class="bv-caja">
+    <div class="bv-cab">
+      <button id="bv-sos" class="bv-sos" type="button" aria-label="Emergencia">SOS</button>
+      <button id="bv-idioma" class="bv-idioma" type="button" aria-haspopup="dialog" aria-controls="p-idioma" aria-label="Idioma · Language" title="Idioma · Language">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.7 2.6 15.3 0 18M12 3c-2.6 2.7-2.6 15.3 0 18"/></svg><span id="bv-idioma-cod">ES</span></button>
+      <span id="bv-parque" class="bv-parque solo-lector"></span>
+      <button id="bv-saltar" class="bv-saltar" type="button">Ir a los senderos</button>
+    </div>
+    <div class="bv-escena" aria-hidden="true"><svg viewBox="0 0 360 210" preserveAspectRatio="xMidYMax slice" focusable="false"><defs><linearGradient id="iv-cielo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d6eef8"/><stop offset="1" stop-color="#f6fbf4"/></linearGradient></defs><rect width="360" height="210" fill="url(#iv-cielo)"/><path d="M0 120 C40 96 80 92 120 104 C160 80 210 74 250 92 C290 82 330 86 360 98 V210 H0Z" fill="#c4dcbb"/><g class="iv-neblina lenta"><path d="M-60 112 C0 100 60 118 120 108 C180 98 240 116 300 106 C360 96 420 114 480 106 V124 H-60Z" fill="#ffffff" opacity=".7"/></g><path d="M0 150 C10 132 28 126 40 134 C48 118 70 114 82 126 C92 112 116 110 126 124 C136 112 160 110 170 122 C184 108 210 106 222 120 C234 110 258 110 268 122 C280 108 304 108 314 122 C326 112 348 114 360 126 V210 H0Z" fill="#7fae6d"/><g class="iv-neblina"><path d="M-80 140 C-20 128 40 146 100 136 C160 126 220 144 280 134 C340 124 400 142 460 134 V152 H-80Z" fill="#ffffff" opacity=".55"/></g><path d="M0 176 C14 160 36 156 48 164 C58 148 84 146 96 158 C108 148 132 146 144 160 C156 150 178 150 188 162 C200 150 224 150 236 162 C250 152 272 152 282 164 C296 154 320 154 330 166 C342 158 354 160 360 164 V210 H0Z" fill="#407b30"/><path d="M150 150 C200 140 260 142 360 128 V138 C270 152 210 152 150 160Z" fill="#4f3f31"/><g stroke="#cfdcc4" stroke-width="1.3" stroke-linecap="round" opacity=".95"><path d="M180 152 v16 M184 152 v10 M190 151 v20 M300 140 v14 M306 139 v20 M312 138 v11"/></g><g transform="translate(206 120) scale(.42)"><path d="M50 112 C30 100 14 90 6 74 C24 82 38 94 50 108Z" fill="#4c8f3a"/><path d="M50 112 C70 100 86 90 94 74 C76 82 62 94 50 108Z" fill="#3f7c30"/><path d="M50 112 C40 92 34 74 34 56 C44 70 50 90 52 110Z" fill="#5aa046"/><path d="M50 108 C48 84 50 60 54 40 C58 54 58 80 54 108Z" fill="#c8243a"/></g><svg x="262" y="82" width="67.2" height="126" viewBox="0 0 160 300">
+ <!-- rama de roble con musgo (se oculta cuando el quetzal se posa en otra rama) -->
+ <g class="q-rama">
+ <path d="M0 132 C40 126 90 130 160 122 L160 132 C100 140 50 138 0 142Z" fill="#5b4a3a"/>
+ <path d="M8 130c6-6 14-5 18 0M30 128c5-5 12-4 16 1M118 124c6-5 14-4 17 1" stroke="#7aa35a" stroke-width="5" stroke-linecap="round" fill="none"/>
+ </g>
+ <g class="q-colas">
+ <!-- plumas cobertoras de la cola (colas largas), detrás -->
+ <path d="M83 124 C88 172 84 232 106 296 C108 296 109 295 109 293 C94 232 99 172 93 124Z" fill="#1e8f57"/>
+ <path d="M79 124 C77 178 68 230 80 288 C82 288 83 287 83 285 C76 230 87 176 89 124Z" fill="#23a463"/>
+ <path d="M86 140 C90 190 90 240 104 290" stroke="#5fd08f" stroke-width="1.2" fill="none" opacity=".7"/>
+ </g>
+ <!-- cola: cara inferior blanca -->
+ <path d="M76 118 L72 176 C76 180 86 180 90 176 L90 118Z" fill="#f4f4ef"/>
+ <path d="M72 176 C76 180 86 180 90 176" stroke="#cfd3cc" stroke-width="1.5" fill="none"/>
+ <!-- cuerpo -->
+ <path d="M58 52 C38 62 40 104 54 124 C62 134 84 134 92 120 C100 100 96 66 82 54 C76 48 66 48 58 52Z" fill="#1c8a52"/>
+ <!-- vientre carmesí -->
+ <path d="M50 94 C52 110 58 126 70 130 C82 130 88 122 90 112 C80 116 62 110 50 94Z" fill="#c8102e"/>
+ <path d="M58 118 C64 126 76 128 84 122" stroke="#9b0c24" stroke-width="2" fill="none" opacity=".6"/>
+ <!-- ala: remeras negras y cobertoras verdes en flecos -->
+ <path d="M74 70 C92 74 98 100 92 120 C86 126 80 122 78 114 C76 98 72 84 74 70Z" fill="#1a1d1b"/>
+ <path d="M70 64 C88 66 96 86 94 104 C90 96 86 92 80 92 C84 100 84 108 82 114 C78 104 72 98 66 96 C70 88 68 74 70 64Z" fill="#23a463"/>
+ <path d="M74 72 C84 78 88 90 88 100 M70 80 C78 86 80 96 80 106" stroke="#7fe0a8" stroke-width="1" fill="none" opacity=".8"/>
+ <!-- cabeza con cresta redondeada de plumas finas -->
+ <path d="M44 56 C40 40 52 28 66 30 C80 32 86 44 82 56 C76 64 54 66 44 56Z" fill="#1fa05e"/>
+ <path d="M41 52 C38 40 46 28 58 24 C68 21 80 24 85 34 C87 38 86 42 84 46 C78 37 70 34 62 36 C54 38 46 44 41 52Z" fill="#2fbf73"/>
+ <path d="M44 40 C40 42 37 46 36 50 M48 34 C43 36 39 40 38 44 M54 28 C48 30 44 33 42 37" stroke="#2fbf73" stroke-width="2" stroke-linecap="round" fill="none"/>
+ <path d="M46 44 C52 34 62 30 72 31 M48 48 C54 40 62 37 70 38" stroke="#8be8b5" stroke-width="1" fill="none" opacity=".8"/>
+ <!-- pico amarillo (macho), en parte cubierto por las plumas de la frente -->
+ <path d="M44 50 L33 54 L44 57Z" fill="#f2c230"/>
+ <path d="M42 46 C46 48 48 52 46 56 L42 56Z" fill="#2fbf73"/>
+ <!-- ojo -->
+ <circle cx="54" cy="47" r="3.6" fill="#141414"/>
+ <circle cx="55.2" cy="45.9" r="1.1" fill="#fff"/>
+ <!-- patas sobre la rama -->
+ <path d="M66 128 l-3 6 M74 129 l0 6" stroke="#6b5d4c" stroke-width="2.6" stroke-linecap="round"/>
+</svg><g class="iv-flota"><svg x="40" y="56" width="80" height="65" viewBox="0 0 160 130">
+ <!-- alas en batido (borrosas) -->
+ <path class="c-ala" d="M70 52 C60 22 66 6 80 2 C86 14 84 34 76 54Z" fill="#59616b" opacity=".55"/>
+ <path class="c-ala" d="M74 54 C78 26 92 12 106 12 C104 28 94 44 80 58Z" fill="#59616b" opacity=".4"/>
+ <!-- cola negroazulada -->
+ <path d="M90 82 C102 92 110 104 112 118 C104 116 96 110 90 104 C88 98 88 90 90 82Z" fill="#1f2b55"/>
+ <path d="M96 92 C104 100 108 108 110 116" stroke="#34447e" stroke-width="1.2" fill="none"/>
+ <!-- cuerpo verde brillante -->
+ <path d="M56 56 C66 48 82 50 90 60 C98 72 98 90 88 100 C78 104 68 98 62 88 C56 80 52 66 56 56Z" fill="#1f8f55"/>
+ <path d="M64 60 C74 56 84 60 88 68" stroke="#53c98a" stroke-width="1.6" fill="none" opacity=".8"/>
+ <!-- parche azul violáceo del pecho, bajo la garganta -->
+ <path d="M56 70 C60 76 68 80 76 78 C74 84 68 88 62 86 C58 82 56 76 56 70Z" fill="#4a3fbf"/>
+ <!-- garganta de fuego: centro dorado y anaranjado -->
+ <path d="M46 56 C50 64 56 72 66 74 C70 70 70 62 64 58 C58 54 50 54 46 56Z" fill="#e8381a"/>
+ <path d="M47 56 C51 62 56 67 63 69 C66 66 65 61 61 58 C56 55 51 55 47 56Z" fill="#ff8a1e"/>
+ <path d="M49 57 C52 60 55 63 59 64 C61 62 60 59 57 58 C54 56 51 56 49 57Z" fill="#ffd23f"/>
+ <!-- cabeza: corona azul, cara oscura, punto blanco detrás del ojo -->
+ <path d="M44 50 C44 38 54 32 64 34 C72 36 76 44 74 52 C70 58 62 60 54 60 C48 60 44 56 44 50Z" fill="#163d2c"/>
+ <path d="M46 44 C50 36 58 32 66 34 C70 35 73 38 74 42 C66 40 56 40 46 44Z" fill="#2e6fe0"/>
+ <circle cx="56" cy="47" r="2.7" fill="#0d0d0d"/>
+ <circle cx="61.5" cy="48.5" r="1.3" fill="#ffffff"/>
+ <!-- pico recto, negro, de largo medio -->
+ <path d="M45 48 L18 50 L45 51.5Z" fill="#141414"/>
+</svg></g><path d="M0 210 C10 190 30 184 44 190 C40 200 30 206 0 210Z" fill="#2a5c22"/><path d="M360 210 C352 192 336 186 322 192 C330 202 340 206 360 210Z" fill="#2a5c22"/></svg></div>
+    <div id="bv-cuerpo" class="bv-cuerpo" tabindex="-1"></div>
+    <div class="bv-pie">
+      <div class="fila-descarga"><p id="bv-descarga" class="descarga" hidden></p><svg class="baculo-desc" viewBox="0 0 60 60" aria-hidden="true" focusable="false"><path d="M30 58 C31 44 30 34 32 24" stroke="#4a3b2e" stroke-width="4" stroke-linecap="round" fill="none"/><path class="p-baculo" d="M32 24 C44 26 50 16 48 10 C46 4 38 4 38 10 C38 14 42 15 44 12" stroke="#5aa046" stroke-width="3.4" fill="none" stroke-linecap="round"/></svg></div>
+      <div class="bv-resp">
+        <button id="bv-leer" class="bv-atras" type="button">Leerlos</button>
+        <button id="bv-si" class="bv-siguiente" type="button">Los leí y estoy de acuerdo</button>
+      </div>
+      <div class="bv-nav">
+        <button id="bv-atras" class="bv-atras" type="button">Atrás</button>
+        <span id="bv-puntos" class="bv-puntos" aria-hidden="true"></span>
+        <button id="bv-siguiente" class="bv-siguiente" type="button">Siguiente</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="pantalla-idioma" class="bienvenida pantalla-idioma" role="dialog" aria-modal="true" aria-labelledby="pi-titulo" hidden>
+  <div class="bv-caja">
+    <div class="bv-cab">
+      <button id="pi-sos" class="bv-sos" type="button" aria-label="Emergencia">SOS</button>
+    </div>
+    <div class="bv-escena" aria-hidden="true"><svg viewBox="0 0 360 210" preserveAspectRatio="xMidYMax slice" focusable="false"><defs><linearGradient id="iv-cielo2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d6eef8"/><stop offset="1" stop-color="#f6fbf4"/></linearGradient></defs><rect width="360" height="210" fill="url(#iv-cielo2)"/><path d="M0 120 C40 96 80 92 120 104 C160 80 210 74 250 92 C290 82 330 86 360 98 V210 H0Z" fill="#c4dcbb"/><g class="iv-neblina lenta"><path d="M-60 112 C0 100 60 118 120 108 C180 98 240 116 300 106 C360 96 420 114 480 106 V124 H-60Z" fill="#ffffff" opacity=".7"/></g><path d="M0 176 C14 160 36 156 48 164 C58 148 84 146 96 158 C108 148 132 146 144 160 C156 150 178 150 188 162 C200 150 224 150 236 162 C250 152 272 152 282 164 C296 154 320 154 330 166 C342 158 354 160 360 164 V210 H0Z" fill="#407b30"/><g class="iv-flota"><svg x="150" y="70" width="110" height="89" viewBox="0 0 160 130">
+ <!-- alas en batido (borrosas) -->
+ <path class="c-ala" d="M70 52 C60 22 66 6 80 2 C86 14 84 34 76 54Z" fill="#59616b" opacity=".55"/>
+ <path class="c-ala" d="M74 54 C78 26 92 12 106 12 C104 28 94 44 80 58Z" fill="#59616b" opacity=".4"/>
+ <!-- cola negroazulada -->
+ <path d="M90 82 C102 92 110 104 112 118 C104 116 96 110 90 104 C88 98 88 90 90 82Z" fill="#1f2b55"/>
+ <path d="M96 92 C104 100 108 108 110 116" stroke="#34447e" stroke-width="1.2" fill="none"/>
+ <!-- cuerpo verde brillante -->
+ <path d="M56 56 C66 48 82 50 90 60 C98 72 98 90 88 100 C78 104 68 98 62 88 C56 80 52 66 56 56Z" fill="#1f8f55"/>
+ <path d="M64 60 C74 56 84 60 88 68" stroke="#53c98a" stroke-width="1.6" fill="none" opacity=".8"/>
+ <!-- parche azul violáceo del pecho, bajo la garganta -->
+ <path d="M56 70 C60 76 68 80 76 78 C74 84 68 88 62 86 C58 82 56 76 56 70Z" fill="#4a3fbf"/>
+ <!-- garganta de fuego: centro dorado y anaranjado -->
+ <path d="M46 56 C50 64 56 72 66 74 C70 70 70 62 64 58 C58 54 50 54 46 56Z" fill="#e8381a"/>
+ <path d="M47 56 C51 62 56 67 63 69 C66 66 65 61 61 58 C56 55 51 55 47 56Z" fill="#ff8a1e"/>
+ <path d="M49 57 C52 60 55 63 59 64 C61 62 60 59 57 58 C54 56 51 56 49 57Z" fill="#ffd23f"/>
+ <!-- cabeza: corona azul, cara oscura, punto blanco detrás del ojo -->
+ <path d="M44 50 C44 38 54 32 64 34 C72 36 76 44 74 52 C70 58 62 60 54 60 C48 60 44 56 44 50Z" fill="#163d2c"/>
+ <path d="M46 44 C50 36 58 32 66 34 C70 35 73 38 74 42 C66 40 56 40 46 44Z" fill="#2e6fe0"/>
+ <circle cx="56" cy="47" r="2.7" fill="#0d0d0d"/>
+ <circle cx="61.5" cy="48.5" r="1.3" fill="#ffffff"/>
+ <!-- pico recto, negro, de largo medio -->
+ <path d="M45 48 L18 50 L45 51.5Z" fill="#141414"/>
+</svg></g></svg></div>
+    <div class="bv-cuerpo">
+      <h1 id="pi-titulo" data-sin-traducir>Idioma · Language</h1>
+      <ul id="pi-lista" class="lista"></ul>
+      <p class="p-nota">Las traducciones son orientativas. Si hay diferencias, vale el texto en español.</p>
+      <div class="fila-descarga"><p id="pi-descarga" class="descarga" hidden></p><svg class="baculo-desc" viewBox="0 0 60 60" aria-hidden="true" focusable="false"><path d="M30 58 C31 44 30 34 32 24" stroke="#4a3b2e" stroke-width="4" stroke-linecap="round" fill="none"/><path class="p-baculo" d="M32 24 C44 26 50 16 48 10 C46 4 38 4 38 10 C38 14 42 15 44 12" stroke="#5aa046" stroke-width="3.4" fill="none" stroke-linecap="round"/></svg></div>
+    </div>
+  </div>
+</div>
+
+<div id="p-idioma" class="panel idiomas" role="dialog" aria-modal="true" aria-labelledby="t-idioma" hidden>
+  <div class="p-cab"><h2 id="t-idioma" data-sin-traducir>Idioma · Language</h2><button class="cerrar" aria-label="Cerrar">✕</button></div>
+  <ul id="lista-idiomas" class="lista"></ul>
+  <p class="p-nota">Las traducciones son orientativas. Si hay diferencias, vale el texto en español.</p>
+</div>
+
+<div id="p-emergencia" class="panel emergencia" role="dialog" aria-modal="true" aria-labelledby="t-emergencia" hidden>
+  <div class="p-cab"><h2 id="t-emergencia">Emergencia</h2><button class="cerrar" aria-label="Cerrar">✕</button></div>
+  <p id="e-traduccion" class="p-nota e-traduccion" hidden>Esta es una traducción. Si hay diferencias, vale el texto en español.</p>
+  <ol class="e-pasos">
+    <li><a id="e-911" class="b-911" href="tel:911">Llamar al 9-1-1</a>
+      <p class="p-nota">Desde un Android compatible, el 9-1-1 recibe tu ubicación durante la llamada. Desde iPhone todavía no, así que hay que dictarla.</p></li>
+    <li><h3 class="p-sub">Tu ubicación para dictar</h3>
+      <p id="e-ubicacion" class="e-ubicacion" role="status" tabindex="-1"></p>
+      <div class="e-acciones">
+        <button id="e-gps" type="button" hidden>Obtener mi ubicación</button>
+        <button id="e-copiar" type="button">Copiar</button>
+        <button id="e-enviar" type="button">Enviar por mensaje</button>
+        <button id="e-detener" class="peligro" type="button" hidden>Detener GPS</button>
+      </div></li>
+    <li><h3 class="p-sub">Camino a la salida</h3>
+      <p id="e-flecha" class="p-nota" role="status"></p>
+      <div class="e-acciones"><button id="e-ver-flecha" type="button" hidden>Ver la flecha en el mapa</button><button id="e-flecha-b" type="button">Ocultar la flecha</button></div></li>
+  </ol>
+  <h3 class="p-sub">Si estás acompañado</h3>
+  <ul class="e-lista">
+    <li><b>Una persona se queda con quien necesita ayuda.</b> Si está herida, no la muevan, salvo que corra un peligro mayor.</li>
+    <li><b>Otra persona llama al 9-1-1 y da la ubicación de esta pantalla.</b> Si no hay señal, camina por el sendero hacia la salida hasta tenerla y vuelve a llamar.</li>
+    <li><b>Mantengan a la persona abrigada y seca:</b> en estos bosques de altura, la lluvia y el viento enfrían rápido.</li>
+  </ul>
+  <h3 class="p-sub">Si estás solo</h3>
+  <ul class="e-lista">
+    <li><b>Detenete y quedate en el sendero.</b> No tomés atajos por el bosque ni bajés por quebradas.</li>
+    <li><b>Llamá al 9-1-1.</b> Si la llamada no entra, mandá tu ubicación por mensaje a alguien de confianza. El mensaje puede salir cuando aparezca señal.</li>
+    <li><b>Si estás perdido o no podés caminar,</b> quedate en un lugar visible, abrigate y usá un silbato o la luz del teléfono.</li>
+    <li><b>Ahorrá batería:</b> bajá el brillo y, cuando ya diste tu ubicación, tocá «Detener GPS».</li>
+  </ul>
+</div>
+
+<div id="p-senderos" class="panel" role="dialog" aria-modal="true" aria-labelledby="t-senderos" hidden>
+  <div class="p-cab"><h2 id="t-senderos">Parque y sendero</h2><button class="cerrar" aria-label="Cerrar">✕</button></div>
+  <fieldset class="ritmo parques">
+    <legend>Parque</legend>
+    <label><input type="radio" name="parque" value="quetzales"><span>PN Los Quetzales</span></label>
+    <label><input type="radio" name="parque" value="tapanti"><span>PN Tapantí</span></label>
+  </fieldset>
+  <p class="p-nota parques-nota">Los dos parques quedan guardados para usarlos sin conexión: podés ver los senderos del otro antes de ir.</p>
+  <h3 class="p-sub">Sendero</h3>
+  <ul id="lista-senderos" class="lista"></ul>
+  <p class="p-nota">También podés tocar un sendero en el mapa: se elige y muestra los datos de ese punto. En Opciones podés importar un trazado GPX, KML, KMZ o GeoJSON.</p>
+</div>
+
+<div id="p-capas" class="panel" role="dialog" aria-modal="true" aria-labelledby="t-capas" hidden>
+  <div class="p-cab"><h2 id="t-capas">Capas</h2><button class="cerrar" aria-label="Cerrar">✕</button></div>
+  <fieldset class="opciones">
+    <legend>Mapa de fondo</legend>
+    <label><input type="radio" name="base" value="relieve"> Relieve <small>Siempre disponible sin conexión</small></label>
+    <label><input type="radio" name="base" value="osm"> OpenStreetMap <small>Sin conexión solo las zonas ya vistas</small></label>
+    <label><input type="radio" name="base" value="esri"> Imagen satelital (Esri) <small>Sin conexión solo las zonas ya vistas</small></label>
+  </fieldset>
+  <fieldset class="opciones">
+    <legend>Sobre el mapa</legend>
+    <label><input id="chk-curvas" type="checkbox"> Curvas de nivel cada 20 m <small>Maestras cada 100 m</small></label>
+    <label><input id="chk-limites" type="checkbox"> Límites de áreas silvestres protegidas <small>Línea discontinua · SINAC 2023</small></label>
+    <label id="o-vias"><input id="chk-vias" type="checkbox"> Carretera Interamericana y camino a Providencia <small>Gris: carretera asfaltada · café: camino de lastre · OpenStreetMap</small></label>
+  </fieldset>
+  <p class="p-nota">Tocá un sendero en el mapa para ver, desde ese punto, la distancia y el tiempo al inicio y al final, y la altitud. Tus coordenadas para una emergencia están en el botón SOS.</p>
+  <h3 class="p-sub">Sin conexión</h3>
+  <p id="c-sin-conexion" class="offline"></p>
+  <p class="p-nota">Para tener OpenStreetMap o la imagen satelital en el parque, elegí esa capa con conexión y recorré con el dedo las zonas y los acercamientos que vas a usar: se guardan las que ves (hasta unas 1 500 piezas). El relieve no necesita este paso.</p>
+</div>
+
+<div id="p-leyenda" class="panel" role="dialog" aria-modal="true" aria-labelledby="t-leyenda" hidden>
+  <div class="p-cab"><h2 id="t-leyenda">Cómo leer el mapa</h2><button class="cerrar" aria-label="Cerrar">✕</button></div>
+  <ul class="leyenda">
+    <li><span class="ley-marca" aria-hidden="true" data-sin-traducir><i class="ley-ext" style="background:#206843">I</i><i class="ley-ext" style="background:#9d2048">F</i></span>
+      <p>Inicio y final del sendero elegido.</p></li>
+    <li><span class="ley-marca" aria-hidden="true" data-sin-traducir><i class="ley-yo"></i></span>
+      <p>Tu ubicación. El círculo celeste alrededor muestra la precisión del GPS.</p></li>
+    <li><span class="ley-marca" aria-hidden="true" data-sin-traducir><i class="ley-hueco"></i></span>
+      <p>Cuando tu punto se pega al sendero, un punto hueco unido por una línea punteada muestra dónde te ubicó el GPS.</p>
+      <p>En el perfil, un círculo hueco marca el punto del sendero más cercano cuando estás a más de 25 m o la precisión del GPS pasa de 30 m.</p></li>
+    <li><span class="ley-marca" aria-hidden="true" data-sin-traducir><i class="ley-flecha"></i></span>
+      <p>Tres flechas sobre el sendero, delante de tu punto, señalan hacia dónde caminar para llegar antes a la salida, con el tiempo estimado. Aparecen al tocar SOS, o siempre si lo elegís en «GPS y batería».</p></li>
+    <li id="ley-b"><span class="ley-marca" aria-hidden="true" data-sin-traducir><i class="ley-ref">B</i></span>
+      <p>B: el final de Barajas, sobre el sendero Ojo de Agua.</p></li>
+    <li id="ley-privado"><span class="ley-marca" aria-hidden="true" data-sin-traducir><i class="ley-aviso">!</i></span>
+      <p>Al pasar 25 m del final de Ojo de Agua aparece el aviso «Propiedad privada»: desde ahí el camino es privado. Regresá al sendero.</p></li>
+  </ul>
+</div>
+
+<div id="p-info" class="panel ancho" role="dialog" aria-modal="true" aria-labelledby="t-info" hidden>
+  <div class="p-cab"><h2 id="t-info">Fuentes y método</h2><button class="cerrar" aria-label="Cerrar">✕</button></div>
+  <p id="i-solo-es" class="p-nota" hidden>Esta información técnica está solo en español.</p>
+  <div class="texto" lang="es" dir="ltr" data-sin-traducir>
+    <h3>Trazados</h3>
+    <p id="i-trazados"></p>
+    <ul id="i-senderos"></ul>
+    <p id="i-inicio"></p>
+    <p>Los trazados que cargues desde un archivo quedan solo en este teléfono, se dibujan con línea discontinua azul y se muestran en el parque donde caen.</p>
+    <h3>Elevación y perfil</h3>
+    <p>Copernicus GLO-30 (ESA y Airbus), malla de 1 segundo de arco (unos 30 m), alturas sobre el geoide EGM2008. Es un modelo de superficie: bajo bosque mide parte del dosel, por lo que la elevación absoluta puede quedar varios metros (o decenas de metros) por encima del suelo. El perfil sirve para ver la forma del recorrido y el desnivel relativo, no para cotas exactas.</p>
+    <p>El trazado se remuestrea cada 10 m, la elevación se interpola de forma bilineal y se suaviza con una media móvil de 50 m. El ascenso y el descenso acumulados se cuentan sobre ese perfil suavizado, con un umbral de 2 m para no sumar ruido del modelo.</p>
+    <p>En Zeledonia (Los Quetzales) la forma del perfil se ajustó con el altímetro barométrico de un GPS Garmin GPSMAP 65s, en la caminata de ida y vuelta del 17 de diciembre de 2026 (87 lecturas a 12 m o menos del trazado). El nivel absoluto de ese altímetro cambia de un día a otro, así que solo se usa la forma: a cada pasada se le resta su diferencia media con el modelo, las diferencias que quedan se promedian cada 20 m y se suman al modelo antes de suavizar. El nivel medio del perfil sigue siendo el del modelo. La ida y la vuelta coinciden con una desviación de 2 m, pero es una sola caminata.</p>
+    <h3>Distancias</h3>
+    <p>Antes de activar el GPS, se muestran la ida y el total de ida y vuelta por el mismo trazado. Las distancias a los extremos se miden siguiendo el sendero, desde el punto más cercano a vos. Cada trazado es independiente. Los ramales cortos (como los desvíos a miradores) empiezan en el cruce con su sendero y se miden solo desde allí.</p>
+    <p>El punto azul muestra la ubicación estimada. Si la lectura tiene más de 30 segundos, su precisión supera 30 m o estás a más de 25 m del trazado, se vuelve a mostrar el recorrido completo. Los umbrales son orientativos. Seguí la señalización del parque.</p>
+    <p>En el perfil, el punto azul lleno marca tu posición sobre el sendero. Si estás a más de 25 m del trazado o la precisión supera ±30 m, el perfil marca con un círculo hueco el punto del sendero más cercano y la razón («Estás a 40 m» o «GPS ±45 m»), hasta 500 m de distancia.</p>
+    <h3>Tiempos estimados</h3>
+    <p>El ritmo automático comienza con la función de caminata de Tobler (1993). Se estima cada tramo en ambos sentidos según su pendiente. Tras al menos 15 segundos y 18 metros de avance con buena señal, se compara ese tiempo de referencia con lo que tardaste. Con menos precisión se necesita más recorrido. Se suaviza el ajuste usando hasta ocho tramos recientes.</p>
+    <p>Las pausas detectadas no se usan para calcular el ritmo. El tiempo restante supone que seguís caminando sin paradas. Los ritmos manuales lento, normal y rápido aplican factores de 0,6, 1 y 1,2 a la velocidad de referencia.</p>
+    <h3>Mapa</h3>
+    <p>Relieve y curvas de nivel generados del mismo modelo Copernicus (curvas cada 20 m sobre el modelo suavizado). Desde la versión 1.21.0 las curvas se guardan en un formato compacto, con cada punto redondeado a 1/100 000 de grado (unos 0,55 m como máximo); ninguna curva ni punto se quitó. Límites: <span id="i-limites">SINAC, Áreas Silvestres Protegidas versión 2023</span>. Podés comprobar qué quedó guardado en Opciones. En Los Quetzales, la carretera Interamericana (ruta 2) y el camino a Providencia («Calle Los Quetzales» en OpenStreetMap) vienen de OpenStreetMap, leídos el 22 de diciembre de 2026 (vías 31735054, 114471467, 860760090 y 860760089; © colaboradores de OpenStreetMap, licencia ODbL). La Interamericana está simplificada a unos 9 m y el tramo de Providencia a unos 3 m; el tramo que pasa junto a los senderos conserva todos sus puntos. Se guardan con el visor y se ven sin conexión. Son de referencia: no cuentan para el sendero activo, las distancias ni el aviso de salida. OpenStreetMap y la imagen de Esri necesitan conexión. Sin ella solo se ven las zonas que ya se miraron antes.</p>
+    <h3>Ubicación</h3>
+    <p>Se usa el GPS del teléfono con alta precisión y sin lecturas guardadas. Cada lectura pasa por un filtro que pesa según la precisión que informa el teléfono: una de ±5 m mueve el punto casi por completo y una de ±40 m solo un poco, lo que reduce el temblor cuando estás quieto con un retraso de pocos metros al caminar (el filtro suaviza menos cuando el GPS informa más velocidad). Una lectura mucho peor que la estimación reciente (por ejemplo, ubicación por red de ±500 m) se ignora. Un salto de más de 50 m que no cabe en la precisión de las lecturas no mueve el punto hasta que una segunda lectura, cercana al salto, lo confirma; si la siguiente vuelve al sendero, el salto se olvida, y si llegan tres lecturas seguidas lejos de la estimación sin confirmarse entre sí, se acepta la última. Con lecturas cada segundo, la espera es de un segundo y el seguimiento normal no espera nada. Con la pantalla apagada o el visor en segundo plano el navegador pausa el GPS; por eso, mientras el GPS está activo, el visor pide mantener la pantalla encendida (opción en Opciones → GPS y batería) y el teléfono la vuelve a apagar al salir del visor. Bajo dosel denso la precisión suele empeorar a 10–30 m o más; el círculo azul muestra la precisión de la última lectura, y por encima de ±30 m aparece un aviso.</p>
+    <p>Con GPS válido sobre un sendero, tres flechas sobre la línea, delante de tu punto, señalan hacia dónde caminar para llegar antes a la salida (el inicio de Ojo de Agua en Los Quetzales y el de Principal en Tapantí), con el tiempo estimado a tu ritmo. Se elige el lado con menor tiempo entre los que llevan a la salida. Aparecen al tocar SOS y siguen en el mapa al cerrar esa ventana (se ocultan desde la misma ventana); en Opciones → GPS y batería se pueden dejar siempre visibles.</p>
+    <p>Al pasar más de 25 m el final de Ojo de Agua, un aviso indica que desde ahí el camino sigue por propiedad privada. Solo aparece si venías por el sendero.</p>
+    <p>Con «Pegar mi punto a la línea del sendero» (activado de inicio, en Opciones → GPS y batería), si la lectura es reciente, tiene ±30 m o mejor y queda a 25 m o menos del trazado, el punto azul se dibuja en el punto más cercano de la línea. Un punto hueco unido por una línea punteada muestra dónde ubicó el GPS. El círculo de precisión sigue alrededor de la lectura del GPS. Entre dos vértices del trazado la línea es recta, y hay tramos de hasta <span id="i-sep">—</span> m entre vértices, así que en curvas cerradas el punto pegado puede quedar algunos metros fuera del camino real.</p>
+    <p>Aviso de salida: aparece si estás a más de 25 m de todos los senderos oficiales durante al menos 10 segundos seguidos, con lecturas de ±30 m o mejor, después de haber estado a 20 m o menos de un sendero y de haber avanzado al menos 25 m por él desde su inicio de acceso (desde la versión 1.22.0, a pedido del personal del parque). No aparece antes de llegar al sendero, ni en los primeros 25 m desde un inicio de acceso (Ojo de Agua, Barajas, Zeledonia y Principal), ni más allá de su inicio o su final (accesos y parqueos). Se oculta solo al volver a 20 m o menos. «Cerrar» lo oculta hasta que vuelvas al sendero; si salís de nuevo, aparece otra vez. Con precisión de ±30 m la distancia puede tener un error parecido, por eso se espera a que la salida se mantenga.</p>
+    <p>Cuando avanzás al menos 15 m en el mismo sentido durante 30 s, la tarjeta del extremo hacia el que vas se resalta en verde. El visor calcula tu avance en el teléfono y no guarda tu historial de posiciones. Los mapas externos solicitan imágenes de la zona visible cuando hay conexión.</p>
+    <h3>Bienvenida y normas</h3>
+    <p>La pantalla de bienvenida tiene tres pasos, según el momento de la visita: «Tu visita» (horario, entradas y recomendaciones), «En el sendero» (advertencias y el botón SOS) y «Normas del parque» (lo que no se permite y la aceptación). El horario, las entradas, las recomendaciones, las advertencias de Tapantí y las prohibiciones se copian de la página oficial de cada parque en el sitio del SINAC (consultadas el 22 de diciembre de 2026), sin cambiar su texto ni pasar nada de una categoría a otra. No agrega normas que no estén ahí. En «En el sendero» se suman, con la marca «Información del personal del parque», dos datos que no vienen de esas páginas: que en los senderos casi no hay señal telefónica y algunos proveedores no tienen cobertura en la zona (los dos parques, 23 de diciembre de 2026), y que pasando el final de Ojo de Agua el camino es propiedad privada (Los Quetzales, 22 de diciembre de 2026). Si algo cambia, vale lo que diga la administración del parque. La primera vez que se abre el visor en un navegador, si el idioma del teléfono es uno de los 12 del visor, la bienvenida abre en ese idioma y el botón del globo queda destacado para cambiarlo; si no, primero se elige el idioma. El idioma queda guardado al aceptar o al elegirlo. «Ir a los senderos» pregunta antes si conocés los deberes y responsabilidades para ingresar al parque: «Los leí y estoy de acuerdo» va al mapa y «Leerlos», al primer paso de la bienvenida. En esa pregunta y al final de la bienvenida, un texto aclara que, al continuar, confirmás que leíste la información de la visita y las normas del parque, y que estás de acuerdo en cumplirlas. El navegador guarda el idioma y esa aceptación (por parque), y desde entonces el visor abre directo en el mapa. Si el texto de la bienvenida o el de la aceptación cambian en una versión nueva, se vuelve a pedir la aceptación. Esa aceptación queda solo en este teléfono: el visor no la envía a ningún lado. Desde la bienvenida, el botón SOS abre la ventana de emergencia. Se vuelve a abrir en Opciones → Bienvenida y normas del parque.</p>
+    <p>Avisos según la hora: con la hora de Costa Rica, calculada con el reloj del teléfono, y el horario de la página del SINAC de cada parque (cierre a las 4:00 p. m. en los dos; último ingreso a las 2:00 p. m. en Los Quetzales, porque la página de Tapantí no da esa hora). En Los Quetzales, fuera de un sendero, el visor avisa desde las 1:30 p. m. cuánto falta para el último ingreso, y después de las 2:00 p. m., que ya pasó. Sobre un sendero, con el GPS activo, avisa si a tu ritmo llegarías a la salida 30 minutos o menos antes del cierre, si llegarías después del cierre, y si el parque ya cerró, con el tiempo estimado a la salida. Cada aviso sale una sola vez. Si el reloj del teléfono está mal, el aviso también.</p>
+    <h3>Sin conexión</h3>
+    <p id="i-sin-conexion" class="offline"></p>
+    <p>La primera vez que se abre con señal, el visor guarda la aplicación y los datos de los dos parques (unos 2,8 MB; menos si el servidor los comprime). Cada archivo lleva una huella de su contenido: al publicar una versión nueva, el teléfono baja solo los archivos que cambiaron y copia los demás de lo ya guardado. Todo lo guardado se comprueba contra su huella, así no se mezclan archivos de dos versiones; si algo no coincide, se sigue usando la versión anterior completa y la actualización se intenta otra vez más tarde.</p>
+    <p class="p-nota">Reproducido con datos Copernicus modificados (2026). Contiene información del SINAC. Mapa base © colaboradores de OpenStreetMap; imagen © Esri. Leaflet (licencia BSD-2).</p>
+    <p id="i-version" class="p-nota"></p>
+  </div>
+</div>
+
+<div id="fuera-sendero" class="fuera-sendero" role="alert" hidden>
+  <div class="fs-texto">
+    <strong id="fs-titulo">Fuera del sendero</strong>
+    <p id="fs-texto"></p>
+    <small id="fs-gps"></small>
+  </div>
+  <button id="fs-cerrar" class="fs-cerrar" type="button">Cerrar</button>
+</div>
+<div id="aviso-hora" class="aviso-hora" role="status" hidden>
+  <p id="ah-texto"></p>
+  <button id="ah-cerrar" class="fs-cerrar" type="button">Cerrar</button>
+</div>
+<div id="aviso" class="aviso" role="status" hidden></div>
+<button id="actualizar" class="actualizar" hidden>Hay una versión nueva ya descargada. Tocá para usarla; no necesita señal.</button>
+
+<script src="../vendor/leaflet/leaflet.js"></script>
+<script src="js/nucleo.js"></script>
+<script src="js/importar.js"></script>
+<script src="js/idiomas.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

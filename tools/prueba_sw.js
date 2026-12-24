@@ -34,6 +34,18 @@ function crearCaches() {
   Cache.prototype.delete = function (k) { return Promise.resolve(this.m.delete(clave(k))); };
   return {
     tiendas: tiendas,
+    // Vista de la Cache Storage desde un service worker: las claves relativas se resuelven contra la dirección de su
+    // script, como en el navegador (prueba_diseno.js instala dos service workers en carpetas distintas)
+    para: function (base) {
+      var st = this;
+      function abs(k) { return new URL(typeof k === 'string' ? k : k.url, base).href; }
+      function vista(c) {
+        return { put: function (k, r) { return c.put(abs(k), r); }, match: function (k, op) { return c.match(abs(k), op); },
+          keys: function () { return c.keys(); }, delete: function (k) { return c.delete(abs(k)); } };
+      }
+      return { open: function (n) { return st.open(n).then(vista); }, keys: st.keys, delete: st.delete,
+        match: function (k, op) { return st.match(abs(k), op); } };
+    },
     open: function (n) { if (!tiendas.has(n)) tiendas.set(n, new Cache()); return Promise.resolve(tiendas.get(n)); },
     keys: function () { return Promise.resolve(Array.from(tiendas.keys())); },
     delete: function (n) { return Promise.resolve(tiendas.delete(n)); },
@@ -47,30 +59,31 @@ function crearCaches() {
 }
 
 // ── Ejecuta un sw.js contra una carpeta servida y devuelve sus eventos ──
-function cargarSW(carpeta, caches, red, mensajes) {
-  var oyentes = {};
+function cargarSW(carpeta, caches, red, mensajes, rutaSW) {
+  var oyentes = {}, swURL = new URL(rutaSW || 'sw.js', BASE);
   var self = {
     addEventListener: function (n, f) { oyentes[n] = f; },
     skipWaiting: function () {}, clients: { claim: function () { return Promise.resolve(); },
       // Una página abierta que recibe el avance de la instalación (1.21.0)
       matchAll: mensajes ? function () { return Promise.resolve([{ postMessage: function (m) { mensajes.push(m); } }]); } : undefined },
-    location: new URL('sw.js', BASE)
+    location: swURL
   };
   var ctx = {
-    self: self, caches: caches, crypto: globalThis.crypto, Response: Response, URL: URL, Promise: Promise,
+    self: self, caches: caches.para(swURL), crypto: globalThis.crypto, Response: Response, URL: URL, Promise: Promise,
     Uint8Array: Uint8Array, JSON: JSON, Error: Error, console: console,
-    Request: function (u, init) { return new Request(new URL(u, BASE), init); },
+    Request: function (u, init) { return new Request(new URL(u, swURL), init); },
     fetch: function (req) {
-      var u = new URL(typeof req === 'string' ? req : req.url, BASE);
+      var u = new URL(typeof req === 'string' ? req : req.url, swURL);
       red.pedidos.push(u.pathname + u.search);
       if (red.caida) return Promise.reject(new TypeError('sin red'));
-      var rel = decodeURIComponent(u.pathname.slice(new URL(BASE).pathname.length)) || 'index.html';
+      var rel = decodeURIComponent(u.pathname.slice(new URL(BASE).pathname.length));
+      if (!rel || /\/$/.test(rel)) rel += 'index.html'; // una carpeta se sirve con su index.html, como en GitHub Pages
       var b = red.alterar && red.alterar[rel] ? red.alterar[rel] : null;
       try { b = b || fs.readFileSync(path.join(carpeta, rel)); } catch (e) { return Promise.resolve(new Response('', { status: 404 })); }
       return Promise.resolve(new Response(b, { status: 200 }));
     }
   };
-  vm.runInNewContext(fs.readFileSync(path.join(carpeta, 'sw.js'), 'utf8'), ctx, { filename: 'sw.js' });
+  vm.runInNewContext(fs.readFileSync(path.join(carpeta, rutaSW || 'sw.js'), 'utf8'), ctx, { filename: rutaSW || 'sw.js' });
   function evento(n) {
     var promesas = [];
     oyentes[n]({ waitUntil: function (p) { promesas.push(p); } });
@@ -99,6 +112,9 @@ function versionNueva(carpeta, version, cambios) {
   fs.writeFileSync(path.join(carpeta, 'sw.js'), H.escribir(sw, carpeta));
 }
 function nombreApp(caches) { return Array.from(caches.tiendas.keys()).filter(function (k) { return k.indexOf('pnlq-app-') === 0; }); }
+
+module.exports = { crearCaches: crearCaches, cargarSW: cargarSW, copiar: copiar, BASE: BASE };
+if (require.main !== module) return;
 
 var tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'prueba-sw-'));
 var resultados = [];
