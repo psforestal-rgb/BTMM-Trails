@@ -17,7 +17,7 @@ Salidas en data/<parque>/:
                      el del parque
   dem.bin, dem.json  recorte del DEM (Uint16, decímetros) para perfiles en el teléfono
   relieve.jpg/.json  sombreado con tinte hipsométrico, remuestreado a Web Mercator
-  curvas.geojson     curvas de nivel cada 20 m (maestras cada 100 m)
+  curvas.json        curvas de nivel cada 20 m (maestras cada 100 m), formato compacto (tools/compactar_curvas.py)
   meta.json          fuentes, fechas y parámetros de construcción
 
 Requiere: numpy, pyproj, tifffile (+imagecodecs), shapely, matplotlib, Pillow.
@@ -27,6 +27,7 @@ import datetime as dt
 import json
 import math
 import os
+import sys
 
 import numpy as np
 import tifffile
@@ -313,8 +314,10 @@ def construir_curvas(sub, lon0, lat0, dlon, dlat, salida):
             "elev_m": int(nivel), "maestra": bool(abs(nivel % INTERVALO_MAESTRAS) < 1e-6)},
             "geometry": {"type": "MultiLineString", "coordinates": lineas}})
     plt.close("all")
-    json.dump({"type": "FeatureCollection", "features": feats},
-              open(os.path.join(salida, "curvas.geojson"), "w", encoding="utf-8"), separators=(",", ":"))
+    # Formato compacto (1.21.0): ver tools/compactar_curvas.py
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    from compactar_curvas import guardar
+    guardar({"type": "FeatureCollection", "features": feats}, os.path.join(salida, "curvas.json"))
     return len(feats)
 
 

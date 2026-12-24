@@ -234,7 +234,6 @@ window.Idiomas.agregar("ja", {
  "Si estás solo": "一人の場合",
  "Si no, aparece al tocar SOS. Sobre el sendero, delante de tu punto, con el tiempo estimado": "オフの場合は、SOSをタップすると、トレイル上の現在地を示す点の前方に、推定時間とともに矢印が表示されます。",
  "Siempre disponible sin conexión": "常にオフラインで利用可能",
- "Siguiendo": "追跡中",
  "Siguiente": "次へ",
  "Sin conexión": "オフライン",
  "Sin conexión solo las zonas ya vistas": "オフラインでは表示済みの範囲のみ",
@@ -264,7 +263,6 @@ window.Idiomas.agregar("ja", {
  "Tu ubicación está en el {p}. Para ver sus senderos, tocá el nombre del parque arriba o «Ver {p}» en Opciones.": "現在地は{p}内です。そのトレイルを見るには、上の公園名か、「設定」の「{p}を表示」をタップしてください。",
  "Tu ubicación para dictar": "口頭で伝えるための現在地",
  "Ubicación copiada": "位置をコピーしました",
- "Ubicación denegada. Permití el acceso a la ubicación para este sitio.": "位置情報へのアクセスが拒否されました。このサイトに位置情報へのアクセスを許可してください。",
  "Última ubicación hace más de 30 s. Esperando una lectura nueva.": "最後に位置情報を取得してから30秒を超えました。次の測位を待っています。",
  "Usar la elevación del archivo": "ファイル内の標高データを使う",
  "Vas": "進行方向",
@@ -329,5 +327,8 @@ window.Idiomas.agregar("ja", {
  "Ya pasó la hora del último ingreso al parque ({h}).": "公園の最終入園時刻（{h}）を過ぎました。",
  "A las {h} cierra el parque. A tu ritmo, la salida está a ≈ {t}.": "公園は{h}に閉まります。あなたのペースで出口まで約{t}です。",
  "A tu ritmo llegarías a la salida después del cierre ({h}). La salida está a ≈ {t}.": "あなたのペースでは、閉園時刻（{h}）を過ぎてから出口に着きます。出口まで約{t}です。",
- "El parque ya cerró ({h}). La salida está a ≈ {t}.": "公園はすでに閉まっています（{h}）。出口まで約{t}です。"
+ "El parque ya cerró ({h}). La salida está a ≈ {t}.": "公園はすでに閉まっています（{h}）。出口まで約{t}です。",
+ "Siguiendo tu ubicación": "現在地を追跡中",
+ "Ubicación denegada. Para permitirla: en iPhone, abrí Ajustes → Privacidad y seguridad → Localización y elegí tu navegador; en Android, tocá el candado junto a la dirección y abrí Permisos → Ubicación. Después tocá «Mi ubicación».": "位置情報が拒否されました。許可するには、iPhone では「設定」→「プライバシーとセキュリティ」→「位置情報サービス」を開いてお使いのブラウザを選び、Android ではアドレスの横の鍵をタップして「権限」→「位置情報」を開いてください。その後「現在地」をタップしてください。",
+ "Guardando el visor para usarlo sin conexión: {n} de {t} archivos.": "オフラインで使えるようにビューアーを保存しています：{t} ファイル中 {n}。"
 });

@@ -47,11 +47,13 @@ function crearCaches() {
 }
 
 // ── Ejecuta un sw.js contra una carpeta servida y devuelve sus eventos ──
-function cargarSW(carpeta, caches, red) {
+function cargarSW(carpeta, caches, red, mensajes) {
   var oyentes = {};
   var self = {
     addEventListener: function (n, f) { oyentes[n] = f; },
-    skipWaiting: function () {}, clients: { claim: function () { return Promise.resolve(); } },
+    skipWaiting: function () {}, clients: { claim: function () { return Promise.resolve(); },
+      // Una página abierta que recibe el avance de la instalación (1.21.0)
+      matchAll: mensajes ? function () { return Promise.resolve([{ postMessage: function (m) { mensajes.push(m); } }]); } : undefined },
     location: new URL('sw.js', BASE)
   };
   var ctx = {
@@ -108,14 +110,20 @@ function ok(t) { resultados.push(t); console.log('ok   ' + t); }
   var caches = crearCaches();
 
   // 1. Primera instalación: se baja todo, con la huella en la consulta
-  var red1 = { pedidos: [] }, sw1 = cargarSW(v1, caches, red1);
-  await sw1.instalar(); await sw1.activar();
+  var red1 = { pedidos: [] }, avances = [], sw1 = cargarSW(v1, caches, red1, avances);
+  await sw1.instalar(); await new Promise(function (r) { setTimeout(r, 50); }); await sw1.activar();
   assert.strictEqual(red1.pedidos.length, archivos.length - 1); // './' e 'index.html' se bajan una vez
   red1.pedidos.forEach(function (p) { assert.ok(/\?h=[0-9a-f]{16}$/.test(p), p); });
   var v1nombre = nombreApp(caches); assert.strictEqual(v1nombre.length, 1);
   var c1 = caches.tiendas.get(v1nombre[0]);
   assert.ok(c1.m.has(BASE + 'huellas-guardadas.json'));
   ok('primera instalación: ' + red1.pedidos.length + ' descargas, ' + archivos.length + ' archivos y registro de huellas');
+  // Avance: empieza en 0, nunca baja, termina en el total; y sin clients.matchAll la instalación sigue igual (paso 3)
+  var hs = avances.map(function (m) { return m.avance.hechos; });
+  assert.strictEqual(hs[0], 0); assert.strictEqual(hs[hs.length - 1], archivos.length);
+  hs.forEach(function (h, i) { assert.ok(!i || h >= hs[i - 1], 'el avance bajó'); });
+  avances.forEach(function (m) { assert.strictEqual(m.avance.total, archivos.length); assert.ok(m.avance.version); });
+  ok('avance de la instalación: ' + avances.length + ' avisos, de 0 a ' + archivos.length + ' archivos');
 
   // 2. Versión nueva que cambia app.js e index.html: solo se bajan esos (y './', que es la misma página)
   var v2 = path.join(tmp, 'v2'); copiar(v2);

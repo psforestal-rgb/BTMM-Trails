@@ -234,7 +234,6 @@ window.Idiomas.agregar("de", {
  "Si estás solo": "Wenn Sie allein sind",
  "Si no, aparece al tocar SOS. Sobre el sendero, delante de tu punto, con el tiempo estimado": "Sonst erscheint er beim Tippen auf SOS. Auf dem Weg, vor Ihrem Punkt, mit der geschätzten Zeit",
  "Siempre disponible sin conexión": "Immer offline verfügbar",
- "Siguiendo": "Karte folgt Ihnen",
  "Siguiente": "Weiter",
  "Sin conexión": "Offline",
  "Sin conexión solo las zonas ya vistas": "Offline nur bereits angesehene Bereiche",
@@ -264,7 +263,6 @@ window.Idiomas.agregar("de", {
  "Tu ubicación está en el {p}. Para ver sus senderos, tocá el nombre del parque arriba o «Ver {p}» en Opciones.": "Ihr Standort liegt im {p}. Um seine Wege zu sehen, tippen Sie oben auf den Namen des Parks oder unter Optionen auf „{p} ansehen“.",
  "Tu ubicación para dictar": "Ihr Standort zum Durchgeben",
  "Ubicación copiada": "Standort kopiert",
- "Ubicación denegada. Permití el acceso a la ubicación para este sitio.": "Standortzugriff verweigert. Erlauben Sie den Standortzugriff für diese Website.",
  "Última ubicación hace más de 30 s. Esperando una lectura nueva.": "Letzter Standort vor mehr als 30 s. Warten auf einen neuen Wert.",
  "Usar la elevación del archivo": "Höhe aus der Datei verwenden",
  "Vas": "Richtung",
@@ -329,5 +327,8 @@ window.Idiomas.agregar("de", {
  "Ya pasó la hora del último ingreso al parque ({h}).": "Die Zeit für den letzten Einlass in den Park ist vorbei ({h}).",
  "A las {h} cierra el parque. A tu ritmo, la salida está a ≈ {t}.": "Der Park schließt um {h}. In Ihrem Tempo ist der Ausgang ≈ {t} entfernt.",
  "A tu ritmo llegarías a la salida después del cierre ({h}). La salida está a ≈ {t}.": "In Ihrem Tempo würden Sie den Ausgang erst nach der Schließung ({h}) erreichen. Der Ausgang ist ≈ {t} entfernt.",
- "El parque ya cerró ({h}). La salida está a ≈ {t}.": "Der Park ist bereits geschlossen ({h}). Der Ausgang ist ≈ {t} entfernt."
+ "El parque ya cerró ({h}). La salida está a ≈ {t}.": "Der Park ist bereits geschlossen ({h}). Der Ausgang ist ≈ {t} entfernt.",
+ "Siguiendo tu ubicación": "Karte folgt Ihnen",
+ "Ubicación denegada. Para permitirla: en iPhone, abrí Ajustes → Privacidad y seguridad → Localización y elegí tu navegador; en Android, tocá el candado junto a la dirección y abrí Permisos → Ubicación. Después tocá «Mi ubicación».": "Standortzugriff verweigert. So erlauben Sie ihn: Auf dem iPhone Einstellungen → Datenschutz & Sicherheit → Ortungsdienste öffnen und Ihren Browser wählen; auf Android auf das Schloss neben der Adresse tippen und Berechtigungen → Standort öffnen. Danach auf „Mein Standort“ tippen.",
+ "Guardando el visor para usarlo sin conexión: {n} de {t} archivos.": "Der Viewer wird für die Offline-Nutzung gespeichert: {n} von {t} Dateien."
 });

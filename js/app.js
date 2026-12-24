@@ -12,7 +12,7 @@ window.Idiomas.listo(function () {
   if (IDIOMA === 'ja' || IDIOMA === 'zh') document.querySelectorAll('.e-lista b').forEach(function (b) {
     var n = b.nextSibling; if (n && n.nodeType === 3) n.nodeValue = n.nodeValue.replace(/^\s+/, '');
   });
-  var VERSION = '1.20.0';
+  var VERSION = '1.21.0';
   var CLAVE_AJUSTES = 'pnlq-visor-ajustes';
   var CLAVE_IMPORTADOS = 'pnlq-visor-importados';
   var CERCA = 25; // m desde el trazado, independiente de la precisión
@@ -504,8 +504,8 @@ window.Idiomas.listo(function () {
       estado.vias = g.features.map(function (f) { return f.properties.id; });
       if (ajustes.vias) capaVias.addTo(mapa);
     }).catch(function (e) { console.warn(e); });
-    obtener(DATOS + 'curvas.geojson').then(function (g) {
-      capaCurvas = L.geoJSON(g, {
+    obtener(DATOS + 'curvas.json').then(function (c) {
+      capaCurvas = L.geoJSON(curvasGeoJSON(c), {
         pane: 'curvas', renderer: L.canvas({ pane: 'curvas', padding: 0.3 }), interactive: false,
         style: function (f) {
           return f.properties.maestra ? { color: '#6b4a2b', weight: 1.3, opacity: 0.75 } : { color: '#8a6a4a', weight: 0.6, opacity: 0.55 };
@@ -513,6 +513,21 @@ window.Idiomas.listo(function () {
       });
       if (ajustes.curvas) capaCurvas.addTo(mapa);
     }).catch(function (e) { console.warn(e); });
+  }
+
+  /** Curvas de nivel guardadas en formato compacto (1.21.0, tools/compactar_curvas.py): por curva, [altitud, maestra
+   *  (1/0), línea, línea…]; cada línea, x0, y0 y luego las diferencias con el punto anterior, en enteros de
+   *  1/escala grados. Se devuelven como GeoJSON (MultiLineString, propiedades elev_m y maestra). */
+  function curvasGeoJSON(c) {
+    var e = c.escala;
+    return { type: 'FeatureCollection', features: c.curvas.map(function (k) {
+      return { type: 'Feature', properties: { elev_m: k[0], maestra: !!k[1] }, geometry: { type: 'MultiLineString',
+        coordinates: k.slice(2).map(function (d) {
+          var x = 0, y = 0, l = [];
+          for (var i = 0; i + 1 < d.length; i += 2) { x += d[i]; y += d[i + 1]; l.push([x / e, y / e]); }
+          return l;
+        }) } };
+    }) };
   }
 
   function ponerBase(nombre) {
@@ -816,7 +831,8 @@ window.Idiomas.listo(function () {
   function errorGPS(e) {
     if (e.code === 1) {
       detenerGPS();
-      avisoGPS(T('Ubicación denegada. Permití el acceso a la ubicación para este sitio.'), 'error');
+      // Con los pasos para volver a permitirla (1.21.0): los menús cambian entre versiones, así que van en general
+      avisoGPS(T('Ubicación denegada. Para permitirla: en iPhone, abrí Ajustes → Privacidad y seguridad → Localización y elegí tu navegador; en Android, tocá el candado junto a la dirección y abrí Permisos → Ubicación. Después tocá «Mi ubicación».'), 'error');
     } else {
       invalidarLectura(T('Sin lectura GPS reciente. Sigo buscando señal.'));
     }
@@ -1330,10 +1346,11 @@ window.Idiomas.listo(function () {
     estado.flecha = { lado: f.lado, etiqueta: etiqueta, lugarEtiqueta: mejor && { flecha: mejor.k, lado: mejor.lado, limpio: mejor.limpio }, flechas: puestos.length, rumbos: puestos.map(function (p) { return p.rumbo; }), ss: puestos.map(function (p) { return p.s; }) };
   }
 
-  /** Ancho aproximado de un texto de 11 px en el perfil (los caracteres chinos y japoneses son más anchos) */
+  /** Ancho aproximado de un texto de 12 px en el perfil (1.21.0, antes 11 px; los caracteres chinos y japoneses son
+   *  más anchos). Se usa también como estimación del texto de la etiqueta de la flecha (11,5 px) sin canvas. */
   function anchoTexto11(t) {
     var w = 4;
-    for (var i = 0; i < t.length; i++) w += /[\u2e80-\u9fff\uf900-\ufaff\uff00-\uffef]/.test(t.charAt(i)) ? 11 : 6.2;
+    for (var i = 0; i < t.length; i++) w += /[\u2e80-\u9fff\uf900-\ufaff\uff00-\uffef]/.test(t.charAt(i)) ? 12 : 6.8;
     return w;
   }
   // Ancho del texto de la etiqueta en px (con la misma letra que usa el CSS); sin canvas, una estimación por carácter
@@ -1389,7 +1406,7 @@ window.Idiomas.listo(function () {
     var pasoX = escalaBonita(L, Math.max(2, Math.floor((ancho - izq - der) / 70)));
     // Marcas de distancia: se omite la que no cabe entera entre la anterior y la del final (el ancho se estima por el
     // largo del texto, que cambia con el idioma: «1,00 km», «1.00 کیلومتر»)
-    var anchoEtq = function (t) { return t.length * 6.5; };
+    var anchoEtq = function (t) { return t.length * 6.8; }; // ejes de 12 px (1.21.0)
     var etqFin = N.fmtDist(L), limiteFin = X(L) - anchoEtq(etqFin) - 6, finAnterior = -Infinity;
     for (var xt = 0; xt < L; xt += pasoX) {
       var etq = N.fmtDist(xt), w = anchoEtq(etq), x0 = xt ? X(xt) - w / 2 : X(xt);
@@ -1538,7 +1555,7 @@ window.Idiomas.listo(function () {
     vista = v ? 'gps' : 'libre';
     $('#b-ubicacion').classList.toggle('activo', v);
     $('#b-ubicacion').setAttribute('aria-pressed', String(v));
-    $('#gps-boton').textContent = T(v ? 'Siguiendo' : (estado.simulacion ? 'Centrar' : 'Mi ubicación'));
+    $('#gps-boton').textContent = T(v ? 'Siguiendo tu ubicación' : (estado.simulacion ? 'Centrar' : 'Mi ubicación'));
   }
   $('#b-ubicacion').addEventListener('click', function () {
     if (estado.siguiendo) { ponerSeguimiento(false); vista = 'activo'; encuadrarActivo(); return; }
@@ -1718,6 +1735,7 @@ window.Idiomas.listo(function () {
   $('#ley-b').hidden = !(PARQUES[parque].referencias || []).some(function (r) { return r.letra === 'B'; });
   $('#ley-privado').hidden = !(PARQUES[parque].privados || []).length;
   $('#b-leyenda').addEventListener('click', function () { abrirPanel('#p-leyenda'); });
+  $('#b-leyenda-mapa').addEventListener('click', function () { abrirPanel('#p-leyenda'); });
   $('#b-info').addEventListener('click', function () { pintarInfo(); pintarSinConexion('#i-sin-conexion'); abrirPanel('#p-info'); });
 
   function pintarSelector() {
@@ -1895,7 +1913,21 @@ window.Idiomas.listo(function () {
   //   cierre, la hora del cierre y el tiempo a la salida; si llegarías después del cierre, que es así; y después del
   //   cierre (hasta la medianoche), que el parque ya cerró y cuánto falta a la salida.
   // No sale con la bienvenida o la pantalla de idioma abiertas: se vuelve a revisar al minuto.
-  var AVISO_HORA_MARGEN = 30, avisosHora = {};
+  // 1.21.0: los tres avisos sobre el sendero van en una franja fija (#aviso-hora) que se actualiza mientras dure la
+  // situación. «Cerrar» la oculta hasta que la situación empeore (cierre cerca → llegarías tarde → ya cerró) o
+  // termine y vuelva a empezar. Sin una ubicación válida queda la última franja si ya es la media hora antes del
+  // cierre o más tarde. Los avisos fuera del sendero (último ingreso) siguen como aviso breve, una vez cada uno.
+  var AVISO_HORA_MARGEN = 30, avisosHora = {}, NIVEL_HORA = { cierre: 1, tarde: 2, cerrado: 3 }, franjaHora = { nivel: 0, cerrada: 0 };
+  function pintarFranjaHora(k, texto) {
+    var el = $('#aviso-hora');
+    if (!k) { el.hidden = true; franjaHora.nivel = 0; franjaHora.cerrada = 0; return; }
+    franjaHora.nivel = NIVEL_HORA[k];
+    if (franjaHora.nivel <= franjaHora.cerrada) { el.hidden = true; return; }
+    if ($('#ah-texto').textContent !== texto) $('#ah-texto').textContent = texto;
+    el.classList.toggle('grave', k !== 'cierre');
+    el.hidden = false;
+  }
+  $('#ah-cerrar').addEventListener('click', function () { franjaHora.cerrada = franjaHora.nivel; $('#aviso-hora').hidden = true; });
   function minutosCR(t) { return Math.floor(((t / 60000 - 360) % 1440 + 1440) % 1440); }
   function aMinutos(hhmm) { var p = hhmm.split(':'); return +p[0] * 60 + +p[1]; }
   function fmtHora(min) {
@@ -1908,12 +1940,14 @@ window.Idiomas.listo(function () {
     var una = function (k, texto) { if (avisosHora[k]) return; avisosHora[k] = true; aviso(texto, 15000); };
     if (ubicacionValida() && f && f.valor) {
       var hasta = f.valor.tiempo === null ? null : f.valor.tiempo / 60;
-      var t = f.valor.tiempo === null ? N.fmtDist(f.valor.distancia) : N.fmtTiempo(f.valor.tiempo);
-      if (ahora >= cierra) una('cerrado', T('El parque ya cerró ({h}). La salida está a ≈ {t}.', { h: fmtHora(cierra), t: t }));
-      else if (hasta !== null && ahora + hasta > cierra) una('tarde', T('A tu ritmo llegarías a la salida después del cierre ({h}). La salida está a ≈ {t}.', { h: fmtHora(cierra), t: t }));
-      else if (hasta !== null && ahora + hasta >= cierra - AVISO_HORA_MARGEN) una('cierre', T('A las {h} cierra el parque. A tu ritmo, la salida está a ≈ {t}.', { h: fmtHora(cierra), t: t }));
+      var t = f.valor.tiempo === null ? N.fmtDist(f.valor.distancia) : N.fmtTiempo(f.valor.tiempo), vh = { h: fmtHora(cierra), t: t };
+      if (ahora >= cierra) pintarFranjaHora('cerrado', T('El parque ya cerró ({h}). La salida está a ≈ {t}.', vh));
+      else if (hasta !== null && ahora + hasta > cierra) pintarFranjaHora('tarde', T('A tu ritmo llegarías a la salida después del cierre ({h}). La salida está a ≈ {t}.', vh));
+      else if (hasta !== null && ahora + hasta >= cierra - AVISO_HORA_MARGEN) pintarFranjaHora('cierre', T('A las {h} cierra el parque. A tu ritmo, la salida está a ≈ {t}.', vh));
+      else pintarFranjaHora(null);
       return;
     }
+    if (franjaHora.nivel && !(ahora >= cierra - AVISO_HORA_MARGEN && ahora >= 360)) pintarFranjaHora(null);
     if (!H.ultimoIngreso) return;
     var ingreso = aMinutos(H.ultimoIngreso);
     if (ahora >= ingreso - AVISO_HORA_MARGEN && ahora < ingreso)
@@ -1957,9 +1991,9 @@ window.Idiomas.listo(function () {
     'vendor/leaflet/leaflet.css', 'vendor/leaflet/images/layers.png', 'vendor/leaflet/images/layers-2x.png', 'vendor/leaflet/images/marker-icon.png',
     'vendor/leaflet/images/marker-icon-2x.png', 'vendor/leaflet/images/marker-shadow.png',
     'data/quetzales/senderos.geojson', 'data/quetzales/dem.json', 'data/quetzales/dem.bin', 'data/quetzales/relieve.json',
-    'data/quetzales/relieve.jpg', 'data/quetzales/curvas.geojson', 'data/quetzales/limites.geojson', 'data/quetzales/vias.geojson', 'data/quetzales/meta.json',
+    'data/quetzales/relieve.jpg', 'data/quetzales/curvas.json', 'data/quetzales/limites.geojson', 'data/quetzales/vias.geojson', 'data/quetzales/meta.json',
     'data/tapanti/senderos.geojson', 'data/tapanti/dem.json', 'data/tapanti/dem.bin', 'data/tapanti/relieve.json',
-    'data/tapanti/relieve.jpg', 'data/tapanti/curvas.geojson', 'data/tapanti/limites.geojson', 'data/tapanti/meta.json',
+    'data/tapanti/relieve.jpg', 'data/tapanti/curvas.json', 'data/tapanti/limites.geojson', 'data/tapanti/meta.json',
     'icons/icono-180.png', 'icons/icono-192.png', 'icons/icono-512.png', 'icons/icono-maskable-512.png'
   ];
   function pintarSinConexion(sel) {
@@ -2027,7 +2061,7 @@ window.Idiomas.listo(function () {
         '<div class="bv-dato"><b>' + esc(T('Horario')) + '</b>' + esc(T(B.horario)) + '</div>' +
         '<div class="bv-dato"><b>' + esc(T('Entradas')) + '</b>' + esc(T(B.entradas)) + ' <a href="' + BV_COMPRA + '" target="_blank" rel="noopener">serviciosenlinea.sinac.go.cr</a></div>' +
         '<div class="bv-dato"><b>' + esc(T('Recomendaciones')) + '</b>' + lista(B.recomendaciones) + '</div>' + fuente,
-      '<h2 id="bv-titulo">' + esc(T('En el sendero')) + '</h2>' + traduccion +
+      '<h2 id="bv-titulo">' + esc(T('En el sendero')) + '</h2>' +
         B.avisos.map(function (t) { return '<p class="bv-aviso">' + esc(T(t)) + '</p>'; }).join('') +
         (B.avisos.length ? fuente : '') +
         personal.map(function (t) {
@@ -2099,6 +2133,8 @@ window.Idiomas.listo(function () {
     try {
       var g = leerJSON(CLAVE_AJUSTES) || {};
       g.aceptado = Object.assign({}, g.aceptado); g.aceptado[parque] = firmaNormas(parque);
+      // Idioma tomado del teléfono y todavía sin guardar (1.21.0): queda guardado al aceptar, porque ya se usó
+      if (!('idioma' in g) && I.detectado && I.detectado() === IDIOMA) { g.idioma = IDIOMA; ajustes.idioma = IDIOMA; }
       ajustes.aceptado = g.aceptado;
       localStorage.setItem(CLAVE_AJUSTES, JSON.stringify(g));
     } catch (e) { /* sin almacenamiento: se volverá a pedir la próxima vez */ }
@@ -2118,6 +2154,12 @@ window.Idiomas.listo(function () {
   // desde Opciones). Todos los idiomas quedan guardados para usar sin conexión.
   $('#b-idioma-actual').textContent = I.datos().nombre;
   $('#bv-idioma-cod').textContent = IDIOMA.toUpperCase();
+  // Con el idioma tomado del teléfono (todavía sin guardar), el globo de la bienvenida se destaca para que se vea
+  // dónde cambiarlo (1.21.0)
+  function marcarGloboIdioma() {
+    $('#bv-idioma').classList.toggle('resaltado', !('idioma' in (leerJSON(CLAVE_AJUSTES) || {})) && !!(I.detectado && I.detectado()));
+  }
+  marcarGloboIdioma();
   function htmlIdiomas() {
     return I.LISTA.map(function (x) {
       return '<li><button data-idioma="' + x.c + '" lang="' + x.lang + '" dir="' + x.dir + '" class="' + (x.c === IDIOMA ? 'sel' : '') + '"' +
@@ -2130,14 +2172,22 @@ window.Idiomas.listo(function () {
   $('#b-idioma').addEventListener('click', abrirIdiomas);
   $('#bv-idioma').addEventListener('click', abrirIdiomas);
   // Pantalla de idioma: lo primero al abrir el visor, antes de la bienvenida, con el último idioma elegido marcado.
-  // Tocar ese idioma sigue a la bienvenida; tocar otro vuelve a abrir el visor en ese idioma, directo en la bienvenida.
-  // El botón SOS está disponible también aquí.
+  // Desde 1.21.0 sale solo si el idioma del teléfono no está entre los 12 (si está, se abre directo la bienvenida).
+  // Tocar el marcado sigue a la bienvenida; tocar otro vuelve a abrir el visor en ese idioma, directo en la
+  // bienvenida. El botón SOS está disponible también aquí. Mientras quede lista más abajo, un degradado al pie lo indica.
   function abrirPantallaIdioma() {
     cerrarPaneles();
     $('#pi-lista').innerHTML = htmlIdiomas();
     $('#pantalla-idioma').hidden = false;
     var sel = $('#pi-lista button.sel'); if (sel) sel.focus();
+    marcarSigueIdioma();
   }
+  function marcarSigueIdioma() {
+    var c = $('#pantalla-idioma .bv-cuerpo');
+    $('#pantalla-idioma').classList.toggle('sigue', c.scrollHeight - c.scrollTop - c.clientHeight > 8);
+  }
+  $('#pantalla-idioma .bv-cuerpo').addEventListener('scroll', marcarSigueIdioma, { passive: true });
+  window.addEventListener('resize', function () { if (!$('#pantalla-idioma').hidden) marcarSigueIdioma(); });
   function cerrarPantallaIdioma() { $('#pantalla-idioma').hidden = true; setTimeout(revisarHorario, 0); }
   $('#pi-sos').addEventListener('click', function () { cerrarPantallaIdioma(); $('#b-emergencia').click(); });
   $('#pi-lista').addEventListener('click', function (ev) {
@@ -2153,7 +2203,7 @@ window.Idiomas.listo(function () {
   $('#lista-idiomas').addEventListener('click', function (ev) {
     var b = ev.target.closest('button[data-idioma]'); if (!b) return;
     var c = b.getAttribute('data-idioma');
-    if (c === IDIOMA) { cerrarPaneles(); return; }
+    if (c === IDIOMA) { guardarIdioma(c); marcarGloboIdioma(); cerrarPaneles(); return; }
     cambiarIdioma(c, !$('#bienvenida').hidden);
   });
   /** Guarda el idioma y vuelve a abrir el visor en él (?idioma=). Desde la bienvenida o la pantalla de idioma se abre
@@ -2178,10 +2228,11 @@ window.Idiomas.listo(function () {
     var q = new URLSearchParams(location.search), trasActualizar = null;
     try { trasActualizar = sessionStorage.getItem('pnlq-recarga-version'); sessionStorage.removeItem('pnlq-recarga-version'); } catch (e) { /* sin almacenamiento */ }
     // Al abrir: la pantalla de idioma solo si este navegador todavía no guardó un idioma (con ?idioma= ya está
-    // elegido), y la bienvenida solo si todavía no se aceptaron las normas de este parque en su texto actual.
-    // Las dos se pueden volver a abrir desde Opciones.
+    // elegido) y el idioma del teléfono no está entre los 12 (1.21.0: si está, se abre directo la bienvenida en ese
+    // idioma, con el globo destacado para cambiarlo), y la bienvenida solo si todavía no se aceptaron las normas de
+    // este parque en su texto actual. Las dos se pueden volver a abrir desde Opciones.
     if (!trasActualizar && !q.has('simular') && !q.has('sinbienvenida')) {
-      var elegido = q.has('idioma') || 'idioma' in (leerJSON(CLAVE_AJUSTES) || {});
+      var elegido = q.has('idioma') || 'idioma' in (leerJSON(CLAVE_AJUSTES) || {}) || !!(I.detectado && I.detectado());
       if (!elegido) abrirPantallaIdioma();
       else if (!normasAceptadas()) abrirBienvenida();
     }
@@ -2267,6 +2318,20 @@ window.Idiomas.listo(function () {
       observar(reg.installing);
       reg.addEventListener('updatefound', function () { observar(reg.installing); });
     }).catch(function (e) { console.warn('Service worker no registrado', e); });
+    // Avance de la primera instalación (1.21.0): «Guardando… 18 de 47» en la pantalla de idioma y en la bienvenida, o en
+    // un aviso si ya se ve el mapa. Las actualizaciones bajan solo lo que cambió y no lo muestran.
+    var finAvance = null;
+    navigator.serviceWorker.addEventListener('message', function (ev) {
+      var a = ev.data && ev.data.avance;
+      if (!a || a.version !== VERSION || navigator.serviceWorker.controller) return;
+      var listo = a.hechos >= a.total;
+      var txt = listo ? T('Mapa guardado · Listo sin conexión') :
+        T('Guardando el visor para usarlo sin conexión: {n} de {t} archivos.', { n: a.hechos, t: a.total });
+      ['#pi-descarga', '#bv-descarga'].forEach(function (s) { $(s).textContent = txt; $(s).hidden = false; });
+      if ($('#pantalla-idioma').hidden && $('#bienvenida').hidden && !estado.simulacion && !listo) aviso(txt, 20000);
+      clearTimeout(finAvance);
+      if (listo) finAvance = setTimeout(function () { ['#pi-descarga', '#bv-descarga'].forEach(function (s) { $(s).hidden = true; }); }, 6000);
+    });
     // Solo se recarga al pasar de una versión a otra; la primera instalación (clients.claim) no recarga
     var habiaControlador = !!navigator.serviceWorker.controller, recargando = false;
     navigator.serviceWorker.addEventListener('controllerchange', function () {

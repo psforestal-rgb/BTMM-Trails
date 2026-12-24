@@ -16,6 +16,7 @@ function abrir(consulta, ajustes) {
   vc.on('warn', (...a) => err.push('console.warn ' + a.join(' ')));
   return new JSDOM(fs.readFileSync(path.join(raiz, 'index.html'), 'utf8'), { url: 'https://prueba.test/index.html' + consulta, runScripts: 'dangerously', resources: new Cargador(), pretendToBeVisual: true, virtualConsole: vc,
     beforeParse(w) {
+      Object.defineProperty(w.navigator, 'languages', { value: ['es-CR'], configurable: true }); // el visor detecta el idioma del teléfono
       w.isSecureContext = true;
       w.localStorage.setItem('pnlq-visor-ajustes', JSON.stringify(Object.assign({ parque: 'quetzales', seleccion: 'auto', ritmo: 1 }, ajustes || {})));
       w.fetch = u => { const p = path.join(raiz, String(u).replace(/^https:\/\/prueba.test\//, '').replace(/[?].*/, '')); try { const b = fs.readFileSync(p); return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(JSON.parse(b)), arrayBuffer: () => Promise.resolve(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength)) }); } catch (e) { return Promise.resolve({ ok: false, status: 404 }); } };
@@ -63,6 +64,13 @@ const visibles = (w, v) => [...v.querySelectorAll('a[href], button, input, selec
     assert.ok(visibles(w, $('#p-leyenda')).length === 1 && tab(w) && w.document.activeElement === $('#p-leyenda .cerrar'));
     $('#p-leyenda .cerrar').click();
     console.log('ok   Cómo leer el mapa en Los Quetzales: 6 puntos, con la B y la propiedad privada');
+    // Botón «?» del mapa (1.21.0): con nombre accesible, abre la misma leyenda y el foco vuelve a él al cerrarla
+    assert.strictEqual($('#b-leyenda-mapa').getAttribute('aria-label'), 'Cómo leer el mapa');
+    $('#b-leyenda-mapa').focus(); $('#b-leyenda-mapa').click();
+    assert.ok(!$('#p-leyenda').hidden, 'el «?» del mapa no abrió la leyenda');
+    $('#p-leyenda .cerrar').click();
+    assert.ok($('#p-leyenda').hidden);
+    console.log('ok   botón «?» en el mapa: abre Cómo leer el mapa');
     // Instalación (jsdom no está instalado como aplicación), versión nueva, Ir a los senderos
     assert.ok(!$('#m-instalar').hidden);
     assert.strictEqual(t('#actualizar'), 'Hay una versión nueva ya descargada. Tocá para usarla; no necesita señal.');

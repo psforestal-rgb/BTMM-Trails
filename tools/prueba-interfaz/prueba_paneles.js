@@ -7,6 +7,7 @@ vc.on('jsdomError', e => { if (!/getContext/.test(e.message)) err.push(String(e.
 vc.on('error', (...a) => err.push(a.map(x => (x && x.stack) || x).join(' ')));
 const dom = new JSDOM(fs.readFileSync(path.join(raiz, 'index.html'), 'utf8'), { url: 'https://prueba.test/index.html', runScripts: 'dangerously', resources: new Cargador(), pretendToBeVisual: true, virtualConsole: vc,
   beforeParse(w) {
+    Object.defineProperty(w.navigator, 'languages', { value: ['es-CR'], configurable: true }); // el visor detecta el idioma del teléfono
     w.isSecureContext = true;
     w.localStorage.setItem('pnlq-visor-ajustes', JSON.stringify({ ritmo: 1, hojaCompacta: true }));
     w.fetch = u => { const p = path.join(raiz, String(u).replace(/^https:\/\/prueba.test\//, '').replace(/[?].*/, '')); try { const b = fs.readFileSync(p); return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(JSON.parse(b)), arrayBuffer: () => Promise.resolve(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength)) }); } catch (e) { return Promise.resolve({ ok: false, status: 404 }); } };
@@ -146,6 +147,7 @@ setTimeout(async () => {
   $('#b-ubicacion').click();
   geo.error({code: 1});
   assert.match(t('#gps-estado'), /denegada/);
+  assert.match(t('#gps-estado'), /iPhone.*Localización.*Android.*Permisos → Ubicación.*«Mi ubicación»/, 'sin los pasos para volver a permitir la ubicación');
   assert.strictEqual(w.VisorPNLQ.estado.vigilancia, null);
   assert.ok(!w.localStorage.getItem('pnlq-visor-ajustes').includes('latitude'));
   w.Date.now = Date.now;

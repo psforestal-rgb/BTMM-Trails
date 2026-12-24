@@ -236,7 +236,6 @@ window.Idiomas.agregar("fa", {
  "Si estás solo": "اگر تنها هستید",
  "Si no, aparece al tocar SOS. Sobre el sendero, delante de tu punto, con el tiempo estimado": "در غیر این صورت، با زدن SOS ظاهر می‌شود. روی مسیر، جلوی نقطهٔ شما، با زمان تخمینی",
  "Siempre disponible sin conexión": "همیشه بدون اتصال در دسترس",
- "Siguiendo": "در حال دنبال کردن",
  "Siguiente": "بعدی",
  "Sin conexión": "بدون اتصال",
  "Sin conexión solo las zonas ya vistas": "بدون اتصال فقط مناطقی که قبلاً دیده‌اید",
@@ -266,7 +265,6 @@ window.Idiomas.agregar("fa", {
  "Tu ubicación está en el {p}. Para ver sus senderos, tocá el nombre del parque arriba o «Ver {p}» en Opciones.": "موقعیت شما در {p} است. برای دیدن مسیرهای آن، روی نام پارک در بالا یا «مشاهدهٔ {p}» در «گزینه‌ها» بزنید.",
  "Tu ubicación para dictar": "موقعیت شما برای اعلام تلفنی",
  "Ubicación copiada": "موقعیت کپی شد",
- "Ubicación denegada. Permití el acceso a la ubicación para este sitio.": "دسترسی به موقعیت رد شد. به این وب‌سایت اجازهٔ دسترسی به موقعیت را بدهید.",
  "Última ubicación hace más de 30 s. Esperando una lectura nueva.": "آخرین موقعیت مربوط به بیش از 30 ثانیه پیش است. در انتظار خوانش تازه.",
  "Usar la elevación del archivo": "استفاده از ارتفاع فایل",
  "Vas": "در حال رفتن",
@@ -331,5 +329,8 @@ window.Idiomas.agregar("fa", {
  "Ya pasó la hora del último ingreso al parque ({h}).": "ساعت آخرین ورود به پارک گذشته است ({h}).",
  "A las {h} cierra el parque. A tu ritmo, la salida está a ≈ {t}.": "پارک ساعت {h} بسته می‌شود. با سرعت شما، تا خروجی ≈ {t} راه است.",
  "A tu ritmo llegarías a la salida después del cierre ({h}). La salida está a ≈ {t}.": "با سرعت شما بعد از ساعت بسته شدن ({h}) به خروجی می‌رسید. تا خروجی ≈ {t} راه است.",
- "El parque ya cerró ({h}). La salida está a ≈ {t}.": "پارک بسته شده است ({h}). تا خروجی ≈ {t} راه است."
+ "El parque ya cerró ({h}). La salida está a ≈ {t}.": "پارک بسته شده است ({h}). تا خروجی ≈ {t} راه است.",
+ "Siguiendo tu ubicación": "در حال دنبال کردن موقعیت شما",
+ "Ubicación denegada. Para permitirla: en iPhone, abrí Ajustes → Privacidad y seguridad → Localización y elegí tu navegador; en Android, tocá el candado junto a la dirección y abrí Permisos → Ubicación. Después tocá «Mi ubicación».": "دسترسی به موقعیت رد شد. برای اجازه دادن: در iPhone، تنظیمات ← حریم خصوصی و امنیت ← خدمات موقعیت‌یابی را باز کنید و مرورگرتان را انتخاب کنید؛ در Android، روی قفل کنار نشانی بزنید و مجوزها ← موقعیت مکانی را باز کنید. سپس روی «موقعیت من» بزنید.",
+ "Guardando el visor para usarlo sin conexión: {n} de {t} archivos.": "در حال ذخیرهٔ نمایشگر برای استفادهٔ بدون اتصال: {n} از {t} پرونده."
 });

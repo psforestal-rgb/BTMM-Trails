@@ -234,7 +234,6 @@ window.Idiomas.agregar("en", {
  "Si estás solo": "If you are alone",
  "Si no, aparece al tocar SOS. Sobre el sendero, delante de tu punto, con el tiempo estimado": "Otherwise it appears when you tap SOS. On the trail, ahead of your dot, with the estimated time",
  "Siempre disponible sin conexión": "Always available offline",
- "Siguiendo": "Following",
  "Siguiente": "Next",
  "Sin conexión": "Offline",
  "Sin conexión solo las zonas ya vistas": "Offline: only areas already viewed",
@@ -264,7 +263,6 @@ window.Idiomas.agregar("en", {
  "Tu ubicación está en el {p}. Para ver sus senderos, tocá el nombre del parque arriba o «Ver {p}» en Opciones.": "Your location is in {p}. To see its trails, tap the park name at the top or “View {p}” in Options.",
  "Tu ubicación para dictar": "Your location to read out",
  "Ubicación copiada": "Location copied",
- "Ubicación denegada. Permití el acceso a la ubicación para este sitio.": "Location access denied. Allow this site to access your location.",
  "Última ubicación hace más de 30 s. Esperando una lectura nueva.": "Last location more than 30 s ago. Waiting for a new reading.",
  "Usar la elevación del archivo": "Use the elevation from the file",
  "Vas": "Heading",
@@ -329,5 +327,8 @@ window.Idiomas.agregar("en", {
  "Ya pasó la hora del último ingreso al parque ({h}).": "The last entry time for the park has passed ({h}).",
  "A las {h} cierra el parque. A tu ritmo, la salida está a ≈ {t}.": "The park closes at {h}. At your pace, the exit is ≈ {t} away.",
  "A tu ritmo llegarías a la salida después del cierre ({h}). La salida está a ≈ {t}.": "At your pace you would reach the exit after closing time ({h}). The exit is ≈ {t} away.",
- "El parque ya cerró ({h}). La salida está a ≈ {t}.": "The park has already closed ({h}). The exit is ≈ {t} away."
+ "El parque ya cerró ({h}). La salida está a ≈ {t}.": "The park has already closed ({h}). The exit is ≈ {t} away.",
+ "Siguiendo tu ubicación": "Following your location",
+ "Ubicación denegada. Para permitirla: en iPhone, abrí Ajustes → Privacidad y seguridad → Localización y elegí tu navegador; en Android, tocá el candado junto a la dirección y abrí Permisos → Ubicación. Después tocá «Mi ubicación».": "Location denied. To allow it: on iPhone, open Settings → Privacy & Security → Location Services and choose your browser; on Android, tap the lock next to the address and open Permissions → Location. Then tap “My location”.",
+ "Guardando el visor para usarlo sin conexión: {n} de {t} archivos.": "Saving the viewer for offline use: {n} of {t} files."
 });

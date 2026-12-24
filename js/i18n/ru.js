@@ -236,7 +236,6 @@ window.Idiomas.agregar("ru", {
  "Si estás solo": "Если вы один",
  "Si no, aparece al tocar SOS. Sobre el sendero, delante de tu punto, con el tiempo estimado": "Иначе она появляется при нажатии SOS. На тропе, впереди вашей точки, с расчётным временем",
  "Siempre disponible sin conexión": "Всегда доступно без сети",
- "Siguiendo": "Карта следует за вами",
  "Siguiente": "Далее",
  "Sin conexión": "Работа без сети",
  "Sin conexión solo las zonas ya vistas": "Без сети — только уже просмотренные участки",
@@ -266,7 +265,6 @@ window.Idiomas.agregar("ru", {
  "Tu ubicación está en el {p}. Para ver sus senderos, tocá el nombre del parque arriba o «Ver {p}» en Opciones.": "Вы находитесь в {p}. Чтобы увидеть его тропы, нажмите название парка вверху или «Показать {p}» в «Настройках».",
  "Tu ubicación para dictar": "Местоположение, которое нужно продиктовать",
  "Ubicación copiada": "Местоположение скопировано",
- "Ubicación denegada. Permití el acceso a la ubicación para este sitio.": "Доступ к местоположению запрещён. Разрешите этому сайту доступ к местоположению.",
  "Última ubicación hace más de 30 s. Esperando una lectura nueva.": "Последнее местоположение получено более 30 с назад. Ожидание новых данных.",
  "Usar la elevación del archivo": "Использовать высоты из файла",
  "Vas": "Вы идёте",
@@ -331,5 +329,8 @@ window.Idiomas.agregar("ru", {
  "Ya pasó la hora del último ingreso al parque ({h}).": "Время последнего входа в парк уже прошло ({h}).",
  "A las {h} cierra el parque. A tu ritmo, la salida está a ≈ {t}.": "Парк закрывается в {h}. В вашем темпе до выхода ≈ {t}.",
  "A tu ritmo llegarías a la salida después del cierre ({h}). La salida está a ≈ {t}.": "В вашем темпе вы дойдёте до выхода уже после закрытия ({h}). До выхода ≈ {t}.",
- "El parque ya cerró ({h}). La salida está a ≈ {t}.": "Парк уже закрыт ({h}). До выхода ≈ {t}."
+ "El parque ya cerró ({h}). La salida está a ≈ {t}.": "Парк уже закрыт ({h}). До выхода ≈ {t}.",
+ "Siguiendo tu ubicación": "Карта следует за вами",
+ "Ubicación denegada. Para permitirla: en iPhone, abrí Ajustes → Privacidad y seguridad → Localización y elegí tu navegador; en Android, tocá el candado junto a la dirección y abrí Permisos → Ubicación. Después tocá «Mi ubicación».": "Доступ к местоположению запрещён. Чтобы разрешить его: на iPhone откройте «Настройки» → «Конфиденциальность и безопасность» → «Службы геолокации» и выберите свой браузер; на Android нажмите на замок рядом с адресом и откройте «Разрешения» → «Местоположение». Затем нажмите «Моё местоположение».",
+ "Guardando el visor para usarlo sin conexión: {n} de {t} archivos.": "Сохранение карты для работы без связи: {n} из {t} файлов."
 });

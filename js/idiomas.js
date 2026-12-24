@@ -32,12 +32,28 @@
   var porCodigo = {};
   LISTA.forEach(function (x) { porCodigo[x.c] = x; });
 
-  // Idioma elegido: ?idioma=xx (para pruebas) o el guardado en los ajustes; si no, español
-  var codigo = 'es';
+  // Idioma elegido: ?idioma=xx (para pruebas) o el guardado en los ajustes; si no hay ninguno, el primero de los idiomas
+  // del teléfono (navigator.languages, en su orden) que esté en la lista, por su código principal (pt-PT → pt de
+  // Brasil, zh-TW → chino simplificado, iw → he); si ninguno está, español (1.21.0). Con un idioma detectado no sale la
+  // pantalla de idioma: la bienvenida abre en ese idioma, con el globo destacado para cambiarlo. Se guarda al aceptar
+  // las normas o al elegirlo en el globo.
+  var codigo = 'es', detectado = null;
+  function detectar() {
+    var l = [];
+    try { l = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language]; } catch (e) { l = []; }
+    for (var i = 0; i < l.length; i++) {
+      var p = String(l[i] || '').toLowerCase().split(/[-_]/)[0];
+      if (p === 'iw') p = 'he';
+      if (porCodigo[p]) return p;
+    }
+    return null;
+  }
   try {
     var q = new URLSearchParams(location.search).get('idioma');
     var guardado = JSON.parse(localStorage.getItem(CLAVE_AJUSTES) || '{}').idioma;
-    codigo = porCodigo[q] ? q : porCodigo[guardado] ? guardado : 'es';
+    if (porCodigo[q]) codigo = q;
+    else if (porCodigo[guardado]) codigo = guardado;
+    else { detectado = detectar(); codigo = detectado || 'es'; }
   } catch (e) { codigo = 'es'; }
 
   var diccionarios = {};
@@ -112,6 +128,7 @@
     LISTA: LISTA,
     PREPARADOS: PREPARADOS,
     actual: function () { return codigo; },
+    detectado: function () { return detectado; },
     datos: function (c) { return porCodigo[c || codigo]; },
     locale: function () { return porCodigo[codigo].locale; },
     rtl: function () { return porCodigo[codigo].dir === 'rtl'; },

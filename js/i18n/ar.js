@@ -236,7 +236,6 @@ window.Idiomas.agregar("ar", {
  "Si estás solo": "إذا كنت وحدك",
  "Si no, aparece al tocar SOS. Sobre el sendero, delante de tu punto, con el tiempo estimado": "وإلا فإنه يظهر عند الضغط على SOS. على المسار، أمام نقطتك، مع الوقت التقديري",
  "Siempre disponible sin conexión": "متاح دائمًا دون اتصال",
- "Siguiendo": "المتابعة نشطة",
  "Siguiente": "التالي",
  "Sin conexión": "دون اتصال",
  "Sin conexión solo las zonas ya vistas": "دون اتصال: المناطق التي شوهدت فقط",
@@ -266,7 +265,6 @@ window.Idiomas.agregar("ar", {
  "Tu ubicación está en el {p}. Para ver sus senderos, tocá el nombre del parque arriba o «Ver {p}» en Opciones.": "موقعك داخل {p}. لرؤية مساراته، اضغط على اسم المنتزه في الأعلى أو على «عرض {p}» في الخيارات.",
  "Tu ubicación para dictar": "موقعك لإملائه",
  "Ubicación copiada": "نُسخ الموقع",
- "Ubicación denegada. Permití el acceso a la ubicación para este sitio.": "رُفض إذن تحديد موقعك. اسمح لهذا الموقع الإلكتروني بالوصول إلى موقعك الجغرافي.",
  "Última ubicación hace más de 30 s. Esperando una lectura nueva.": "آخر موقع منذ أكثر من 30 ثانية. في انتظار قراءة جديدة.",
  "Usar la elevación del archivo": "استخدام بيانات الارتفاع من الملف",
  "Vas": "تتجه",
@@ -331,5 +329,8 @@ window.Idiomas.agregar("ar", {
  "Ya pasó la hora del último ingreso al parque ({h}).": "انقضى موعد آخر دخول إلى المنتزه ({h}).",
  "A las {h} cierra el parque. A tu ritmo, la salida está a ≈ {t}.": "يُغلق المنتزه في الساعة {h}. بوتيرتك، يبعد المخرج ≈ {t}.",
  "A tu ritmo llegarías a la salida después del cierre ({h}). La salida está a ≈ {t}.": "بوتيرتك ستصل إلى المخرج بعد موعد الإغلاق ({h}). يبعد المخرج ≈ {t}.",
- "El parque ya cerró ({h}). La salida está a ≈ {t}.": "أُغلق المنتزه بالفعل ({h}). يبعد المخرج ≈ {t}."
+ "El parque ya cerró ({h}). La salida está a ≈ {t}.": "أُغلق المنتزه بالفعل ({h}). يبعد المخرج ≈ {t}.",
+ "Siguiendo tu ubicación": "يتابع موقعك",
+ "Ubicación denegada. Para permitirla: en iPhone, abrí Ajustes → Privacidad y seguridad → Localización y elegí tu navegador; en Android, tocá el candado junto a la dirección y abrí Permisos → Ubicación. Después tocá «Mi ubicación».": "تم رفض الوصول إلى الموقع. للسماح به: على iPhone، افتح الإعدادات ← الخصوصية والأمن ← خدمات الموقع واختر متصفحك؛ وعلى Android، اضغط على القفل بجوار العنوان وافتح الأذونات ← الموقع. ثم اضغط على «موقعي».",
+ "Guardando el visor para usarlo sin conexión: {n} de {t} archivos.": "جارٍ حفظ العارض للاستخدام دون اتصال: {n} من {t} ملفات."
 });

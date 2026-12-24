@@ -15,6 +15,7 @@ function abrir(consulta, ajustes, sesion, recarga) {
   vc.on('warn', (...a) => err.push('console.warn ' + a.join(' ')));
   return new JSDOM(fs.readFileSync(path.join(raiz, 'index.html'), 'utf8'), { url: 'https://prueba.test/index.html' + consulta, runScripts: 'dangerously', resources: new Cargador(), pretendToBeVisual: true, virtualConsole: vc,
     beforeParse(w) {
+      Object.defineProperty(w.navigator, 'languages', { value: ['ko-KR'], configurable: true }); // un idioma de teléfono que no está entre los 12: sale la pantalla de idioma, como antes de 1.21.0
       w.localStorage.setItem('pnlq-visor-ajustes', JSON.stringify(Object.assign({ parque, seleccion: 'auto', ritmo: 1 }, ajustes || {})));
       if (sesion) w.sessionStorage.setItem('pnlq-bienvenida-' + parque, '1');
       if (recarga) w.sessionStorage.setItem('pnlq-recarga-version', '1');

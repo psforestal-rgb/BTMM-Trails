@@ -12,6 +12,7 @@ const dom = new JSDOM(fs.readFileSync(path.join(raiz, 'index.html'), 'utf8'), {
   url: 'file://' + raiz + '/index.html' + consulta, runScripts: 'dangerously', resources: 'usable', pretendToBeVisual: true,
   virtualConsole: vc,
   beforeParse(w) {
+    Object.defineProperty(w.navigator, 'languages', { value: ['es-CR'], configurable: true }); // el visor detecta el idioma del teléfono
     w.fetch = (u) => {
       const p = path.join(raiz, String(u).replace(/^file:\/\/[^?]*\/app\//, ''));
       try {

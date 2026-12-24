@@ -76,6 +76,24 @@ Las elevaciones son del modelo de superficie (ver nota arriba).
 - La página se sirve primero desde lo guardado (desde 1.1.0), para que abra al instante con señal débil; las versiones nuevas se ofrecen con el aviso «Hay una versión nueva».
 - Los paneles **Capas** y **Fuentes y método** muestran si todo está guardado, cuántas piezas de OpenStreetMap o de la imagen satelital hay guardadas y si el navegador podría borrar lo guardado por falta de espacio. Instalado en la pantalla de inicio, el visor pide almacenamiento persistente.
 
+## Cambios en 1.21.0: mejoras de la revisión de UX para turistas (etapas 1 y 2)
+
+Del informe `docs/revision-ux-turistas-2026-12-23.md`, verificado contra el código; el plan completo quedó fuera del repositorio.
+
+- **Idioma del teléfono:** en la primera visita (sin idioma guardado ni `?idioma=`), el visor toma el primero de `navigator.languages` que esté entre los 12, por su código principal (pt-PT → portugués de Brasil, zh-TW → chino simplificado, iw → hebreo). Si hay coincidencia, no sale la pantalla de idioma: la bienvenida abre en ese idioma, con el globo destacado para cambiarlo, y el idioma se guarda al aceptar las normas o al elegirlo en el globo. Si no hay coincidencia, sale la pantalla de idioma con el español marcado, ahora con un degradado y una flecha al pie mientras quede lista abajo. En árabe, hebreo y persa la página abre de derecha a izquierda desde el principio.
+- **«Siguiendo tu ubicación»** en lugar de «Siguiendo» en el botón de ubicación.
+- **Ubicación denegada:** el mensaje explica cómo volver a permitirla en iPhone (Ajustes → Privacidad y seguridad → Localización) y en Android (candado junto a la dirección → Permisos → Ubicación).
+- **Cierre del parque:** los tres avisos sobre el sendero (cierre cerca, llegarías después del cierre, ya cerró) van en una franja fija que se actualiza mientras dure la situación; «Cerrar» la oculta hasta que empeore. Los de último ingreso siguen como aviso breve.
+- **Botón «?»** junto a «Mi ubicación» que abre «Cómo leer el mapa».
+- **Aviso de traducción:** sale en «Tu visita» y en «Normas del parque», ya no en «En el sendero».
+- **Letras:** mínimo 12 px en lo que es información (nombre del parque, ejes y rótulos del perfil, rótulos de vías y de desvíos, marca del personal); 11 px la atribución del mapa. A 355 px o menos se oculta el ícono del parque para que quepan los nombres. Las estimaciones de ancho de los rótulos del perfil se ajustaron a 12 px.
+- **Enlaces de la bienvenida** con 44 px de alto para tocar, sin cambiar el renglón.
+- **Curvas de nivel compactas** (`data/<parque>/curvas.json`, `tools/compactar_curvas.py`): primer punto y diferencias en enteros de 1/100 000 de grado; ningún punto ni curva se quita, y cada punto se mueve como máximo 0,55 m. Los Quetzales: de 1 288 709 a 406 594 bytes (308 a 125 KB comprimidos); Tapantí: de 354 604 a 111 646 bytes (82 a 35 KB). La precarga de los 47 archivos baja de 3,39 a 2,28 MB (de 1,46 a 1,23 MB comprimidos con gzip), medida con los mismos archivos de 1.20.0 y 1.21.0. `construir_datos.py` escribe ya el formato compacto.
+- **Avance de la primera descarga:** el service worker avisa cuántos archivos van guardados («Guardando el visor para usarlo sin conexión: 18 de 47 archivos.»), en la pantalla de idioma, en la bienvenida o en un aviso si ya se ve el mapa. Las actualizaciones no lo muestran.
+- No se hizo: guardar primero el parque abierto y después el otro (queda como está, los dos a la vez); precargar teselas de OpenStreetMap (su política de uso no lo permite); cambiar el voseo.
+- Tres textos nuevos traducidos por Claude (IA), sin revisión de hablantes. Diccionarios: 325 claves por idioma.
+- Pruebas: `prueba_idiomas.js` (9 casos de idioma del teléfono), `prueba_horario.js` (franja), `prueba_sw.js` (avance), `prueba_accesibilidad.js` (botón «?»), `prueba_paneles.js` (mensaje de ubicación denegada). Las pruebas de interfaz fijan el idioma del teléfono en español (`prueba_bienvenida.js`, en uno que no está, para probar la pantalla de idioma).
+
 ## Cambios en 1.20.0: avisos según la hora del último ingreso y del cierre
 
 - El visor usa la hora de Costa Rica (UTC−6, sin horario de verano), calculada con el reloj del teléfono, aunque el teléfono esté en otra zona horaria. Si el reloj del teléfono está mal, el aviso también.

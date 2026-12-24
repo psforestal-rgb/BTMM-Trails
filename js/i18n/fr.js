@@ -234,7 +234,6 @@ window.Idiomas.agregar("fr", {
  "Si estás solo": "Si vous êtes seul",
  "Si no, aparece al tocar SOS. Sobre el sendero, delante de tu punto, con el tiempo estimado": "Sinon, la flèche apparaît quand vous touchez SOS. Elle s’affiche sur le sentier, devant votre point, avec le temps estimé.",
  "Siempre disponible sin conexión": "Toujours disponible hors connexion",
- "Siguiendo": "Suivi",
  "Siguiente": "Suivant",
  "Sin conexión": "Hors connexion",
  "Sin conexión solo las zonas ya vistas": "Hors connexion, seulement les zones déjà vues",
@@ -264,7 +263,6 @@ window.Idiomas.agregar("fr", {
  "Tu ubicación está en el {p}. Para ver sus senderos, tocá el nombre del parque arriba o «Ver {p}» en Opciones.": "Votre position se trouve dans le {p}. Pour voir ses sentiers, touchez le nom du parc en haut ou « Voir {p} » dans Options.",
  "Tu ubicación para dictar": "Votre position à dicter",
  "Ubicación copiada": "Position copiée",
- "Ubicación denegada. Permití el acceso a la ubicación para este sitio.": "Accès à la position refusé. Autorisez ce site à accéder à votre position.",
  "Última ubicación hace más de 30 s. Esperando una lectura nueva.": "Dernière position il y a plus de 30 s. En attente d’une nouvelle lecture.",
  "Usar la elevación del archivo": "Utiliser l’altitude du fichier",
  "Vas": "Direction",
@@ -329,5 +327,8 @@ window.Idiomas.agregar("fr", {
  "Ya pasó la hora del último ingreso al parque ({h}).": "L’heure de la dernière entrée dans le parc est passée ({h}).",
  "A las {h} cierra el parque. A tu ritmo, la salida está a ≈ {t}.": "Le parc ferme à {h}. À votre rythme, la sortie est à ≈ {t}.",
  "A tu ritmo llegarías a la salida después del cierre ({h}). La salida está a ≈ {t}.": "À votre rythme, vous atteindriez la sortie après la fermeture ({h}). La sortie est à ≈ {t}.",
- "El parque ya cerró ({h}). La salida está a ≈ {t}.": "Le parc est déjà fermé ({h}). La sortie est à ≈ {t}."
+ "El parque ya cerró ({h}). La salida está a ≈ {t}.": "Le parc est déjà fermé ({h}). La sortie est à ≈ {t}.",
+ "Siguiendo tu ubicación": "Suit votre position",
+ "Ubicación denegada. Para permitirla: en iPhone, abrí Ajustes → Privacidad y seguridad → Localización y elegí tu navegador; en Android, tocá el candado junto a la dirección y abrí Permisos → Ubicación. Después tocá «Mi ubicación».": "Localisation refusée. Pour l’autoriser : sur iPhone, ouvrez Réglages → Confidentialité et sécurité → Service de localisation et choisissez votre navigateur ; sur Android, touchez le cadenas à côté de l’adresse et ouvrez Autorisations → Position. Puis touchez « Ma position ».",
+ "Guardando el visor para usarlo sin conexión: {n} de {t} archivos.": "Enregistrement du visualiseur pour une utilisation hors ligne : {n} fichiers sur {t}."
 });

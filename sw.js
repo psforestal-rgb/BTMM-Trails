@@ -7,7 +7,7 @@
    - Teselas de OpenStreetMap y Esri: se guardan solo las que la persona ya vio (sin descarga masiva,
      por las políticas de uso de esos servicios), con un tope de entradas. */
 'use strict';
-var VERSION = '1.20.0';
+var VERSION = '1.21.0';
 var CACHE_APP = 'pnlq-app-' + VERSION;
 var CACHE_TESELAS = 'pnlq-teselas-v1';
 var MAX_TESELAS = 1500;
@@ -44,7 +44,7 @@ var ARCHIVOS = [
   'data/quetzales/dem.bin',
   'data/quetzales/relieve.json',
   'data/quetzales/relieve.jpg',
-  'data/quetzales/curvas.geojson',
+  'data/quetzales/curvas.json',
   'data/quetzales/limites.geojson',
   'data/quetzales/vias.geojson',
   'data/quetzales/meta.json',
@@ -53,7 +53,7 @@ var ARCHIVOS = [
   'data/tapanti/dem.bin',
   'data/tapanti/relieve.json',
   'data/tapanti/relieve.jpg',
-  'data/tapanti/curvas.geojson',
+  'data/tapanti/curvas.json',
   'data/tapanti/limites.geojson',
   'data/tapanti/meta.json',
   'icons/icono-180.png',
@@ -66,25 +66,25 @@ var ARCHIVOS = [
 // la prueba del núcleo falla si alguna no coincide con su archivo.
 // HUELLAS-INICIO
 var HUELLAS = {
-  './': '121ef99b59b38a07',
-  'index.html': '121ef99b59b38a07',
+  './': '43357605d70a40ef',
+  'index.html': '43357605d70a40ef',
   'manifest.webmanifest': 'e3a146da6d33541c',
-  'css/estilos.css': '1d09955d26e9a412',
+  'css/estilos.css': 'a4ebfade04d429f9',
   'js/nucleo.js': 'c16165721df292bd',
   'js/importar.js': '144976a7b5c008f4',
-  'js/idiomas.js': '6b806fddea8a314f',
-  'js/i18n/en.js': 'fb13dbc493363604',
-  'js/i18n/fr.js': '6bcc6788f2070807',
-  'js/i18n/de.js': '3a2af07c357dc88c',
-  'js/i18n/it.js': '4db859df878a3be7',
-  'js/i18n/pt.js': 'd59ef550bfb47a45',
-  'js/i18n/ru.js': 'b4ccc46d902d2a9a',
-  'js/i18n/he.js': '3e6a6fa3fdbbcfb3',
-  'js/i18n/ar.js': 'fa2e82c7ec8c76d2',
-  'js/i18n/fa.js': '2631258b4f73bc2a',
-  'js/i18n/ja.js': 'de1027efb411a3c3',
-  'js/i18n/zh.js': '3b27c046755c8adc',
-  'js/app.js': '2de089c5fcc14d54',
+  'js/idiomas.js': '2ca87ff2010d1eba',
+  'js/i18n/en.js': '0b87af635c9b9461',
+  'js/i18n/fr.js': 'd6fb987f4fdc918c',
+  'js/i18n/de.js': '86449065561aeda9',
+  'js/i18n/it.js': '122c8760408b2ab7',
+  'js/i18n/pt.js': 'b1f8970649d990d1',
+  'js/i18n/ru.js': 'ac19d25df22ae2ed',
+  'js/i18n/he.js': '4ebf27f6d220259e',
+  'js/i18n/ar.js': 'a61784c2fccf9b23',
+  'js/i18n/fa.js': 'eb99e77f261dcbc6',
+  'js/i18n/ja.js': '819572ac6b2128ca',
+  'js/i18n/zh.js': '9375a87e192dfbed',
+  'js/app.js': '8e844ee9a24f0763',
   'vendor/leaflet/leaflet.js': 'db49d009c841f5ca',
   'vendor/leaflet/leaflet.css': 'a783710282418482',
   'vendor/leaflet/images/layers.png': '1dbbe9d028e292f3',
@@ -97,7 +97,7 @@ var HUELLAS = {
   'data/quetzales/dem.bin': 'e436c5a9c8bbe8e2',
   'data/quetzales/relieve.json': 'd32f070864079d31',
   'data/quetzales/relieve.jpg': 'abe3f212f9e0ec75',
-  'data/quetzales/curvas.geojson': '454adf16fa814a72',
+  'data/quetzales/curvas.json': '7fc20aff7ede27fb',
   'data/quetzales/limites.geojson': '02f3fb88753ba9a2',
   'data/quetzales/vias.geojson': 'ed4f4eaa986591b4',
   'data/quetzales/meta.json': 'cd537c7894373f57',
@@ -106,7 +106,7 @@ var HUELLAS = {
   'data/tapanti/dem.bin': '501c74f597b48666',
   'data/tapanti/relieve.json': 'f898ffd8ea75abd5',
   'data/tapanti/relieve.jpg': '468f2ca7da0f66ae',
-  'data/tapanti/curvas.geojson': 'c5c82c0379783f6f',
+  'data/tapanti/curvas.json': 'cc8029646c3a69a1',
   'data/tapanti/limites.geojson': 'd7551eb12ad71ec4',
   'data/tapanti/meta.json': 'dd10d3c76ff63981',
   'icons/icono-180.png': 'cf443d1ca023743d',
@@ -171,19 +171,30 @@ function guardarArchivo(c, u, previas) {
 
 var estadistica = { descargados: 0, reutilizados: 0 };
 
+/** Avance de la instalación (1.21.0): a cada página abierta, cuántos archivos de ARCHIVOS ya quedaron guardados */
+function avisarAvance(hechos) {
+  // Nunca detiene la instalación: si no hay a quién avisar, no pasa nada
+  try {
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (cs) {
+      cs.forEach(function (cl) { cl.postMessage({ avance: { hechos: hechos, total: ARCHIVOS.length, version: VERSION } }); });
+    }).catch(function () { /* sin páginas abiertas */ });
+  } catch (e) { /* navegador sin clients.matchAll */ }
+}
+
 self.addEventListener('install', function (ev) {
   ev.waitUntil(Promise.all([caches.open(CACHE_APP), copiasPrevias()]).then(function (r) {
-    var c = r[0], previas = r[1];
+    var c = r[0], previas = r[1], hechos = 0;
     // Archivos con el mismo contenido (la página './' e 'index.html') se obtienen una sola vez
     var grupos = {};
     ARCHIVOS.forEach(function (u) { (grupos[HUELLAS[u]] = grupos[HUELLAS[u]] || []).push(u); });
+    avisarAvance(0);
     return Promise.all(Object.keys(grupos).map(function (h) {
       var g = grupos[h];
       return guardarArchivo(c, g[0], previas).then(function () {
         return Promise.all(g.slice(1).map(function (u) {
           return c.match(g[0]).then(function (r) { return c.put(u, r); });
         }));
-      });
+      }).then(function () { hechos += g.length; avisarAvance(hechos); });
     })).then(function () {
       return c.put(CLAVE_HUELLAS, new Response(JSON.stringify(HUELLAS), { headers: { 'Content-Type': 'application/json' } }));
     });

@@ -3,7 +3,8 @@
 // - Los Quetzales, fuera de un sendero: cuánto falta para el último ingreso (2:00 p. m.) desde 30 min antes, y que ya
 //   pasó esa hora; nada antes de esos 30 min; nada con la pantalla de idioma o la bienvenida abiertas; una vez cada uno.
 // - Sobre un sendero (con GPS): cierre cerca (llegarías a la salida 30 min o menos antes de las 4:00 p. m.), llegarías
-//   después del cierre, y el parque ya cerró; con el tiempo a la salida que muestra la hoja.
+//   después del cierre, y el parque ya cerró; con el tiempo a la salida que muestra la hoja. Desde 1.21.0 van en una
+//   franja fija que se actualiza mientras dure; «Cerrar» la oculta hasta que la situación empeore.
 // - Tapantí: sin aviso de último ingreso (su página del SINAC no da esa hora); sí los del cierre.
 // - En inglés y en árabe, la hora con el formato del idioma.
 // Uso: node prueba_horario.js <raíz del visor>
@@ -21,6 +22,7 @@ function abrir(parque, idioma) {
   const geo = {};
   const dom = new JSDOM(fs.readFileSync(path.join(raiz, 'index.html'), 'utf8'), { url: 'https://prueba.test/index.html?parque=' + parque + (idioma ? '&idioma=' + idioma : ''), runScripts: 'dangerously', resources: new Cargador(), pretendToBeVisual: true, virtualConsole: vc,
     beforeParse(w) {
+      Object.defineProperty(w.navigator, 'languages', { value: ['es-CR'], configurable: true }); // el visor detecta el idioma del teléfono
       w.isSecureContext = true;
       w.localStorage.setItem('pnlq-visor-ajustes', JSON.stringify({ parque, seleccion: 'auto', ritmo: 1, ritmoAdaptable: false }));
       w.fetch = u => { const p = path.join(raiz, String(u).replace(/^https:\/\/prueba.test\//, '').replace(/[?].*/, '')); try { const b = fs.readFileSync(p); return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(JSON.parse(b)), arrayBuffer: () => Promise.resolve(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength)) }); } catch (e) { return Promise.resolve({ ok: false, status: 404 }); } };
@@ -41,6 +43,7 @@ const cr = (h, m) => Date.UTC(2026, 11, 24, h + 6, m);
     const $ = s => w.document.querySelector(s), V = w.VisorPNLQ, E = V.estado, N = w.Nucleo;
     let ahora = cr(13, 20); w.Date.now = () => ahora;
     const texto = () => $('#aviso').hidden ? null : $('#aviso').textContent;
+    const franja = () => $('#aviso-hora').hidden ? null : $('#ah-texto').textContent;
     const limpiar = () => { $('#aviso').hidden = true; };
     const revisar = () => { limpiar(); V.revisarHorario(); return texto(); };
     const hora = (h, m) => new Date(Date.UTC(2000, 0, 1, h, m)).toLocaleTimeString(w.document.documentElement.lang === 'en' ? 'en-US' : idioma === 'ar' ? 'ar-u-nu-latn' : 'es-CR', { hour: 'numeric', minute: '2-digit', timeZone: 'UTC' });
@@ -90,28 +93,38 @@ const cr = (h, m) => Date.UTC(2026, 11, 24, h + 6, m);
       assert.ok(f && f.valor && f.valor.tiempo > 0, nombre + ': sin tiempo a la salida');
       const min = f.valor.tiempo / 60, tt = N.fmtTiempo(f.valor.tiempo);
       assert.strictEqual(texto(), null, nombre + ': aviso a las 9 a. m. sobre el sendero');
-      // Llegarías a la salida 20 min antes del cierre: el aviso sale con la próxima lectura del GPS
-      ahora = cr(16, 0) - (min + 20) * 60000 - 1000; limpiar(); leer(d.longitud / 2);
-      const t3 = texto();
-      assert.ok(t3 && t3.includes(hora(16, 0)) && t3.includes(tt), nombre + ': sin aviso de cierre cerca: ' + t3);
+      assert.strictEqual(franja(), null, nombre + ': franja a las 9 a. m.');
+      // Llegarías a la salida 20 min antes del cierre: la franja sale con la próxima lectura del GPS
+      ahora = cr(16, 0) - (min + 20) * 60000 - 1000; leer(d.longitud / 2);
+      const t3 = franja();
+      assert.ok(t3 && t3.includes(hora(16, 0)) && t3.includes(tt), nombre + ': sin franja de cierre cerca: ' + t3);
+      assert.ok(!$('#aviso-hora').classList.contains('grave'), nombre + ': cierre cerca marcado como grave');
       if (!idioma) assert.strictEqual(t3, 'A las 4:00 p. m. cierra el parque. A tu ritmo, la salida está a ≈ ' + tt + '.');
       if (idioma === 'en') assert.strictEqual(t3, 'The park closes at ' + hora(16, 0) + '. At your pace, the exit is ≈ ' + tt + ' away.');
-      limpiar(); leer(d.longitud / 2);
-      assert.strictEqual(texto(), null, nombre + ': se repite el aviso de cierre cerca');
+      leer(d.longitud / 2);
+      assert.strictEqual(franja(), t3, nombre + ': la franja de cierre cerca no se queda');
+      // Cerrarla: no vuelve con la misma situación
+      $('#ah-cerrar').click(); leer(d.longitud / 2);
+      assert.strictEqual(franja(), null, nombre + ': la franja cerrada volvió con la misma situación');
       console.log('ok   ' + nombre + ': ' + t3);
-      // Llegarías después del cierre
-      ahora = cr(16, 0) - (min - 5) * 60000 - 1000; limpiar(); leer(d.longitud / 2);
-      const t4 = texto();
-      assert.ok(t4 && t4.includes(hora(16, 0)) && t4.includes(tt), nombre + ': sin aviso de llegar después del cierre: ' + t4);
+      // Llegarías después del cierre: vuelve, porque empeoró
+      ahora = cr(16, 0) - (min - 5) * 60000 - 1000; leer(d.longitud / 2);
+      const t4 = franja();
+      assert.ok(t4 && t4.includes(hora(16, 0)) && t4.includes(tt), nombre + ': sin franja de llegar después del cierre: ' + t4);
+      assert.ok($('#aviso-hora').classList.contains('grave'), nombre + ': llegar tarde sin marca de grave');
       if (!idioma) assert.strictEqual(t4, 'A tu ritmo llegarías a la salida después del cierre (4:00 p. m.). La salida está a ≈ ' + tt + '.');
       console.log('ok   ' + nombre + ': ' + t4);
       // Ya cerró
-      ahora = cr(16, 10); limpiar(); leer(d.longitud / 2);
-      const t5 = texto();
-      assert.ok(t5 && t5.includes(hora(16, 0)) && t5.includes(N.fmtTiempo(E.salidaRapida.valor.tiempo)), nombre + ': sin aviso de parque cerrado: ' + t5);
+      ahora = cr(16, 10); leer(d.longitud / 2);
+      const t5 = franja();
+      assert.ok(t5 && t5.includes(hora(16, 0)) && t5.includes(N.fmtTiempo(E.salidaRapida.valor.tiempo)), nombre + ': sin franja de parque cerrado: ' + t5);
       if (!idioma) assert.strictEqual(t5, 'El parque ya cerró (4:00 p. m.). La salida está a ≈ ' + N.fmtTiempo(E.salidaRapida.valor.tiempo) + '.');
-      limpiar(); leer(d.longitud / 2);
-      assert.strictEqual(texto(), null, nombre + ': se repite el aviso de parque cerrado');
+      $('#ah-cerrar').click(); leer(d.longitud / 2);
+      assert.strictEqual(franja(), null, nombre + ': la franja de parque cerrado volvió tras cerrarla');
+      // Al día siguiente a las 9 a. m. no queda nada
+      ahora = cr(9, 0) + 86400000; leer(d.longitud / 2);
+      assert.strictEqual(franja(), null, nombre + ': franja al día siguiente');
+      assert.strictEqual(texto(), null, nombre + ': aviso breve sobre el sendero (ahora van en la franja)');
       console.log('ok   ' + nombre + ': ' + t5);
       assert.deepStrictEqual(err, [], nombre + ': errores de la página');
     } catch (e) { errores.push(e.message); console.log('MAL  ' + e.message); }

@@ -11,6 +11,7 @@ function abrir(consulta, ajustes, importados) {
   const dom = new JSDOM(fs.readFileSync(path.join(raiz, 'index.html'), 'utf8'), { url: 'https://prueba.test/index.html' + consulta,
     runScripts: 'dangerously', resources: new Cargador(), pretendToBeVisual: true, virtualConsole: vc,
     beforeParse(w) {
+      Object.defineProperty(w.navigator, 'languages', { value: ['es-CR'], configurable: true }); // el visor detecta el idioma del teléfono
       w.isSecureContext = true;
       if (ajustes) w.localStorage.setItem('pnlq-visor-ajustes', JSON.stringify(ajustes));
       if (importados) w.localStorage.setItem('pnlq-visor-importados', JSON.stringify(importados));

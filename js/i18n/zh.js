@@ -234,7 +234,6 @@ window.Idiomas.agregar("zh", {
  "Si estás solo": "如果独自一人",
  "Si no, aparece al tocar SOS. Sobre el sendero, delante de tu punto, con el tiempo estimado": "否则点SOS时显示。在步道上，位于您的位置点前方，并显示预计时间",
  "Siempre disponible sin conexión": "始终可离线使用",
- "Siguiendo": "跟踪中",
  "Siguiente": "下一步",
  "Sin conexión": "离线",
  "Sin conexión solo las zonas ya vistas": "离线时仅限已浏览过的区域",
@@ -264,7 +263,6 @@ window.Idiomas.agregar("zh", {
  "Tu ubicación está en el {p}. Para ver sus senderos, tocá el nombre del parque arriba o «Ver {p}» en Opciones.": "您的位置在{p}内。要查看其步道，请点击上方的公园名称，或在“选项”中点“查看{p}”。",
  "Tu ubicación para dictar": "可口述的当前位置",
  "Ubicación copiada": "位置已复制",
- "Ubicación denegada. Permití el acceso a la ubicación para este sitio.": "位置访问权限已被拒绝。请允许此网站获取您的位置。",
  "Última ubicación hace más de 30 s. Esperando una lectura nueva.": "最后一次定位已超过30秒。正在等待新的读数。",
  "Usar la elevación del archivo": "使用文件中的高程",
  "Vas": "前往",
@@ -329,5 +327,8 @@ window.Idiomas.agregar("zh", {
  "Ya pasó la hora del último ingreso al parque ({h}).": "公园最后入园时间（{h}）已过。",
  "A las {h} cierra el parque. A tu ritmo, la salida está a ≈ {t}.": "公园{h}关闭。按您的速度，到出口约需{t}。",
  "A tu ritmo llegarías a la salida después del cierre ({h}). La salida está a ≈ {t}.": "按您的速度，您将在闭园时间（{h}）之后到达出口。到出口约需{t}。",
- "El parque ya cerró ({h}). La salida está a ≈ {t}.": "公园已关闭（{h}）。到出口约需{t}。"
+ "El parque ya cerró ({h}). La salida está a ≈ {t}.": "公园已关闭（{h}）。到出口约需{t}。",
+ "Siguiendo tu ubicación": "正在跟随您的位置",
+ "Ubicación denegada. Para permitirla: en iPhone, abrí Ajustes → Privacidad y seguridad → Localización y elegí tu navegador; en Android, tocá el candado junto a la dirección y abrí Permisos → Ubicación. Después tocá «Mi ubicación».": "位置访问被拒绝。要允许访问：在 iPhone 上，打开“设置”→“隐私与安全性”→“定位服务”，然后选择您的浏览器；在 Android 上，点按地址旁的锁形图标，打开“权限”→“位置信息”。然后点按“我的位置”。",
+ "Guardando el visor para usarlo sin conexión: {n} de {t} archivos.": "正在保存查看器以便离线使用：第 {n} 个，共 {t} 个文件。"
 });

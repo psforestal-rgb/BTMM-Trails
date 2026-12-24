@@ -234,7 +234,6 @@ window.Idiomas.agregar("it", {
  "Si estás solo": "Se sei da solo",
  "Si no, aparece al tocar SOS. Sobre el sendero, delante de tu punto, con el tiempo estimado": "Altrimenti compare toccando SOS. Sul sentiero, davanti al tuo punto, con il tempo stimato",
  "Siempre disponible sin conexión": "Sempre disponibile offline",
- "Siguiendo": "Seguo la posizione",
  "Siguiente": "Avanti",
  "Sin conexión": "Offline",
  "Sin conexión solo las zonas ya vistas": "Offline solo le zone già viste",
@@ -264,7 +263,6 @@ window.Idiomas.agregar("it", {
  "Tu ubicación está en el {p}. Para ver sus senderos, tocá el nombre del parque arriba o «Ver {p}» en Opciones.": "La tua posizione è nel {p}. Per vederne i sentieri, tocca il nome del parco in alto o «Vedi {p}» in Opzioni.",
  "Tu ubicación para dictar": "La tua posizione da dettare",
  "Ubicación copiada": "Posizione copiata",
- "Ubicación denegada. Permití el acceso a la ubicación para este sitio.": "Accesso alla posizione negato. Consenti a questo sito di accedere alla tua posizione.",
  "Última ubicación hace más de 30 s. Esperando una lectura nueva.": "Ultima posizione più di 30 s fa. In attesa di una nuova lettura.",
  "Usar la elevación del archivo": "Usa la quota del file",
  "Vas": "Stai andando",
@@ -329,5 +327,8 @@ window.Idiomas.agregar("it", {
  "Ya pasó la hora del último ingreso al parque ({h}).": "L’orario dell’ultimo ingresso al parco è passato ({h}).",
  "A las {h} cierra el parque. A tu ritmo, la salida está a ≈ {t}.": "Il parco chiude alle {h}. Al tuo ritmo, l’uscita è a ≈ {t}.",
  "A tu ritmo llegarías a la salida después del cierre ({h}). La salida está a ≈ {t}.": "Al tuo ritmo arriveresti all’uscita dopo la chiusura ({h}). L’uscita è a ≈ {t}.",
- "El parque ya cerró ({h}). La salida está a ≈ {t}.": "Il parco è già chiuso ({h}). L’uscita è a ≈ {t}."
+ "El parque ya cerró ({h}). La salida está a ≈ {t}.": "Il parco è già chiuso ({h}). L’uscita è a ≈ {t}.",
+ "Siguiendo tu ubicación": "Seguo la tua posizione",
+ "Ubicación denegada. Para permitirla: en iPhone, abrí Ajustes → Privacidad y seguridad → Localización y elegí tu navegador; en Android, tocá el candado junto a la dirección y abrí Permisos → Ubicación. Después tocá «Mi ubicación».": "Posizione negata. Per consentirla: su iPhone, apri Impostazioni → Privacy e sicurezza → Localizzazione e scegli il tuo browser; su Android, tocca il lucchetto accanto all’indirizzo e apri Autorizzazioni → Posizione. Poi tocca «La mia posizione».",
+ "Guardando el visor para usarlo sin conexión: {n} de {t} archivos.": "Salvataggio del visualizzatore per l’uso offline: {n} di {t} file."
 });

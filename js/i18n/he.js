@@ -236,7 +236,6 @@ window.Idiomas.agregar("he", {
  "Si estás solo": "אם אתם לבד",
  "Si no, aparece al tocar SOS. Sobre el sendero, delante de tu punto, con el tiempo estimado": "אחרת הוא מופיע בהקשה על SOS. על השביל, לפני הנקודה שלכם, עם הזמן המשוער",
  "Siempre disponible sin conexión": "זמין תמיד ללא חיבור",
- "Siguiendo": "במעקב",
  "Siguiente": "הבא",
  "Sin conexión": "ללא חיבור",
  "Sin conexión solo las zonas ya vistas": "ללא חיבור רק האזורים שכבר נצפו",
@@ -266,7 +265,6 @@ window.Idiomas.agregar("he", {
  "Tu ubicación está en el {p}. Para ver sus senderos, tocá el nombre del parque arriba o «Ver {p}» en Opciones.": "המיקום שלכם נמצא בתחום {p}. כדי לראות את השבילים שלו, הקישו על שם הפארק למעלה או על \"הצגת {p}\" באפשרויות.",
  "Tu ubicación para dictar": "המיקום שלכם להקראה",
  "Ubicación copiada": "המיקום הועתק",
- "Ubicación denegada. Permití el acceso a la ubicación para este sitio.": "הגישה למיקום נדחתה. אפשרו גישה למיקום עבור האתר הזה.",
  "Última ubicación hace más de 30 s. Esperando una lectura nueva.": "המיקום האחרון התקבל לפני יותר מ-30 שניות. ממתין לקריאה חדשה.",
  "Usar la elevación del archivo": "שימוש בגובה מהקובץ",
  "Vas": "הולכים",
@@ -331,5 +329,8 @@ window.Idiomas.agregar("he", {
  "Ya pasó la hora del último ingreso al parque ({h}).": "שעת הכניסה האחרונה לפארק כבר עברה ({h}).",
  "A las {h} cierra el parque. A tu ritmo, la salida está a ≈ {t}.": "הפארק נסגר בשעה {h}. בקצב שלכם, היציאה במרחק ≈ {t}.",
  "A tu ritmo llegarías a la salida después del cierre ({h}). La salida está a ≈ {t}.": "בקצב שלכם תגיעו ליציאה אחרי שעת הסגירה ({h}). היציאה במרחק ≈ {t}.",
- "El parque ya cerró ({h}). La salida está a ≈ {t}.": "הפארק כבר נסגר ({h}). היציאה במרחק ≈ {t}."
+ "El parque ya cerró ({h}). La salida está a ≈ {t}.": "הפארק כבר נסגר ({h}). היציאה במרחק ≈ {t}.",
+ "Siguiendo tu ubicación": "עוקב אחר המיקום שלך",
+ "Ubicación denegada. Para permitirla: en iPhone, abrí Ajustes → Privacidad y seguridad → Localización y elegí tu navegador; en Android, tocá el candado junto a la dirección y abrí Permisos → Ubicación. Después tocá «Mi ubicación».": "הגישה למיקום נדחתה. כדי לאשר אותה: באייפון, פתחו את הגדרות ← פרטיות ואבטחה ← שירותי מיקום ובחרו את הדפדפן; באנדרואיד, הקישו על המנעול שליד הכתובת ופתחו את הרשאות ← מיקום. לאחר מכן הקישו על „המיקום שלי”.",
+ "Guardando el visor para usarlo sin conexión: {n} de {t} archivos.": "שומר את המציג לשימוש ללא חיבור: {n} מתוך {t} קבצים."
 });

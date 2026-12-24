@@ -12,13 +12,14 @@ const CODIGOS = ['en', 'fr', 'de', 'it', 'pt', 'ru', 'he', 'ar', 'fa', 'ja', 'zh
 let fallar = null;
 class Cargador extends ResourceLoader { fetch(u) { if (fallar && fallar.test(u)) return Promise.reject(new Error('sin red')); return Promise.resolve(fs.readFileSync(path.join(raiz, u.replace(/^https:\/\/prueba.test\//, '').replace(/[?].*/, '')))); } }
 const err = []; let navegaciones = 0;
-function abrir(consulta, ajustes, sesion) {
+function abrir(consulta, ajustes, sesion, idiomasTelefono) {
   const vc = new VirtualConsole();
   vc.on('jsdomError', e => { if (/navigation/.test(e.message)) { navegaciones++; return; } if (!/getContext/.test(e.message)) err.push(String(e.stack || e).split('\n').slice(0, 4).join(' / ')); });
   vc.on('error', (...a) => err.push(a.map(x => (x && x.stack) || x).join(' ')));
   vc.on('warn', (...a) => err.push('console.warn ' + a.join(' ')));
   return new JSDOM(fs.readFileSync(path.join(raiz, 'index.html'), 'utf8'), { url: 'https://prueba.test/index.html' + consulta, runScripts: 'dangerously', resources: new Cargador(), pretendToBeVisual: true, virtualConsole: vc,
     beforeParse(w) {
+      Object.defineProperty(w.navigator, 'languages', { value: idiomasTelefono || ['es-CR'], configurable: true }); // idiomas del teléfono
       w.isSecureContext = true;
       w.localStorage.setItem('pnlq-visor-ajustes', JSON.stringify(Object.assign({ parque: 'quetzales', seleccion: 'auto', ritmo: 1 }, ajustes || {})));
       Object.keys(sesion || {}).forEach(k => w.sessionStorage.setItem(k, sesion[k]));
@@ -74,13 +75,15 @@ const NOMBRES = /^(Ojo de Agua|Barajas|Zeledonia|Principal|Mirador|Oropéndola|P
       assert.strictEqual(w.document.documentElement.dir, L.dir);
       assert.strictEqual(w.document.documentElement.classList.contains('rtl'), L.dir === 'rtl');
       assert.ok(w.VisorPNLQ, c + ': la interfaz no arrancó');
-      // Bienvenida traducida, con el aviso de traducción en cada paso y el código del idioma en el globo
+      // Bienvenida traducida, con el aviso de traducción en «Tu visita» y en «Normas del parque» (no en «En el sendero»,
+      // desde 1.21.0) y el código del idioma en el globo
       assert.ok(!$('#bienvenida').hidden);
       assert.strictEqual(t('#bv-titulo'), dic[c]['Bienvenido al {p}'].replace('{p}', dic[c]['Parque Nacional Los Quetzales']));
       assert.strictEqual(t('#bv-idioma-cod'), c.toUpperCase());
       for (let k = 0; k < 3; k++) {
         const av = $('#bv-cuerpo .bv-traduccion');
-        assert.ok(av && av.textContent.trim() === dic[c]['Traducción del texto oficial en español. Si hay diferencias, vale el texto en español.'], c + ': paso ' + (k + 1) + ' sin aviso de traducción');
+        if (k === 1) assert.ok(!av, c + ': el aviso de traducción se repite en «En el sendero»');
+        else assert.ok(av && av.textContent.trim() === dic[c]['Traducción del texto oficial en español. Si hay diferencias, vale el texto en español.'], c + ': paso ' + (k + 1) + ' sin aviso de traducción');
         if (k < 2) $('#bv-siguiente').click();
       }
       assert.ok(t('#bv-cuerpo').includes(dic[c]['Portar armas de ningún tipo.']), c + ': norma sin traducir');
@@ -139,7 +142,8 @@ const NOMBRES = /^(Ojo de Agua|Barajas|Zeledonia|Principal|Mirador|Oropéndola|P
 
     // 3) Español: sin avisos de traducción
     {
-      const w = abrir('?parque=quetzales'); const $ = s => w.document.querySelector(s);
+      // Teléfono en un idioma que no está entre los 12: sale la pantalla de idioma (1.21.0)
+      const w = abrir('?parque=quetzales', {}, null, ['ko-KR']); const $ = s => w.document.querySelector(s);
       await espera(2500);
       assert.ok(!$('#pantalla-idioma').hidden, 'sin pantalla de idioma al abrir');
       $('#pi-lista [data-idioma="es"]').click();
@@ -188,7 +192,7 @@ const NOMBRES = /^(Ojo de Agua|Barajas|Zeledonia|Principal|Mirador|Oropéndola|P
       await espera(2500);
       assert.strictEqual(w2.Idiomas.actual(), 'es'); assert.ok(w2.document.querySelector('#bienvenida').hidden, 'la bienvenida volvió tras cambiar desde Opciones');
       // Elegir otro idioma en la pantalla de idioma: se guarda y se vuelve a abrir con ?idioma=, directo en la bienvenida
-      const w3 = abrir('?parque=quetzales'); await espera(2000);
+      const w3 = abrir('?parque=quetzales', {}, null, ['ko-KR']); await espera(2000);
       assert.ok(!w3.document.querySelector('#pantalla-idioma').hidden, 'sin idioma guardado no salió la pantalla de idioma');
       const nav0 = navegaciones;
       w3.document.querySelector('#pi-lista [data-idioma="pt"]').click();
@@ -213,6 +217,51 @@ const NOMBRES = /^(Ojo de Agua|Barajas|Zeledonia|Principal|Mirador|Oropéndola|P
       w2.document.querySelector('#b-emergencia').click(); await espera(300);
       assert.ok(w2.document.querySelector('#e-ubicacion').textContent.startsWith('SIMULACIÓN: posición ficticia de prueba'), 'simulación en español sin aviso');
       console.log('ok   simulación: rótulo traducido y SOS marca la posición como ficticia (en y es)');
+    }
+    {
+      // Detección del idioma del teléfono (1.21.0): primera visita sin idioma guardado. Si el idioma del teléfono está
+      // entre los 12, no sale la pantalla de idioma: abre la bienvenida en ese idioma, con el globo destacado; se
+      // guarda al aceptar las normas. Si no está, sale la pantalla de idioma con el español marcado.
+      const casos = [[['ja-JP', 'en-US'], 'ja', 'ltr'], [['de-CH', 'en'], 'de', 'ltr'], [['ar-EG'], 'ar', 'rtl'], [['iw-IL'], 'he', 'rtl'],
+        [['pt-PT'], 'pt', 'ltr'], [['zh-TW'], 'zh', 'ltr'], [['ko-KR', 'fa-IR'], 'fa', 'rtl'], [['ko-KR'], 'es', 'ltr'], [['es-MX', 'en'], 'es', 'ltr']];
+      for (const [tel, c, dir] of casos) {
+        const w = abrir('?parque=quetzales', {}, null, tel); const $ = s => w.document.querySelector(s);
+        await espera(2200);
+        const nombre = tel.join(',') + ' → ' + c, hay = tel.some(x => /^(es|en|fr|de|it|pt|ru|he|iw|ar|fa|ja|zh)\b/.test(x));
+        assert.strictEqual(w.Idiomas.actual(), c, nombre);
+        assert.strictEqual(w.Idiomas.detectado(), hay ? c : null, nombre + ': detectado');
+        assert.strictEqual(w.document.documentElement.dir, dir, nombre + ': dirección');
+        const guardado = () => JSON.parse(w.localStorage.getItem('pnlq-visor-ajustes')).idioma;
+        assert.strictEqual(guardado(), undefined, nombre + ': se guardó al abrir');
+        if (hay) {
+          assert.ok($('#pantalla-idioma').hidden, nombre + ': salió la pantalla de idioma');
+          assert.ok(!$('#bienvenida').hidden, nombre + ': no abrió la bienvenida');
+          assert.ok($('#bv-idioma').classList.contains('resaltado'), nombre + ': el globo no está destacado');
+          assert.strictEqual($('#bv-idioma-cod').textContent, c.toUpperCase());
+          // Aceptar las normas guarda el idioma del teléfono y el globo deja de destacarse en la próxima visita
+          $('#bv-siguiente').click(); $('#bv-siguiente').click(); $('#bv-siguiente').click();
+          assert.ok($('#bienvenida').hidden, nombre + ': no se cerró la bienvenida');
+          assert.strictEqual(guardado(), c, nombre + ': no se guardó al aceptar');
+        } else {
+          assert.ok(!$('#pantalla-idioma').hidden, nombre + ': sin pantalla de idioma');
+          assert.strictEqual(w.document.querySelector('#pi-lista button.sel').getAttribute('data-idioma'), 'es');
+        }
+      }
+      {
+        // Elegir en el globo el mismo idioma detectado lo guarda y quita el destacado
+        const w = abrir('?parque=quetzales', {}, null, ['it-IT']); const $ = s => w.document.querySelector(s);
+        await espera(2200);
+        $('#bv-idioma').click(); $('#lista-idiomas [data-idioma="it"]').click();
+        assert.strictEqual(JSON.parse(w.localStorage.getItem('pnlq-visor-ajustes')).idioma, 'it');
+        assert.ok(!$('#bv-idioma').classList.contains('resaltado'));
+      }
+      // El guardado y ?idioma= mandan sobre el teléfono
+      let w = abrir('?parque=quetzales', { idioma: 'fr' }, null, ['ja-JP']); await espera(2200);
+      assert.strictEqual(w.Idiomas.actual(), 'fr'); assert.strictEqual(w.Idiomas.detectado(), null);
+      assert.ok(w.document.querySelector('#pantalla-idioma').hidden, 'con idioma guardado salió la pantalla de idioma');
+      w = abrir('?parque=quetzales&idioma=it', {}, null, ['ja-JP']); await espera(2200);
+      assert.strictEqual(w.Idiomas.actual(), 'it');
+      console.log('ok   detección del idioma del teléfono: ' + casos.length + ' casos; con coincidencia abre la bienvenida en ese idioma con el globo destacado y lo guarda al aceptar; guardado y ?idioma= mandan');
     }
     {
       // Un código desconocido, o un diccionario que no carga, deja la interfaz en español
