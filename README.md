@@ -35,6 +35,10 @@ Ids (se aceptan también con guiones y sin tildes): `ojo-de-agua`, `barajas`, `z
 - No choca con el visor principal en el mismo sitio: tiene su propio service worker (alcance `diseno/`), cachés `pnlqd-app-…` y `pnlqd-teselas-v1` (el visor principal solo borra las `pnlq-app-…`), y ajustes guardados aparte (`pnlqd-visor-ajustes`, `pnlqd-visor-importados`), así que pide su propio idioma y su propia aceptación. Lee los datos, Leaflet y los íconos de la carpeta principal; si el teléfono ya tiene el visor principal guardado, reutiliza esas copias y solo baja sus 19 archivos propios. Lleva `noindex` para que los buscadores no la muestren.
 - Se arma desde el visor principal con `node tools/construir_diseno.js` (fuentes en `tools/diseno/`); no se edita a mano. `node tools/prueba_diseno.js` comprueba que esté al día, la separación de cachés y ajustes, las huellas, la convivencia de los dos service workers y que «reducir movimiento» apague cada animación. Las 22 pruebas de interfaz pasan también sobre la copia.
 
+## Propuesta de arte en diseno-grok/
+
+[diseno-grok/](https://psforestal-rgb.github.io/BTMM-Trails/diseno-grok/) es otra copia de prueba, con la escena del bosque montano, el báculo de descarga y la paleta SINAC de la propuesta de Grok. No reemplaza `diseno/` ni el visor principal. Se arma con `node tools/construir_diseno_grok.js` (fuentes en `tools/diseno-grok/`). Usa cachés `pnlqg-app-…` y `pnlqg-teselas-v1`, ajustes `pnlqg-visor-…` y un service worker con alcance `diseno-grok/`. `node tools/prueba_diseno_grok.js` comprueba que esté al día y que los tres service workers no se borren las cachés entre sí.
+
 ## Fuentes de datos
 
 | Capa | Fuente | Notas |
@@ -444,6 +448,9 @@ tools/prueba_sw.js             prueba del service worker con caché y red simula
 tools/construir_diseno.js      arma diseno/ (identidad visual de prueba) desde el visor principal
 tools/prueba_diseno.js         prueba de diseno/ y de su convivencia con el visor principal
 diseno/                        página de prueba con la identidad visual nueva (generada)
+tools/construir_diseno_grok.js arma diseno-grok/ (propuesta de arte) desde el visor principal
+tools/prueba_diseno_grok.js    prueba de diseno-grok/ y de su convivencia con los otros dos visores
+diseno-grok/                   propuesta de arte del bosque montano (generada)
 tools/textos.js                lista los textos traducibles de la interfaz
 tools/prueba-interfaz/          pruebas de la interfaz en jsdom
 fuentes/quetzales/             catálogo CRTM05 original y trazados depurados
@@ -488,6 +495,7 @@ node tools/pruebas_nucleo.js
 node tools/prueba_sw.js
 node tools/prueba_diccionarios.js
 node tools/prueba_diseno.js
+node tools/prueba_diseno_grok.js
 ```
 
 ## Licencias y atribución
