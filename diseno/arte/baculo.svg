@@ -1,8 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 88" fill="none" aria-hidden="true">
-  <!-- Báculo de helecho arborescente (Cyathea). Decorativo. Un biólogo puede confirmar la silueta. -->
-  <path d="M36 84c1-22 0-36 2-50" stroke="#5a4632" stroke-width="4.2" stroke-linecap="round"/>
-  <path d="M38 36c-16-6-24 6-22 16 8-4 16-2 22 4" fill="#2f6b2a" stroke="#1e4318" stroke-width=".8"/>
-  <path d="M40 34c14-8 26-2 28 10-10-2-18 0-26 6" fill="#357832" stroke="#1e4318" stroke-width=".8"/>
-  <path class="baculo-rollo" d="M38 32c-2-14 12-24 22-16 6 10-4 18-12 20" fill="none" stroke="#4a9a40" stroke-width="2.6" stroke-linecap="round"/>
-  <circle cx="48" cy="18" r="3.2" fill="#3d8a38"/>
-</svg>

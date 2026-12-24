@@ -28,7 +28,7 @@
     { c: 'gut', lengua: 'maléku jaíka' },
     { c: 'sab', lengua: 'buglere' }
   ];
-  var CLAVE_AJUSTES = 'btmm-diseno-ajustes';
+  var CLAVE_AJUSTES = 'pnlqd-visor-ajustes';
   var porCodigo = {};
   LISTA.forEach(function (x) { porCodigo[x.c] = x; });
 

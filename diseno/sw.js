@@ -1,15 +1,18 @@
-/* Service worker de la COPIA DE PRUEBA en diseno/ (no es el visor oficial).
-   Aislamiento: esta copia comparte origen con el visor de la raíz. Usa prefijos de caché propios
-   ('btmm-diseno-app-' y 'btmm-diseno-teselas-'), nunca 'pnlq-app-' ni 'pnlq-teselas-'. El SW de la raíz,
-   al activarse, borra cachés 'pnlq-app-' ajenas; si esta copia usara ese prefijo, el visor oficial
-   perdería el modo sin conexión. El registro se hace con scope limitado a diseno/.
-   - Precarga la aplicación y los datos de los dos parques.
-   - Actualizaciones livianas con huellas SHA-256.
-   - Teselas OSM/Esri: solo las ya vistas, tope 1500. */
+/* Copia de prueba con la identidad visual nueva (diseno/), armada por tools/construir_diseno.js: no editar a mano.
+   Usa cachés propias («pnlqd-…») y nunca borra las del visor principal; solo lee sus copias para no volver a bajar
+   los datos que ya tenga el teléfono.
+   Service worker del visor de senderos (PN Los Quetzales y PN Tapantí).
+   - Precarga la aplicación y los datos de los dos parques (senderos, DEM, relieve, curvas, límites):
+     funciona sin conexión y permite ver el otro parque antes de ir.
+   - Actualizaciones livianas: cada archivo lleva una huella (SHA-256 de su contenido, en HUELLAS). Al instalar una
+     versión nueva, los archivos cuya huella no cambió se copian de la versión guardada y solo se descarga lo que
+     cambió. Todo lo que se guarda se comprueba contra su huella, así nunca se mezclan archivos de dos versiones.
+   - Teselas de OpenStreetMap y Esri: se guardan solo las que la persona ya vio (sin descarga masiva,
+     por las políticas de uso de esos servicios), con un tope de entradas. */
 'use strict';
-var VERSION = '1.22.0-diseno';
-var CACHE_APP = 'btmm-diseno-app-' + VERSION;
-var CACHE_TESELAS = 'btmm-diseno-teselas-v1';
+var VERSION = '1.22.0-d3';
+var CACHE_APP = 'pnlqd-app-' + VERSION;
+var CACHE_TESELAS = 'pnlqd-teselas-v1';
 var MAX_TESELAS = 1500;
 
 var ARCHIVOS = [
@@ -17,6 +20,7 @@ var ARCHIVOS = [
   'index.html',
   'manifest.webmanifest',
   'css/estilos.css',
+  'css/identidad.css',
   'js/nucleo.js',
   'js/importar.js',
   'js/idiomas.js',
@@ -32,50 +36,48 @@ var ARCHIVOS = [
   'js/i18n/ja.js',
   'js/i18n/zh.js',
   'js/app.js',
-  'vendor/leaflet/leaflet.js',
-  'vendor/leaflet/leaflet.css',
-  'vendor/leaflet/images/layers.png',
-  'vendor/leaflet/images/layers-2x.png',
-  'vendor/leaflet/images/marker-icon.png',
-  'vendor/leaflet/images/marker-icon-2x.png',
-  'vendor/leaflet/images/marker-shadow.png',
-  'data/quetzales/senderos.geojson',
-  'data/quetzales/dem.json',
-  'data/quetzales/dem.bin',
-  'data/quetzales/relieve.json',
-  'data/quetzales/relieve.jpg',
-  'data/quetzales/curvas.json',
-  'data/quetzales/limites.geojson',
-  'data/quetzales/vias.geojson',
-  'data/quetzales/meta.json',
-  'data/tapanti/senderos.geojson',
-  'data/tapanti/dem.json',
-  'data/tapanti/dem.bin',
-  'data/tapanti/relieve.json',
-  'data/tapanti/relieve.jpg',
-  'data/tapanti/curvas.json',
-  'data/tapanti/limites.geojson',
-  'data/tapanti/meta.json',
-  'icons/icono-180.png',
-  'icons/icono-192.png',
-  'icons/icono-512.png',
-  'icons/icono-maskable-512.png',
-  'arte/escena.svg',
-  'arte/baculo.svg',
-  'arte/helecho.svg'
+  '../vendor/leaflet/leaflet.js',
+  '../vendor/leaflet/leaflet.css',
+  '../vendor/leaflet/images/layers.png',
+  '../vendor/leaflet/images/layers-2x.png',
+  '../vendor/leaflet/images/marker-icon.png',
+  '../vendor/leaflet/images/marker-icon-2x.png',
+  '../vendor/leaflet/images/marker-shadow.png',
+  '../data/quetzales/senderos.geojson',
+  '../data/quetzales/dem.json',
+  '../data/quetzales/dem.bin',
+  '../data/quetzales/relieve.json',
+  '../data/quetzales/relieve.jpg',
+  '../data/quetzales/curvas.json',
+  '../data/quetzales/limites.geojson',
+  '../data/quetzales/vias.geojson',
+  '../data/quetzales/meta.json',
+  '../data/tapanti/senderos.geojson',
+  '../data/tapanti/dem.json',
+  '../data/tapanti/dem.bin',
+  '../data/tapanti/relieve.json',
+  '../data/tapanti/relieve.jpg',
+  '../data/tapanti/curvas.json',
+  '../data/tapanti/limites.geojson',
+  '../data/tapanti/meta.json',
+  '../icons/icono-180.png',
+  '../icons/icono-192.png',
+  '../icons/icono-512.png',
+  '../icons/icono-maskable-512.png'
 ];
 
 // Huellas de contenido (primeros 16 caracteres hexadecimales del SHA-256). Las genera tools/huellas.js;
 // la prueba del núcleo falla si alguna no coincide con su archivo.
 // HUELLAS-INICIO
 var HUELLAS = {
-  './': 'ca5782efa769ca26',
-  'index.html': 'ca5782efa769ca26',
-  'manifest.webmanifest': '973a6329698a39b9',
-  'css/estilos.css': 'd401e4c0eaaf1468',
+  './': '9c39a366e86285ab',
+  'index.html': '9c39a366e86285ab',
+  'manifest.webmanifest': '77ab8e804ad7f710',
+  'css/estilos.css': 'a450e08183d9d740',
+  'css/identidad.css': '6f4ab732c56deb7a',
   'js/nucleo.js': 'c58b0856078765fd',
   'js/importar.js': '144976a7b5c008f4',
-  'js/idiomas.js': 'fd038f468faf634b',
+  'js/idiomas.js': 'dd09ae648867b960',
   'js/i18n/en.js': '0b87af635c9b9461',
   'js/i18n/fr.js': 'd6fb987f4fdc918c',
   'js/i18n/de.js': '86449065561aeda9',
@@ -87,38 +89,35 @@ var HUELLAS = {
   'js/i18n/fa.js': 'eb99e77f261dcbc6',
   'js/i18n/ja.js': '819572ac6b2128ca',
   'js/i18n/zh.js': '9375a87e192dfbed',
-  'js/app.js': 'e7714c798cee74f0',
-  'vendor/leaflet/leaflet.js': 'db49d009c841f5ca',
-  'vendor/leaflet/leaflet.css': 'a783710282418482',
-  'vendor/leaflet/images/layers.png': '1dbbe9d028e292f3',
-  'vendor/leaflet/images/layers-2x.png': '066daca850d8ffbe',
-  'vendor/leaflet/images/marker-icon.png': '574c3a5cca85f411',
-  'vendor/leaflet/images/marker-icon-2x.png': '00179c4c1ee830d3',
-  'vendor/leaflet/images/marker-shadow.png': '264f5c640339f042',
-  'data/quetzales/senderos.geojson': 'c2a6ab47a31ac6ea',
-  'data/quetzales/dem.json': '64da168037ca1e5e',
-  'data/quetzales/dem.bin': 'e436c5a9c8bbe8e2',
-  'data/quetzales/relieve.json': 'd32f070864079d31',
-  'data/quetzales/relieve.jpg': 'abe3f212f9e0ec75',
-  'data/quetzales/curvas.json': '7fc20aff7ede27fb',
-  'data/quetzales/limites.geojson': '02f3fb88753ba9a2',
-  'data/quetzales/vias.geojson': 'ed4f4eaa986591b4',
-  'data/quetzales/meta.json': 'cd537c7894373f57',
-  'data/tapanti/senderos.geojson': '82468156c3336e07',
-  'data/tapanti/dem.json': '1405da1f80d87adf',
-  'data/tapanti/dem.bin': '501c74f597b48666',
-  'data/tapanti/relieve.json': 'f898ffd8ea75abd5',
-  'data/tapanti/relieve.jpg': '468f2ca7da0f66ae',
-  'data/tapanti/curvas.json': 'cc8029646c3a69a1',
-  'data/tapanti/limites.geojson': 'd7551eb12ad71ec4',
-  'data/tapanti/meta.json': 'dd10d3c76ff63981',
-  'icons/icono-180.png': 'cf443d1ca023743d',
-  'icons/icono-192.png': 'e7e49785017e4d39',
-  'icons/icono-512.png': '79d3312f69f965ee',
-  'icons/icono-maskable-512.png': '52a82ca87afec626',
-  'arte/escena.svg': '58a9c49ad8a362d0',
-  'arte/baculo.svg': 'b5f4c1d1c2513a1e',
-  'arte/helecho.svg': 'b87e4f8e4da7f4b9'
+  'js/app.js': 'e8fe0fa4dbb7a937',
+  '../vendor/leaflet/leaflet.js': 'db49d009c841f5ca',
+  '../vendor/leaflet/leaflet.css': 'a783710282418482',
+  '../vendor/leaflet/images/layers.png': '1dbbe9d028e292f3',
+  '../vendor/leaflet/images/layers-2x.png': '066daca850d8ffbe',
+  '../vendor/leaflet/images/marker-icon.png': '574c3a5cca85f411',
+  '../vendor/leaflet/images/marker-icon-2x.png': '00179c4c1ee830d3',
+  '../vendor/leaflet/images/marker-shadow.png': '264f5c640339f042',
+  '../data/quetzales/senderos.geojson': 'c2a6ab47a31ac6ea',
+  '../data/quetzales/dem.json': '64da168037ca1e5e',
+  '../data/quetzales/dem.bin': 'e436c5a9c8bbe8e2',
+  '../data/quetzales/relieve.json': 'd32f070864079d31',
+  '../data/quetzales/relieve.jpg': 'abe3f212f9e0ec75',
+  '../data/quetzales/curvas.json': '7fc20aff7ede27fb',
+  '../data/quetzales/limites.geojson': '02f3fb88753ba9a2',
+  '../data/quetzales/vias.geojson': 'ed4f4eaa986591b4',
+  '../data/quetzales/meta.json': 'cd537c7894373f57',
+  '../data/tapanti/senderos.geojson': '82468156c3336e07',
+  '../data/tapanti/dem.json': '1405da1f80d87adf',
+  '../data/tapanti/dem.bin': '501c74f597b48666',
+  '../data/tapanti/relieve.json': 'f898ffd8ea75abd5',
+  '../data/tapanti/relieve.jpg': '468f2ca7da0f66ae',
+  '../data/tapanti/curvas.json': 'cc8029646c3a69a1',
+  '../data/tapanti/limites.geojson': 'd7551eb12ad71ec4',
+  '../data/tapanti/meta.json': 'dd10d3c76ff63981',
+  '../icons/icono-180.png': 'cf443d1ca023743d',
+  '../icons/icono-192.png': 'e7e49785017e4d39',
+  '../icons/icono-512.png': '79d3312f69f965ee',
+  '../icons/icono-maskable-512.png': '52a82ca87afec626'
 };
 // HUELLAS-FIN
 var CLAVE_HUELLAS = 'huellas-guardadas.json'; // se escribe al final: una caché con este registro está completa
@@ -133,14 +132,21 @@ function huellaDe(resp) {
     .then(function (d) { return hex(d).slice(0, 16); });
 }
 
+/** Huellas del visor principal con las claves como las escribe esta copia: 'data/x' → '../data/x' */
+function deLaPrincipal(h) {
+  var o = {};
+  Object.keys(h).forEach(function (k) { if (/^(data|vendor|icons)\//.test(k)) o['../' + k] = h[k]; });
+  return o;
+}
+
 /** Busca, en las versiones guardadas completas, una copia de cada archivo con la misma huella. */
 function copiasPrevias() {
   return caches.keys().then(function (ks) {
-    var previas = ks.filter(function (k) { return k.indexOf('btmm-diseno-app-') === 0 && k !== CACHE_APP; });
+    var previas = ks.filter(function (k) { return (k.indexOf('pnlqd-app-') === 0 || k.indexOf('pnlq-app-') === 0) && k !== CACHE_APP; });
     return Promise.all(previas.map(function (k) {
       return caches.open(k).then(function (c) {
-        return c.match(CLAVE_HUELLAS).then(function (r) {
-          return r ? r.json().then(function (h) { return { cache: c, huellas: h }; }) : null;
+        return c.match(k.indexOf('pnlq-app-') === 0 ? '../' + CLAVE_HUELLAS : CLAVE_HUELLAS).then(function (r) {
+          return r ? r.json().then(function (h) { return { cache: c, huellas: k.indexOf('pnlq-app-') === 0 ? deLaPrincipal(h) : h }; }) : null;
         });
       }).catch(function () { return null; });
     }));
@@ -210,7 +216,7 @@ self.addEventListener('install', function (ev) {
 self.addEventListener('activate', function (ev) {
   ev.waitUntil(caches.keys().then(function (ks) {
     return Promise.all(ks.filter(function (k) {
-      return k.indexOf('btmm-diseno-app-') === 0 && k !== CACHE_APP;
+      return k.indexOf('pnlqd-app-') === 0 && k !== CACHE_APP;
     }).map(function (k) { return caches.delete(k); }));
   }).then(function () { return self.clients.claim(); }));
 });

@@ -12,10 +12,9 @@ window.Idiomas.listo(function () {
   if (IDIOMA === 'ja' || IDIOMA === 'zh') document.querySelectorAll('.e-lista b').forEach(function (b) {
     var n = b.nextSibling; if (n && n.nodeType === 3) n.nodeValue = n.nodeValue.replace(/^\s+/, '');
   });
-  var VERSION = '1.22.0-diseno';
-  /* Copia de prueba: claves propias para no pisar los ajustes del visor oficial (mismo origen). */
-  var CLAVE_AJUSTES = 'btmm-diseno-ajustes';
-  var CLAVE_IMPORTADOS = 'btmm-diseno-importados';
+  var VERSION = '1.22.0-d3';
+  var CLAVE_AJUSTES = 'pnlqd-visor-ajustes';
+  var CLAVE_IMPORTADOS = 'pnlqd-visor-importados';
   var CERCA = 25; // m desde el trazado, independiente de la precisión
   var EDAD_MAX = 30000; // ms antes de quitar la posición del perfil
   var PRECISION_BAJA = 30; // m: por encima se avisa que la ubicación es poco precisa
@@ -187,7 +186,7 @@ window.Idiomas.listo(function () {
     if (!p) p = Object.prototype.hasOwnProperty.call(PARQUES, ajustes.parque) ? ajustes.parque : 'quetzales';
     return p;
   })();
-  var DATOS = 'data/' + parque + '/';
+  var DATOS = '../data/' + parque + '/';
   // La selección guardada es de un sendero del parque anterior: se vuelve a la automática
   if (ajustes.parque && ajustes.parque !== parque) ajustes.seleccion = 'auto';
   ajustes.parque = parque;
@@ -1404,7 +1403,7 @@ window.Idiomas.listo(function () {
     var camino = '';
     for (var i = 0; i < pd.length; i++) camino += (i ? 'L' : 'M') + X(pd[i]).toFixed(1) + ',' + Y(zs[i]).toFixed(1);
     var area = camino + 'L' + X(L).toFixed(1) + ',' + (alto - aba) + 'L' + X(0).toFixed(1) + ',' + (alto - aba) + 'Z';
-    var h = '<defs><linearGradient id="sombra-perfil" x2="0" y2="1"><stop offset="0" stop-color="#53aa75" stop-opacity=".48"/><stop offset="1" stop-color="#53aa75" stop-opacity=".055"/></linearGradient></defs>';
+    var h = '<defs><linearGradient id="sombra-perfil" x2="0" y2="1"><stop offset="0" stop-color="#67a961" stop-opacity=".48"/><stop offset="1" stop-color="#67a961" stop-opacity=".055"/></linearGradient></defs>';
     // Líneas guía de elevación
     var paso = escalaBonita(z1 - z0, alto < 110 ? 2.8 : 3.5);
     for (var zt = Math.ceil(z0 / paso) * paso; zt <= z1; zt += paso) {
@@ -1993,17 +1992,16 @@ window.Idiomas.listo(function () {
   // ── Estado de lo guardado para usar sin conexión ────────────────────────
   // La prueba de precarga contrasta esta lista y la versión con sw.js.
   var CLAVES_OFFLINE = [
-    './', 'index.html', 'manifest.webmanifest', 'css/estilos.css',
+    './', 'index.html', 'manifest.webmanifest', 'css/estilos.css', 'css/identidad.css',
     'js/nucleo.js', 'js/importar.js', 'js/idiomas.js',
-    'js/i18n/en.js', 'js/i18n/fr.js', 'js/i18n/de.js', 'js/i18n/it.js', 'js/i18n/pt.js', 'js/i18n/ru.js', 'js/i18n/he.js', 'js/i18n/ar.js', 'js/i18n/fa.js', 'js/i18n/ja.js', 'js/i18n/zh.js', 'js/app.js', 'vendor/leaflet/leaflet.js',
-    'vendor/leaflet/leaflet.css', 'vendor/leaflet/images/layers.png', 'vendor/leaflet/images/layers-2x.png', 'vendor/leaflet/images/marker-icon.png',
-    'vendor/leaflet/images/marker-icon-2x.png', 'vendor/leaflet/images/marker-shadow.png',
-    'data/quetzales/senderos.geojson', 'data/quetzales/dem.json', 'data/quetzales/dem.bin', 'data/quetzales/relieve.json',
-    'data/quetzales/relieve.jpg', 'data/quetzales/curvas.json', 'data/quetzales/limites.geojson', 'data/quetzales/vias.geojson', 'data/quetzales/meta.json',
-    'data/tapanti/senderos.geojson', 'data/tapanti/dem.json', 'data/tapanti/dem.bin', 'data/tapanti/relieve.json',
-    'data/tapanti/relieve.jpg', 'data/tapanti/curvas.json', 'data/tapanti/limites.geojson', 'data/tapanti/meta.json',
-    'icons/icono-180.png', 'icons/icono-192.png', 'icons/icono-512.png', 'icons/icono-maskable-512.png',
-    'arte/escena.svg', 'arte/baculo.svg', 'arte/helecho.svg'
+    'js/i18n/en.js', 'js/i18n/fr.js', 'js/i18n/de.js', 'js/i18n/it.js', 'js/i18n/pt.js', 'js/i18n/ru.js', 'js/i18n/he.js', 'js/i18n/ar.js', 'js/i18n/fa.js', 'js/i18n/ja.js', 'js/i18n/zh.js', 'js/app.js', '../vendor/leaflet/leaflet.js',
+    '../vendor/leaflet/leaflet.css', '../vendor/leaflet/images/layers.png', '../vendor/leaflet/images/layers-2x.png', '../vendor/leaflet/images/marker-icon.png',
+    '../vendor/leaflet/images/marker-icon-2x.png', '../vendor/leaflet/images/marker-shadow.png',
+    '../data/quetzales/senderos.geojson', '../data/quetzales/dem.json', '../data/quetzales/dem.bin', '../data/quetzales/relieve.json',
+    '../data/quetzales/relieve.jpg', '../data/quetzales/curvas.json', '../data/quetzales/limites.geojson', '../data/quetzales/vias.geojson', '../data/quetzales/meta.json',
+    '../data/tapanti/senderos.geojson', '../data/tapanti/dem.json', '../data/tapanti/dem.bin', '../data/tapanti/relieve.json',
+    '../data/tapanti/relieve.jpg', '../data/tapanti/curvas.json', '../data/tapanti/limites.geojson', '../data/tapanti/meta.json',
+    '../icons/icono-180.png', '../icons/icono-192.png', '../icons/icono-512.png', '../icons/icono-maskable-512.png'
   ];
   function pintarSinConexion(sel) {
     var el = $(sel); if (!el) return;
@@ -2013,8 +2011,8 @@ window.Idiomas.listo(function () {
     el.textContent = T('Revisando lo guardado…'); el.className = 'offline';
     var base = new URL('./', location.href).href;
     caches.keys().then(function (ks) {
-      var app = ks.filter(function (k) { return k === 'btmm-diseno-app-' + VERSION; })[0];
-      var tes = ks.filter(function (k) { return k.indexOf('btmm-diseno-teselas-') === 0; })[0];
+      var app = ks.filter(function (k) { return k === 'pnlqd-app-' + VERSION; })[0];
+      var tes = ks.filter(function (k) { return k.indexOf('pnlqd-teselas-') === 0; })[0];
       return Promise.all([
         app ? caches.open(app).then(function (c) { return c.keys(); }) : [],
         tes ? caches.open(tes).then(function (c) { return c.keys(); }) : [],
@@ -2111,13 +2109,11 @@ window.Idiomas.listo(function () {
     bv.pasos = pasosBienvenida(); bv.paso = 0;
     bv.foco = document.activeElement;
     $('#bienvenida').hidden = false;
-    document.documentElement.classList.remove('arte-fuera');
     pintarBienvenida();
     $('#bv-cuerpo').focus();
   }
   function cerrarBienvenida() {
     $('#bienvenida').hidden = true;
-    if ($('#pantalla-idioma').hidden) document.documentElement.classList.add('arte-fuera');
     if (bv.foco && bv.foco.isConnected) bv.foco.focus();
     bv.foco = null;
     revisarHorario();
@@ -2190,7 +2186,6 @@ window.Idiomas.listo(function () {
     cerrarPaneles();
     $('#pi-lista').innerHTML = htmlIdiomas();
     $('#pantalla-idioma').hidden = false;
-    document.documentElement.classList.remove('arte-fuera');
     var sel = $('#pi-lista button.sel'); if (sel) sel.focus();
     marcarSigueIdioma();
   }
@@ -2200,7 +2195,7 @@ window.Idiomas.listo(function () {
   }
   $('#pantalla-idioma .bv-cuerpo').addEventListener('scroll', marcarSigueIdioma, { passive: true });
   window.addEventListener('resize', function () { if (!$('#pantalla-idioma').hidden) marcarSigueIdioma(); });
-  function cerrarPantallaIdioma() { $('#pantalla-idioma').hidden = true; if ($('#bienvenida').hidden) document.documentElement.classList.add('arte-fuera'); setTimeout(revisarHorario, 0); }
+  function cerrarPantallaIdioma() { $('#pantalla-idioma').hidden = true; setTimeout(revisarHorario, 0); }
   $('#pi-sos').addEventListener('click', function () { cerrarPantallaIdioma(); $('#b-emergencia').click(); });
   $('#pi-lista').addEventListener('click', function (ev) {
     var b = ev.target.closest('button[data-idioma]'); if (!b) return;
@@ -2230,7 +2225,7 @@ window.Idiomas.listo(function () {
   }
   function cambiarIdioma(c, desdeBienvenida) {
     guardarIdioma(c);
-    try { if (!desdeBienvenida) sessionStorage.setItem('btmm-diseno-recarga-version', '1'); } catch (e) { /* sin almacenamiento */ }
+    try { if (!desdeBienvenida) sessionStorage.setItem('pnlqd-recarga-version', '1'); } catch (e) { /* sin almacenamiento */ }
     var q = new URLSearchParams(location.search); q.set('idioma', c);
     location.replace(location.pathname + '?' + q.toString());
   }
@@ -2238,7 +2233,7 @@ window.Idiomas.listo(function () {
   if ('bienvenidaOculta' in ajustes) { delete ajustes.bienvenidaOculta; guardarAjustes(); }
   (function () {
     var q = new URLSearchParams(location.search), trasActualizar = null;
-    try { trasActualizar = sessionStorage.getItem('btmm-diseno-recarga-version'); sessionStorage.removeItem('btmm-diseno-recarga-version'); } catch (e) { /* sin almacenamiento */ }
+    try { trasActualizar = sessionStorage.getItem('pnlqd-recarga-version'); sessionStorage.removeItem('pnlqd-recarga-version'); } catch (e) { /* sin almacenamiento */ }
     // Al abrir: la pantalla de idioma solo si este navegador todavía no guardó un idioma (con ?idioma= ya está
     // elegido) y el idioma del teléfono no está entre los 12 (1.21.0: si está, se abre directo la bienvenida en ese
     // idioma, con el globo destacado para cambiarlo), y la bienvenida solo si todavía no se aceptaron las normas de
@@ -2307,7 +2302,7 @@ window.Idiomas.listo(function () {
 
   // ── Service worker y actualizaciones ────────────────────────────────────
   if ('serviceWorker' in navigator && window.isSecureContext) {
-    navigator.serviceWorker.register('sw.js', { updateViaCache: 'none', scope: './' }).then(function (reg) {
+    navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(function (reg) {
       function ofrecer(w) {
         var b = $('#actualizar'); b.hidden = false;
         b.onclick = function () { w.postMessage('activar'); };
@@ -2340,15 +2335,9 @@ window.Idiomas.listo(function () {
       var txt = listo ? T('Mapa guardado · Listo sin conexión') :
         T('Guardando el visor para usarlo sin conexión: {n} de {t} archivos.', { n: a.hechos, t: a.total });
       ['#pi-descarga', '#bv-descarga'].forEach(function (s) { $(s).textContent = txt; $(s).hidden = false; });
-      document.documentElement.style.setProperty('--avance-descarga', String(a.total ? a.hechos / a.total : 0));
-      document.documentElement.classList.toggle('descargando', !listo);
       if ($('#pantalla-idioma').hidden && $('#bienvenida').hidden && !estado.simulacion && !listo) aviso(txt, 20000);
       clearTimeout(finAvance);
-      if (listo) finAvance = setTimeout(function () {
-        ['#pi-descarga', '#bv-descarga'].forEach(function (s) { $(s).hidden = true; });
-        document.documentElement.classList.remove('descargando');
-        document.documentElement.classList.add('arte-pausa');
-      }, 6000);
+      if (listo) finAvance = setTimeout(function () { ['#pi-descarga', '#bv-descarga'].forEach(function (s) { $(s).hidden = true; }); }, 6000);
     });
     // Solo se recarga al pasar de una versión a otra; la primera instalación (clients.claim) no recarga
     var habiaControlador = !!navigator.serviceWorker.controller, recargando = false;
@@ -2356,33 +2345,10 @@ window.Idiomas.listo(function () {
       if (!habiaControlador) { habiaControlador = true; return; }
       if (recargando) return; recargando = true;
       // Al aplicar una versión nueva (quizá a media caminata) no se repite la bienvenida
-      try { sessionStorage.setItem('btmm-diseno-recarga-version', '1'); } catch (e) { /* sin almacenamiento */ }
+      try { sessionStorage.setItem('pnlqd-recarga-version', '1'); } catch (e) { /* sin almacenamiento */ }
       location.reload();
     });
   }
-  // Animaciones solo en bienvenida y descarga; se pausan con reduced-motion, pestaña oculta o al salir.
-  (function () {
-    var mq = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
-    function reducido() { return !!(mq && mq.matches); }
-    function escenaDocs() {
-      return Array.prototype.map.call(document.querySelectorAll('object.escena-obj'), function (o) {
-        try { return o.contentDocument; } catch (e) { return null; }
-      }).filter(Boolean);
-    }
-    function sincronizarArte() {
-      var pausa = reducido() || document.hidden ||
-        ($('#bienvenida').hidden && $('#pantalla-idioma').hidden && $('#cargando').hidden);
-      document.documentElement.classList.toggle('arte-pausa', pausa);
-      escenaDocs().forEach(function (d) {
-        if (d && d.documentElement) d.documentElement.classList.toggle('pausa', pausa);
-      });
-    }
-    document.addEventListener('visibilitychange', sincronizarArte);
-    if (mq && mq.addEventListener) mq.addEventListener('change', sincronizarArte);
-    document.querySelectorAll('object.escena-obj').forEach(function (o) { o.addEventListener('load', sincronizarArte); });
-    sincronizarArte();
-  })();
-
   window.addEventListener('online', function () { $('#sin-red').hidden = true; });
   window.addEventListener('offline', function () { $('#sin-red').hidden = false; });
   $('#sin-red').hidden = navigator.onLine;
