@@ -45,6 +45,9 @@ const extra = [
   ...(app.match(/var ROTULOS = \{([\s\S]*?)\};/)[1].match(/texto: '([^']*)'/g).map(x => x.slice(8, -1))),
   // Referencias con letra
   ...[...app.matchAll(/referencias: \[([\s\S]*?)\]/g)].flatMap(m => [...m[1].matchAll(/nombre: '([^']*)'/g)].map(x => x[1])),
+  // Texto de aceptación de la bienvenida y datos del personal del parque que se suman en el paso «En el sendero»
+  app.match(/var ACEPTA = '([^']*)'/)[1],
+  ...[...app.matchAll(/personal\.push\('([^']*)'\)/g)].map(m => m[1]),
   // Rótulos importados (se guardan en español)
   'Inicio del trazado', 'Final del trazado', 'Inicio', 'Final'
 ];

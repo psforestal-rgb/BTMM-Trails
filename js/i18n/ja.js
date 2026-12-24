@@ -249,7 +249,6 @@ window.Idiomas.agregar("ja", {
  "Sobre el mapa": "地図上",
  "Solo a 25 m o menos y con GPS de ±30 m o mejor": "トレイルから25 m以内で、GPSの誤差が±30 m以内の場合のみ",
  "Solo desde el cruce con {s}": "{s}との分岐点からのみ",
- "Son el horario, las recomendaciones y lo que no se permite en el {p}.": "{p}の開園時間、来園時の推奨事項、禁止事項です。",
  "su sendero": "そのトレイル",
  "sube {s} m · baja {b} m": "上り{s} m · 下り{b} m",
  "También podés tocar un sendero en el mapa: se elige y muestra los datos de ese punto. En Opciones podés importar un trazado GPX, KML, KMZ o GeoJSON.": "地図上のトレイルをタップすることもできます。トレイルが選ばれ、その地点の情報が表示されます。「設定」ではGPX、KML、KMZ、GeoJSONのトラックをインポートできます。",
@@ -292,7 +291,6 @@ window.Idiomas.agregar("ja", {
  "Posición ficticia que recorre el sendero ida y vuelta; el GPS real no se usa.": "トレイルを往復する模擬的な位置です。実際のGPSは使用していません。",
  "Simulación · Salir ×": "シミュレーション · 終了 ×",
  "SIMULACIÓN: posición ficticia de prueba, no es una ubicación real.": "シミュレーション：テスト用の架空の位置で、実際の現在地ではありません。",
- "Al continuar, confirmás que leíste el horario, las recomendaciones y lo que no se permite en el {p}, y que estás de acuerdo en cumplirlos.": "続行することで、{p}の開園時間、推奨事項、禁止事項を読んだこと、およびそれらを守ることに同意していることを確認します。",
  "Los leí y estoy de acuerdo": "読みました。同意します",
  "Ahorrá batería:": "バッテリーを節約するには、",
  "bajá el brillo y, cuando ya diste tu ubicación, tocá «Detener GPS».": "画面の明るさを下げ、位置を伝え終えたら「GPSを停止」をタップしてください。",
@@ -320,5 +318,11 @@ window.Idiomas.agregar("ja", {
  "B: el final de Barajas, sobre el sendero Ojo de Agua.": "B：Barajasの終点（Ojo de Aguaのトレイル上）。",
  "Al pasar 25 m del final de Ojo de Agua aparece el aviso «Propiedad privada»: desde ahí el camino es privado. Regresá al sendero.": "Ojo de Aguaの終点から25 m以上進むと「私有地」の警告が表示されます。そこから先の道は私有地です。トレイルに戻ってください。",
  "Para tenerlo como aplicación: en Android, abrí el menú del navegador y elegí instalar o agregar a la pantalla principal. En iPhone, en Safari, tocá Compartir y elegí agregar a la pantalla de inicio.": "アプリとして使うには：Androidではブラウザのメニューを開き、インストールまたはホーム画面への追加を選びます。iPhoneではSafariで共有をタップし、ホーム画面への追加を選びます。",
- "En los senderos casi no hay señal telefónica, y algunos proveedores no tienen cobertura en esta zona.": "トレイルでは携帯電話の電波がほとんど入らず、一部の通信会社はこの地域で圏外です。"
+ "En los senderos casi no hay señal telefónica, y algunos proveedores no tienen cobertura en esta zona.": "トレイルでは携帯電話の電波がほとんど入らず、一部の通信会社はこの地域で圏外です。",
+ "Tu visita": "ご来園にあたって",
+ "En el sendero": "トレイルで",
+ "Normas del parque": "公園の規則",
+ "Información del personal del parque": "公園職員からの情報",
+ "Al continuar, confirmás que leíste la información de la visita y las normas del {p}, y que estás de acuerdo en cumplirlas.": "続行することで、{p}の訪問情報と規則を読んだこと、およびそれらを守ることに同意していることを確認します。",
+ "Son el horario, las recomendaciones, las advertencias del sendero y las normas del {p}.": "{p}の開園時間、来園時の推奨事項、トレイルでの注意事項、規則です。"
 });

@@ -249,7 +249,6 @@ window.Idiomas.agregar("pt", {
  "Sobre el mapa": "No mapa",
  "Solo a 25 m o menos y con GPS de ±30 m o mejor": "Só a 25 m ou menos e com GPS de ±30 m ou melhor",
  "Solo desde el cruce con {s}": "Só a partir do cruzamento com {s}",
- "Son el horario, las recomendaciones y lo que no se permite en el {p}.": "São o horário, as recomendações e o que não é permitido no {p}.",
  "su sendero": "sua trilha",
  "sube {s} m · baja {b} m": "sobe {s} m · desce {b} m",
  "También podés tocar un sendero en el mapa: se elige y muestra los datos de ese punto. En Opciones podés importar un trazado GPX, KML, KMZ o GeoJSON.": "Você também pode tocar em uma trilha no mapa: ela é selecionada e mostra os dados desse ponto. Em Opções, você pode importar um trajeto GPX, KML, KMZ ou GeoJSON.",
@@ -292,7 +291,6 @@ window.Idiomas.agregar("pt", {
  "Posición ficticia que recorre el sendero ida y vuelta; el GPS real no se usa.": "Posição fictícia que percorre a trilha na ida e na volta. O GPS real não é usado.",
  "Simulación · Salir ×": "Simulação · Sair ×",
  "SIMULACIÓN: posición ficticia de prueba, no es una ubicación real.": "SIMULAÇÃO: posição fictícia de teste, não é uma localização real.",
- "Al continuar, confirmás que leíste el horario, las recomendaciones y lo que no se permite en el {p}, y que estás de acuerdo en cumplirlos.": "Ao continuar, você confirma que leu o horário, as recomendações e o que não é permitido no {p}, e que concorda em cumpri-los.",
  "Los leí y estoy de acuerdo": "Li e concordo",
  "Ahorrá batería:": "Economize bateria:",
  "bajá el brillo y, cuando ya diste tu ubicación, tocá «Detener GPS».": "diminua o brilho e, depois de informar sua localização, toque em “Parar GPS”.",
@@ -320,5 +318,11 @@ window.Idiomas.agregar("pt", {
  "B: el final de Barajas, sobre el sendero Ojo de Agua.": "B: o final de Barajas, sobre a trilha Ojo de Agua.",
  "Al pasar 25 m del final de Ojo de Agua aparece el aviso «Propiedad privada»: desde ahí el camino es privado. Regresá al sendero.": "Ao passar 25 m do fim da Ojo de Agua, aparece o aviso “Propriedade privada”: dali em diante o caminho é particular. Volte para a trilha.",
  "Para tenerlo como aplicación: en Android, abrí el menú del navegador y elegí instalar o agregar a la pantalla principal. En iPhone, en Safari, tocá Compartir y elegí agregar a la pantalla de inicio.": "Para usá-lo como aplicativo: no Android, abra o menu do navegador e escolha instalar ou adicionar à tela inicial. No iPhone, no Safari, toque em Compartilhar e escolha adicionar à Tela de Início.",
- "En los senderos casi no hay señal telefónica, y algunos proveedores no tienen cobertura en esta zona.": "Nas trilhas quase não há sinal de celular, e algumas operadoras não têm cobertura nesta área."
+ "En los senderos casi no hay señal telefónica, y algunos proveedores no tienen cobertura en esta zona.": "Nas trilhas quase não há sinal de celular, e algumas operadoras não têm cobertura nesta área.",
+ "Tu visita": "Sua visita",
+ "En el sendero": "Na trilha",
+ "Normas del parque": "Normas do parque",
+ "Información del personal del parque": "Informação da equipe do parque",
+ "Al continuar, confirmás que leíste la información de la visita y las normas del {p}, y que estás de acuerdo en cumplirlas.": "Ao continuar, você confirma que leu as informações da visita e as normas do {p}, e que concorda em cumpri-las.",
+ "Son el horario, las recomendaciones, las advertencias del sendero y las normas del {p}.": "São o horário, as recomendações, os avisos sobre as trilhas e as normas do {p}."
 });

@@ -251,7 +251,6 @@ window.Idiomas.agregar("ar", {
  "Sobre el mapa": "على الخريطة",
  "Solo a 25 m o menos y con GPS de ±30 m o mejor": "فقط على بُعد 25 م أو أقل ومع دقة GPS ‎±30 م أو أفضل",
  "Solo desde el cruce con {s}": "فقط من التقاطع مع {s}",
- "Son el horario, las recomendaciones y lo que no se permite en el {p}.": "وهي أوقات الزيارة والتوصيات وما يُمنع في {p}.",
  "su sendero": "مساره",
  "sube {s} m · baja {b} m": "صعود {s} م · نزول {b} م",
  "También podés tocar un sendero en el mapa: se elige y muestra los datos de ese punto. En Opciones podés importar un trazado GPX, KML, KMZ o GeoJSON.": "يمكنك أيضًا الضغط على مسار في الخريطة: يُختار وتظهر بيانات تلك النقطة. في «الخيارات» يمكنك استيراد مسار GPX أو KML أو KMZ أو GeoJSON.",
@@ -294,7 +293,6 @@ window.Idiomas.agregar("ar", {
  "Posición ficticia que recorre el sendero ida y vuelta; el GPS real no se usa.": "موقع افتراضي يسير على المسار ذهابًا وإيابًا؛ لا يُستخدم GPS الحقيقي.",
  "Simulación · Salir ×": "محاكاة · خروج ×",
  "SIMULACIÓN: posición ficticia de prueba, no es una ubicación real.": "محاكاة: موقع افتراضي للاختبار، وليس موقعًا حقيقيًا.",
- "Al continuar, confirmás que leíste el horario, las recomendaciones y lo que no se permite en el {p}, y que estás de acuerdo en cumplirlos.": "بالمتابعة، تؤكد أنك قرأت أوقات الزيارة والتوصيات وما يُمنع في {p}، وأنك توافق على الالتزام بها.",
  "Los leí y estoy de acuerdo": "قرأتها وأوافق عليها",
  "Ahorrá batería:": "وفّر البطارية:",
  "bajá el brillo y, cuando ya diste tu ubicación, tocá «Detener GPS».": "خفّض السطوع، وبعد أن تُبلغ عن موقعك اضغط «إيقاف GPS».",
@@ -322,5 +320,11 @@ window.Idiomas.agregar("ar", {
  "B: el final de Barajas, sobre el sendero Ojo de Agua.": "B: نهاية Barajas، على مسار Ojo de Agua.",
  "Al pasar 25 m del final de Ojo de Agua aparece el aviso «Propiedad privada»: desde ahí el camino es privado. Regresá al sendero.": "عند تجاوز نهاية Ojo de Agua بأكثر من 25 م، يظهر تنبيه «أرض خاصة»: من هناك يصبح الطريق ملكًا خاصًا. عُد إلى المسار.",
  "Para tenerlo como aplicación: en Android, abrí el menú del navegador y elegí instalar o agregar a la pantalla principal. En iPhone, en Safari, tocá Compartir y elegí agregar a la pantalla de inicio.": "لاستخدامه كتطبيق: على Android، افتح قائمة المتصفح واختر التثبيت أو الإضافة إلى الشاشة الرئيسية. على iPhone، في Safari، اضغط على مشاركة واختر الإضافة إلى الشاشة الرئيسية.",
- "En los senderos casi no hay señal telefónica, y algunos proveedores no tienen cobertura en esta zona.": "لا تكاد توجد إشارة هاتفية على المسارات، وبعض مزوّدي الخدمة لا تغطية لهم في هذه المنطقة."
+ "En los senderos casi no hay señal telefónica, y algunos proveedores no tienen cobertura en esta zona.": "لا تكاد توجد إشارة هاتفية على المسارات، وبعض مزوّدي الخدمة لا تغطية لهم في هذه المنطقة.",
+ "Tu visita": "زيارتك",
+ "En el sendero": "على المسار",
+ "Normas del parque": "قواعد المنتزه",
+ "Información del personal del parque": "معلومات من موظفي المنتزه",
+ "Al continuar, confirmás que leíste la información de la visita y las normas del {p}, y que estás de acuerdo en cumplirlas.": "بالمتابعة، تؤكد أنك قرأت معلومات الزيارة والقواعد المعمول بها في {p}، وأنك توافق على الالتزام بها.",
+ "Son el horario, las recomendaciones, las advertencias del sendero y las normas del {p}.": "وهي أوقات الزيارة والتوصيات وتحذيرات المسارات والقواعد المعمول بها في {p}."
 });

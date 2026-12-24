@@ -249,7 +249,6 @@ window.Idiomas.agregar("fr", {
  "Sobre el mapa": "Sur la carte",
  "Solo a 25 m o menos y con GPS de ±30 m o mejor": "Uniquement à 25 m ou moins du sentier et avec une précision GPS de ±30 m ou meilleure",
  "Solo desde el cruce con {s}": "Seulement depuis le croisement avec {s}",
- "Son el horario, las recomendaciones y lo que no se permite en el {p}.": "Ce sont les horaires, les recommandations et ce qui est interdit dans le {p}.",
  "su sendero": "son sentier",
  "sube {s} m · baja {b} m": "montée de {s} m · descente de {b} m",
  "También podés tocar un sendero en el mapa: se elige y muestra los datos de ese punto. En Opciones podés importar un trazado GPX, KML, KMZ o GeoJSON.": "Vous pouvez aussi toucher un sentier sur la carte : il est sélectionné et affiche les données de ce point. Dans Options, vous pouvez importer un tracé GPX, KML, KMZ ou GeoJSON.",
@@ -292,7 +291,6 @@ window.Idiomas.agregar("fr", {
  "Posición ficticia que recorre el sendero ida y vuelta; el GPS real no se usa.": "Position simulée qui se déplace sur le sentier à l’aller et au retour. Le GPS réel n’est pas utilisé.",
  "Simulación · Salir ×": "Simulation · Quitter ×",
  "SIMULACIÓN: posición ficticia de prueba, no es una ubicación real.": "SIMULATION : position fictive de test, ce n’est pas une position réelle.",
- "Al continuar, confirmás que leíste el horario, las recomendaciones y lo que no se permite en el {p}, y que estás de acuerdo en cumplirlos.": "En continuant, vous confirmez avoir lu les horaires, les recommandations et ce qui est interdit dans le {p}, et vous acceptez de les respecter.",
  "Los leí y estoy de acuerdo": "Je les ai lus et j’accepte",
  "Ahorrá batería:": "Économisez la batterie :",
  "bajá el brillo y, cuando ya diste tu ubicación, tocá «Detener GPS».": "baissez la luminosité et, une fois votre position communiquée, touchez « Arrêter le GPS ».",
@@ -320,5 +318,11 @@ window.Idiomas.agregar("fr", {
  "B: el final de Barajas, sobre el sendero Ojo de Agua.": "B : la fin de Barajas, sur le sentier Ojo de Agua.",
  "Al pasar 25 m del final de Ojo de Agua aparece el aviso «Propiedad privada»: desde ahí el camino es privado. Regresá al sendero.": "À plus de 25 m après la fin d’Ojo de Agua, l’avis « Propriété privée » apparaît : à partir de là, le chemin est privé. Revenez sur le sentier.",
  "Para tenerlo como aplicación: en Android, abrí el menú del navegador y elegí instalar o agregar a la pantalla principal. En iPhone, en Safari, tocá Compartir y elegí agregar a la pantalla de inicio.": "Pour l’utiliser comme une application : sur Android, ouvrez le menu du navigateur et choisissez d’installer ou d’ajouter à l’écran d’accueil. Sur iPhone, dans Safari, touchez Partager et choisissez d’ajouter à l’écran d’accueil.",
- "En los senderos casi no hay señal telefónica, y algunos proveedores no tienen cobertura en esta zona.": "Sur les sentiers, il n’y a presque pas de réseau téléphonique, et certains opérateurs n’ont aucune couverture dans cette zone."
+ "En los senderos casi no hay señal telefónica, y algunos proveedores no tienen cobertura en esta zona.": "Sur les sentiers, il n’y a presque pas de réseau téléphonique, et certains opérateurs n’ont aucune couverture dans cette zone.",
+ "Tu visita": "Votre visite",
+ "En el sendero": "Sur le sentier",
+ "Normas del parque": "Règles du parc",
+ "Información del personal del parque": "Information du personnel du parc",
+ "Al continuar, confirmás que leíste la información de la visita y las normas del {p}, y que estás de acuerdo en cumplirlas.": "En continuant, vous confirmez avoir lu les informations sur la visite et les règles du {p}, et vous acceptez de les respecter.",
+ "Son el horario, las recomendaciones, las advertencias del sendero y las normas del {p}.": "Ce sont les horaires, les recommandations, les avertissements sur les sentiers et les règles du {p}."
 });

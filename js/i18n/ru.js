@@ -251,7 +251,6 @@ window.Idiomas.agregar("ru", {
  "Sobre el mapa": "На карте",
  "Solo a 25 m o menos y con GPS de ±30 m o mejor": "Только в пределах 25 м и при точности GPS ±30 м или лучше",
  "Solo desde el cruce con {s}": "Только от развилки с {s}",
- "Son el horario, las recomendaciones y lo que no se permite en el {p}.": "Это часы работы, рекомендации и то, что запрещено в {p}.",
  "su sendero": "его тропой",
  "sube {s} m · baja {b} m": "подъём {s} м · спуск {b} м",
  "También podés tocar un sendero en el mapa: se elige y muestra los datos de ese punto. En Opciones podés importar un trazado GPX, KML, KMZ o GeoJSON.": "Можно также нажать на тропу на карте: она будет выбрана, и появятся данные этой точки. В «Настройках» можно импортировать трек GPX, KML, KMZ или GeoJSON.",
@@ -294,7 +293,6 @@ window.Idiomas.agregar("ru", {
  "Posición ficticia que recorre el sendero ida y vuelta; el GPS real no se usa.": "Имитация положения: точка проходит тропу туда и обратно; настоящий GPS не используется.",
  "Simulación · Salir ×": "Имитация · Выйти ×",
  "SIMULACIÓN: posición ficticia de prueba, no es una ubicación real.": "ИМИТАЦИЯ: это вымышленное местоположение для проверки, а не реальное местоположение.",
- "Al continuar, confirmás que leíste el horario, las recomendaciones y lo que no se permite en el {p}, y que estás de acuerdo en cumplirlos.": "Продолжая, вы подтверждаете, что прочитали часы работы, рекомендации и то, что запрещено в {p}, и согласны их соблюдать.",
  "Los leí y estoy de acuerdo": "Я прочитал(а) и согласен(на)",
  "Ahorrá batería:": "Экономьте заряд:",
  "bajá el brillo y, cuando ya diste tu ubicación, tocá «Detener GPS».": "уменьшите яркость и, когда сообщите своё местоположение, нажмите «Остановить GPS».",
@@ -322,5 +320,11 @@ window.Idiomas.agregar("ru", {
  "B: el final de Barajas, sobre el sendero Ojo de Agua.": "B: конец Barajas на тропе Ojo de Agua.",
  "Al pasar 25 m del final de Ojo de Agua aparece el aviso «Propiedad privada»: desde ahí el camino es privado. Regresá al sendero.": "Если пройти больше 25 м за конец Ojo de Agua, появится предупреждение «Частная территория»: дальше дорога идёт по частной земле. Вернитесь на тропу.",
  "Para tenerlo como aplicación: en Android, abrí el menú del navegador y elegí instalar o agregar a la pantalla principal. En iPhone, en Safari, tocá Compartir y elegí agregar a la pantalla de inicio.": "Чтобы пользоваться им как приложением: на Android откройте меню браузера и выберите установку или добавление на главный экран. На iPhone в Safari нажмите «Поделиться» и выберите добавление на экран «Домой».",
- "En los senderos casi no hay señal telefónica, y algunos proveedores no tienen cobertura en esta zona.": "На тропах почти нет мобильной связи, а у некоторых операторов в этом районе нет покрытия."
+ "En los senderos casi no hay señal telefónica, y algunos proveedores no tienen cobertura en esta zona.": "На тропах почти нет мобильной связи, а у некоторых операторов в этом районе нет покрытия.",
+ "Tu visita": "Ваше посещение",
+ "En el sendero": "На тропе",
+ "Normas del parque": "Правила парка",
+ "Información del personal del parque": "Информация от сотрудников парка",
+ "Al continuar, confirmás que leíste la información de la visita y las normas del {p}, y que estás de acuerdo en cumplirlas.": "Продолжая, вы подтверждаете, что прочитали информацию о посещении и правила, действующие в {p}, и согласны их соблюдать.",
+ "Son el horario, las recomendaciones, las advertencias del sendero y las normas del {p}.": "Это часы работы, рекомендации, предупреждения для троп и правила, действующие в {p}."
 });

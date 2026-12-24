@@ -251,7 +251,6 @@ window.Idiomas.agregar("he", {
  "Sobre el mapa": "על המפה",
  "Solo a 25 m o menos y con GPS de ±30 m o mejor": "רק במרחק של עד 25 מ׳ מהשביל ובדיוק GPS של ‎±30 מ׳ או טוב יותר",
  "Solo desde el cruce con {s}": "רק מהצומת עם {s}",
- "Son el horario, las recomendaciones y lo que no se permite en el {p}.": "אלה שעות הפתיחה, ההמלצות ומה שאסור בתחום {p}.",
  "su sendero": "השביל שלו",
  "sube {s} m · baja {b} m": "עלייה {s} מ׳ · ירידה {b} מ׳",
  "También podés tocar un sendero en el mapa: se elige y muestra los datos de ese punto. En Opciones podés importar un trazado GPX, KML, KMZ o GeoJSON.": "אפשר גם להקיש על שביל במפה: הוא ייבחר ויציג את נתוני הנקודה הזו. ב\"אפשרויות\" אפשר לייבא מסלול GPX, ‏KML, ‏KMZ או GeoJSON.",
@@ -294,7 +293,6 @@ window.Idiomas.agregar("he", {
  "Posición ficticia que recorre el sendero ida y vuelta; el GPS real no se usa.": "מיקום מדומה שעובר לאורך השביל הלוך ושוב; ה-GPS האמיתי אינו בשימוש.",
  "Simulación · Salir ×": "הדמיה · יציאה ×",
  "SIMULACIÓN: posición ficticia de prueba, no es una ubicación real.": "הדמיה: מיקום בדיוני לבדיקה, זה אינו מיקום אמיתי.",
- "Al continuar, confirmás que leíste el horario, las recomendaciones y lo que no se permite en el {p}, y que estás de acuerdo en cumplirlos.": "בבחירה להמשיך אתם מאשרים שקראתם את שעות הפתיחה, את ההמלצות ואת מה שאסור בתחום {p}, ושאתם מסכימים לפעול בהתאם לכל אלה.",
  "Los leí y estoy de acuerdo": "קראתי ואני מסכים/ה",
  "Ahorrá batería:": "חסכו בסוללה:",
  "bajá el brillo y, cuando ya diste tu ubicación, tocá «Detener GPS».": "הנמיכו את הבהירות, ואחרי שמסרתם את המיקום שלכם הקישו \"עצירת GPS\".",
@@ -322,5 +320,11 @@ window.Idiomas.agregar("he", {
  "B: el final de Barajas, sobre el sendero Ojo de Agua.": "B: סוף Barajas, על שביל Ojo de Agua.",
  "Al pasar 25 m del final de Ojo de Agua aparece el aviso «Propiedad privada»: desde ahí el camino es privado. Regresá al sendero.": "כשעוברים יותר מ-25 מ׳ מעבר לסוף Ojo de Agua, מופיעה ההתראה \"שטח פרטי\": משם הדרך פרטית. חזרו לשביל.",
  "Para tenerlo como aplicación: en Android, abrí el menú del navegador y elegí instalar o agregar a la pantalla principal. En iPhone, en Safari, tocá Compartir y elegí agregar a la pantalla de inicio.": "כדי להשתמש בו כאפליקציה: ב-Android, פתחו את תפריט הדפדפן ובחרו בהתקנה או בהוספה למסך הבית. ב-iPhone, ב-Safari, הקישו על שיתוף ובחרו בהוספה למסך הבית.",
- "En los senderos casi no hay señal telefónica, y algunos proveedores no tienen cobertura en esta zona.": "בשבילים כמעט אין קליטה סלולרית, ולחלק מהספקים אין כיסוי באזור הזה."
+ "En los senderos casi no hay señal telefónica, y algunos proveedores no tienen cobertura en esta zona.": "בשבילים כמעט אין קליטה סלולרית, ולחלק מהספקים אין כיסוי באזור הזה.",
+ "Tu visita": "הביקור שלכם",
+ "En el sendero": "בשביל",
+ "Normas del parque": "כללי הפארק",
+ "Información del personal del parque": "מידע מצוות הפארק",
+ "Al continuar, confirmás que leíste la información de la visita y las normas del {p}, y que estás de acuerdo en cumplirlas.": "בבחירה להמשיך אתם מאשרים שקראתם את המידע על הביקור ואת הכללים בתחום {p}, ושאתם מסכימים לפעול לפיהם.",
+ "Son el horario, las recomendaciones, las advertencias del sendero y las normas del {p}.": "אלה שעות הפתיחה, ההמלצות, האזהרות לשבילים והכללים בתחום {p}."
 });

@@ -251,7 +251,6 @@ window.Idiomas.agregar("fa", {
  "Sobre el mapa": "روی نقشه",
  "Solo a 25 m o menos y con GPS de ±30 m o mejor": "فقط در فاصلهٔ 25 متر یا کمتر و با دقت GPS ±30 متر یا بهتر",
  "Solo desde el cruce con {s}": "فقط از تقاطع با {s}",
- "Son el horario, las recomendaciones y lo que no se permite en el {p}.": "شامل ساعات بازدید، توصیه‌ها و مواردی است که در {p} مجاز نیست.",
  "su sendero": "مسیر آن",
  "sube {s} m · baja {b} m": "{s} متر صعود · {b} متر فرود",
  "También podés tocar un sendero en el mapa: se elige y muestra los datos de ese punto. En Opciones podés importar un trazado GPX, KML, KMZ o GeoJSON.": "همچنین می‌توانید روی یک مسیر در نقشه ضربه بزنید تا آن مسیر انتخاب شود و اطلاعات همان نقطه نمایش داده شود. در «گزینه‌ها» می‌توانید یک ترک با قالب GPX، KML، KMZ یا GeoJSON وارد کنید.",
@@ -294,7 +293,6 @@ window.Idiomas.agregar("fa", {
  "Posición ficticia que recorre el sendero ida y vuelta; el GPS real no se usa.": "موقعیتی ساختگی که مسیر را در رفت و برگشت طی می‌کند؛ از GPS واقعی استفاده نمی‌شود.",
  "Simulación · Salir ×": "شبیه‌سازی · خروج ×",
  "SIMULACIÓN: posición ficticia de prueba, no es una ubicación real.": "شبیه‌سازی: موقعیت ساختگی آزمایشی، نه موقعیت واقعی.",
- "Al continuar, confirmás que leíste el horario, las recomendaciones y lo que no se permite en el {p}, y que estás de acuerdo en cumplirlos.": "با ادامه دادن، تأیید می‌کنید که ساعات بازدید، توصیه‌ها و مواردی را که در {p} مجاز نیست خوانده‌اید و با رعایت آن‌ها موافقید.",
  "Los leí y estoy de acuerdo": "خواندم و موافقم",
  "Ahorrá batería:": "در مصرف باتری صرفه‌جویی کنید:",
  "bajá el brillo y, cuando ya diste tu ubicación, tocá «Detener GPS».": "روشنایی صفحه را کم کنید و پس از اعلام موقعیت خود، «توقف GPS» را بزنید.",
@@ -322,5 +320,11 @@ window.Idiomas.agregar("fa", {
  "B: el final de Barajas, sobre el sendero Ojo de Agua.": "B: انتهای Barajas، روی مسیر Ojo de Agua.",
  "Al pasar 25 m del final de Ojo de Agua aparece el aviso «Propiedad privada»: desde ahí el camino es privado. Regresá al sendero.": "وقتی بیش از 25 متر از انتهای Ojo de Agua جلوتر بروید، هشدار «ملک خصوصی» ظاهر می‌شود: از آنجا به بعد راه خصوصی است. به مسیر برگردید.",
  "Para tenerlo como aplicación: en Android, abrí el menú del navegador y elegí instalar o agregar a la pantalla principal. En iPhone, en Safari, tocá Compartir y elegí agregar a la pantalla de inicio.": "برای استفاده به‌صورت برنامه: در Android منوی مرورگر را باز کنید و نصب یا افزودن به صفحهٔ اصلی را انتخاب کنید. در iPhone، در Safari، روی «اشتراک‌گذاری» بزنید و افزودن به صفحهٔ اصلی را انتخاب کنید.",
- "En los senderos casi no hay señal telefónica, y algunos proveedores no tienen cobertura en esta zona.": "در مسیرها تقریباً سیگنال تلفن وجود ندارد و برخی اپراتورها در این منطقه پوشش ندارند."
+ "En los senderos casi no hay señal telefónica, y algunos proveedores no tienen cobertura en esta zona.": "در مسیرها تقریباً سیگنال تلفن وجود ندارد و برخی اپراتورها در این منطقه پوشش ندارند.",
+ "Tu visita": "بازدید شما",
+ "En el sendero": "در مسیر",
+ "Normas del parque": "مقررات پارک",
+ "Información del personal del parque": "اطلاعات از کارکنان پارک",
+ "Al continuar, confirmás que leíste la información de la visita y las normas del {p}, y que estás de acuerdo en cumplirlas.": "با ادامه دادن، تأیید می‌کنید که اطلاعات بازدید و مقررات {p} را خوانده‌اید و با رعایت آن‌ها موافقید.",
+ "Son el horario, las recomendaciones, las advertencias del sendero y las normas del {p}.": "شامل ساعات بازدید، توصیه‌ها، هشدارهای مسیر و مقررات {p} است."
 });

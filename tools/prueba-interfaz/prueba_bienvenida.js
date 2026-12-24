@@ -26,9 +26,9 @@ function abrir(consulta, ajustes, sesion, recarga) {
 const espera = ms => new Promise(r => setTimeout(r, ms));
 const NORMAS = {
   quetzales: { nombre: 'Parque Nacional Los Quetzales', horario: 'Todos los días de 8:00 a. m. a 4:00 p. m. El último ingreso al parque es a las 2:00 p. m.',
-    recomendaciones: 4, prohibiciones: 6, avisos: 1, frases: ['Portar armas de ningún tipo.', 'Cuidar sus pertenencias.', 'no dejemos basura ni huella de nuestra visita.', 'En los senderos casi no hay señal telefónica, y algunos proveedores no tienen cobertura en esta zona.'] },
+    recomendaciones: 4, prohibiciones: 6, avisosSinac: 0, avisosPersonal: 2, frases: ['Portar armas de ningún tipo.', 'Cuidar sus pertenencias.', 'no dejemos basura ni huella de nuestra visita.', 'En los senderos casi no hay señal telefónica, y algunos proveedores no tienen cobertura en esta zona.'] },
   tapanti: { nombre: 'Parque Nacional Tapantí-Macizo de la Muerte', horario: 'De lunes a domingo, de 8:00 a. m. a 4:00 p. m., incluidos los días feriados.',
-    recomendaciones: 2, prohibiciones: 8, avisos: 3, frases: ['Nadar en el río o quebradas.', 'Fumar (Ley N.º 9028).', 'pero no así las parrillas y el carbón.', 'En los senderos casi no hay señal telefónica, y algunos proveedores no tienen cobertura en esta zona.'] }
+    recomendaciones: 2, prohibiciones: 8, avisosSinac: 2, avisosPersonal: 1, frases: ['Nadar en el río o quebradas.', 'Fumar (Ley N.º 9028).', 'pero no así las parrillas y el carbón.', 'En los senderos casi no hay señal telefónica, y algunos proveedores no tienen cobertura en esta zona.'] }
 }[parque];
 (async () => {
   try {
@@ -54,31 +54,43 @@ const NORMAS = {
     assert.ok(t('#bv-cuerpo').includes(NORMAS.horario), 'horario');
     assert.ok($('#bv-cuerpo a[href="https://serviciosenlinea.sinac.go.cr/"]'), 'enlace de compra');
     assert.strictEqual(t('#bv-parque'), 'Paso 1 de 3');
+    // Desde 1.19.0, el paso 1 («Tu visita») trae también las recomendaciones del SINAC
+    assert.strictEqual(t('#bv-cuerpo h2.bv-sub'), 'Tu visita');
+    assert.strictEqual(w.document.querySelectorAll('#bv-cuerpo li').length, NORMAS.recomendaciones);
+    assert.ok(t('#bv-cuerpo').includes('Recomendaciones'));
     assert.ok($('#bv-atras').disabled);
     assert.strictEqual(t('#bv-siguiente'), 'Siguiente');
     const textos = [t('#bv-cuerpo')];
-    // 2) Siguiente: recomendaciones
+    // 2) Siguiente: en el sendero (advertencias del SINAC, datos del personal del parque marcados como tales, SOS)
     $('#bv-siguiente').click();
-    assert.strictEqual(t('#bv-titulo'), 'Recomendaciones');
-    assert.strictEqual(w.document.querySelectorAll('#bv-cuerpo li').length, NORMAS.recomendaciones);
+    assert.strictEqual(t('#bv-titulo'), 'En el sendero');
+    assert.strictEqual(w.document.querySelectorAll('#bv-cuerpo .bv-aviso').length, NORMAS.avisosSinac + NORMAS.avisosPersonal);
+    const origen = [...w.document.querySelectorAll('#bv-cuerpo .bv-aviso .bv-origen')];
+    assert.strictEqual(origen.length, NORMAS.avisosPersonal);
+    assert.ok(origen.every(o => o.textContent === 'Información del personal del parque'));
+    assert.ok(t('#bv-cuerpo').includes('botón rojo SOS'));
+    // La línea de fuente del SINAC solo si el paso trae advertencias del SINAC, y antes de los datos del personal
+    const fuente2 = $('#bv-cuerpo .bv-fuente');
+    assert.strictEqual(!!fuente2, NORMAS.avisosSinac > 0, 'fuente del SINAC en el paso 2');
+    if (fuente2) assert.ok(fuente2.compareDocumentPosition(origen[0]) & w.Node.DOCUMENT_POSITION_FOLLOWING, 'el dato del personal quedó antes de la fuente');
     assert.ok(!$('#bv-atras').disabled);
     textos.push(t('#bv-cuerpo'));
-    // 3) Siguiente: prohibiciones, avisos y botón final
+    // 3) Siguiente: normas del parque y botón final
     $('#bv-siguiente').click();
-    assert.strictEqual(t('#bv-titulo'), 'En el parque no se permite');
+    assert.strictEqual(t('#bv-titulo'), 'Normas del parque');
+    assert.strictEqual(t('#bv-cuerpo h3.bv-sub3'), 'En el parque no se permite');
     assert.strictEqual(w.document.querySelectorAll('#bv-cuerpo li').length, NORMAS.prohibiciones);
-    assert.strictEqual(w.document.querySelectorAll('#bv-cuerpo .bv-aviso').length, NORMAS.avisos);
+    assert.strictEqual(w.document.querySelectorAll('#bv-cuerpo .bv-aviso').length, 0);
     assert.strictEqual(t('#bv-siguiente'), 'Los leí y estoy de acuerdo');
-    assert.ok(t('#bv-cuerpo').includes('botón rojo SOS'));
-    assert.strictEqual(t('#bv-cuerpo .bv-acepta'), 'Al continuar, confirmás que leíste el horario, las recomendaciones y lo que no se permite en el ' + NORMAS.nombre + ', y que estás de acuerdo en cumplirlos.');
+    assert.strictEqual(t('#bv-cuerpo .bv-acepta'), 'Al continuar, confirmás que leíste la información de la visita y las normas del ' + NORMAS.nombre + ', y que estás de acuerdo en cumplirlas.');
     textos.push(t('#bv-cuerpo'));
     const todo = textos.join(' ');
     NORMAS.frases.forEach(f => assert.ok(todo.includes(f), 'falta: ' + f));
-    // Cada paso cita la fuente oficial
-    textos.forEach((x, k) => assert.match(x, /Fuente: página oficial del .* en el sitio del SINAC, consultada el 22 de diciembre de 2026/, 'paso ' + (k + 1) + ' sin fuente'));
+    // Los pasos con texto del SINAC citan la fuente oficial
+    [0, 2].concat(NORMAS.avisosSinac ? [1] : []).forEach(k => assert.match(textos[k], /Fuente: página oficial del .* en el sitio del SINAC, consultada el 22 de diciembre de 2026/, 'paso ' + (k + 1) + ' sin fuente'));
     // Atrás
     $('#bv-atras').click();
-    assert.strictEqual(t('#bv-titulo'), 'Recomendaciones');
+    assert.strictEqual(t('#bv-titulo'), 'En el sendero');
     $('#bv-siguiente').click(); $('#bv-siguiente').click();
     assert.ok($('#bienvenida').hidden, '«Los leí y estoy de acuerdo» no la cerró');
     const aceptado = JSON.parse(w.localStorage.getItem('pnlq-visor-ajustes')).aceptado;
@@ -96,13 +108,15 @@ const NORMAS = {
     assert.strictEqual(t('#bv-titulo'), '¿Conocés los deberes y responsabilidades para ingresar al parque?');
     assert.ok($('#bv-saltar').hidden);
     assert.strictEqual(t('#bv-si'), 'Los leí y estoy de acuerdo'); assert.strictEqual(t('#bv-leer'), 'Leerlos');
-    assert.strictEqual(t('#bv-cuerpo .bv-acepta'), 'Al continuar, confirmás que leíste el horario, las recomendaciones y lo que no se permite en el ' + NORMAS.nombre + ', y que estás de acuerdo en cumplirlos.');
+    assert.strictEqual(t('#bv-cuerpo .bv-acepta'), 'Al continuar, confirmás que leíste la información de la visita y las normas del ' + NORMAS.nombre + ', y que estás de acuerdo en cumplirlas.');
     assert.strictEqual(w.document.activeElement, $('#bv-si'));
-    // «Leerlos» lleva a las recomendaciones (paso 2) y de ahí a lo que no se permite
+    assert.strictEqual(t('#bv-cuerpo p:not(.bv-acepta):not(.bv-traduccion)'), 'Son el horario, las recomendaciones, las advertencias del sendero y las normas del ' + NORMAS.nombre + '.');
+    // «Leerlos» lleva al paso 1 y de ahí, paso a paso, a las normas
     $('#bv-leer').click();
     assert.ok(!$('#bienvenida').classList.contains('pregunta'));
-    assert.strictEqual(t('#bv-titulo'), 'Recomendaciones'); assert.strictEqual(t('#bv-parque'), 'Paso 2 de 3');
-    $('#bv-siguiente').click(); assert.strictEqual(t('#bv-titulo'), 'En el parque no se permite');
+    assert.strictEqual(t('#bv-parque'), 'Paso 1 de 3');
+    $('#bv-siguiente').click(); assert.strictEqual(t('#bv-titulo'), 'En el sendero');
+    $('#bv-siguiente').click(); assert.strictEqual(t('#bv-titulo'), 'Normas del parque');
     $('#bv-siguiente').click(); assert.ok($('#bienvenida').hidden, '«Los leí y estoy de acuerdo» no la cerró tras leer');
     // «Los leí y estoy de acuerdo» en la pregunta va a los senderos
     $('#b-menu').click(); $('#b-bienvenida').click(); $('#bv-saltar').click(); $('#bv-si').click();

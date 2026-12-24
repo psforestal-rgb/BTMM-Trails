@@ -249,7 +249,6 @@ window.Idiomas.agregar("en", {
  "Sobre el mapa": "On the map",
  "Solo a 25 m o menos y con GPS de ±30 m o mejor": "Only within 25 m of the trail and with GPS accuracy of ±30 m or better",
  "Solo desde el cruce con {s}": "Only from the junction with {s}",
- "Son el horario, las recomendaciones y lo que no se permite en el {p}.": "They are the opening hours, the recommendations and what is not allowed in {p}.",
  "su sendero": "its trail",
  "sube {s} m · baja {b} m": "up {s} m · down {b} m",
  "También podés tocar un sendero en el mapa: se elige y muestra los datos de ese punto. En Opciones podés importar un trazado GPX, KML, KMZ o GeoJSON.": "You can also tap a trail on the map: it is selected and shows the data for that point. In Options you can import a GPX, KML, KMZ or GeoJSON track.",
@@ -292,7 +291,6 @@ window.Idiomas.agregar("en", {
  "Posición ficticia que recorre el sendero ida y vuelta; el GPS real no se usa.": "A simulated position moves along the trail and back. The real GPS is not used.",
  "Simulación · Salir ×": "Simulation · Exit ×",
  "SIMULACIÓN: posición ficticia de prueba, no es una ubicación real.": "SIMULATION: test position only, not a real location.",
- "Al continuar, confirmás que leíste el horario, las recomendaciones y lo que no se permite en el {p}, y que estás de acuerdo en cumplirlos.": "By continuing, you confirm that you have read the opening hours, the recommendations and what is not allowed in {p}, and that you agree to comply with them.",
  "Los leí y estoy de acuerdo": "I have read them and I agree",
  "Ahorrá batería:": "Save battery:",
  "bajá el brillo y, cuando ya diste tu ubicación, tocá «Detener GPS».": "lower the brightness and, once you have given your location, tap “Stop GPS”.",
@@ -320,5 +318,11 @@ window.Idiomas.agregar("en", {
  "B: el final de Barajas, sobre el sendero Ojo de Agua.": "B: the end of Barajas, on the Ojo de Agua trail.",
  "Al pasar 25 m del final de Ojo de Agua aparece el aviso «Propiedad privada»: desde ahí el camino es privado. Regresá al sendero.": "When you go more than 25 m past the end of Ojo de Agua, the “Private property” notice appears: from there the path is private. Go back to the trail.",
  "Para tenerlo como aplicación: en Android, abrí el menú del navegador y elegí instalar o agregar a la pantalla principal. En iPhone, en Safari, tocá Compartir y elegí agregar a la pantalla de inicio.": "To use it as an app: on Android, open the browser menu and choose install or add to home screen. On iPhone, in Safari, tap Share and choose add to Home Screen.",
- "En los senderos casi no hay señal telefónica, y algunos proveedores no tienen cobertura en esta zona.": "On the trails there is almost no phone signal, and some providers have no coverage in this area."
+ "En los senderos casi no hay señal telefónica, y algunos proveedores no tienen cobertura en esta zona.": "On the trails there is almost no phone signal, and some providers have no coverage in this area.",
+ "Tu visita": "Your visit",
+ "En el sendero": "On the trail",
+ "Normas del parque": "Park rules",
+ "Información del personal del parque": "Information from park staff",
+ "Al continuar, confirmás que leíste la información de la visita y las normas del {p}, y que estás de acuerdo en cumplirlas.": "By continuing, you confirm that you have read the visit information and the rules of {p}, and that you agree to comply with them.",
+ "Son el horario, las recomendaciones, las advertencias del sendero y las normas del {p}.": "They are the opening hours, the recommendations, the trail warnings and the rules of {p}."
 });

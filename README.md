@@ -76,6 +76,15 @@ Las elevaciones son del modelo de superficie (ver nota arriba).
 - La página se sirve primero desde lo guardado (desde 1.1.0), para que abra al instante con señal débil; las versiones nuevas se ofrecen con el aviso «Hay una versión nueva».
 - Los paneles **Capas** y **Fuentes y método** muestran si todo está guardado, cuántas piezas de OpenStreetMap o de la imagen satelital hay guardadas y si el navegador podría borrar lo guardado por falta de espacio. Instalado en la pantalla de inicio, el visor pide almacenamiento persistente.
 
+## Cambios en 1.19.0: bienvenida en tres pasos según el momento de la visita
+
+- **Tu visita:** bienvenida, horario, entradas y las recomendaciones del SINAC.
+- **En el sendero:** las advertencias del SINAC (Tapantí), con su línea de fuente; después, con la marca «Información del personal del parque», la advertencia de poca señal (los dos parques) y, en Los Quetzales, que pasando el final de Ojo de Agua el camino es propiedad privada; y el botón SOS. En Los Quetzales este paso no tiene texto del SINAC, así que no lleva su línea de fuente.
+- **Normas del parque:** lo que no se permite, el llamado a no dejar basura (Los Quetzales) y la aceptación.
+- No cambia ningún texto del SINAC ni se pasa nada de una categoría a otra: en Los Quetzales, «Transitar solamente por los senderos» y «No alimentar ni tocar los animales» siguen como recomendaciones, como en la página oficial.
+- Texto de aceptación nuevo: «Al continuar, confirmás que leíste la información de la visita y las normas del {parque}, y que estás de acuerdo en cumplirlas.» La firma de las normas aceptadas incluye ese texto, así que se vuelve a pedir la aceptación una vez por parque. «Leerlos» lleva al paso 1.
+- Seis textos nuevos (títulos, la marca, la aceptación y la frase de la pregunta) traducidos por Claude (IA), sin revisión de hablantes. Diccionarios: 319 claves por idioma.
+
 ## Cambios en 1.18.1: advertencia de poca señal telefónica en los dos parques
 
 - En la bienvenida de Los Quetzales y de Tapantí, el paso «En el parque no se permite» suma la advertencia «En los senderos casi no hay señal telefónica, y algunos proveedores no tienen cobertura en esta zona.» El dato lo dio el personal del parque el 23 de diciembre de 2026; no viene de las páginas del SINAC, y por eso va en un campo aparte (`avisosParque`) y «Fuentes y método» lo aclara.

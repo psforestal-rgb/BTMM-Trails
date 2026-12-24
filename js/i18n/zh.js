@@ -249,7 +249,6 @@ window.Idiomas.agregar("zh", {
  "Sobre el mapa": "在地图上",
  "Solo a 25 m o menos y con GPS de ±30 m o mejor": "仅当距步道不超过25米且GPS定位误差在±30米以内时",
  "Solo desde el cruce con {s}": "仅从与{s}的岔路口起",
- "Son el horario, las recomendaciones y lo que no se permite en el {p}.": "包括{p}的开放时间、建议和禁止事项。",
  "su sendero": "所在步道",
  "sube {s} m · baja {b} m": "上升{s}米 · 下降{b}米",
  "También podés tocar un sendero en el mapa: se elige y muestra los datos de ese punto. En Opciones podés importar un trazado GPX, KML, KMZ o GeoJSON.": "您也可以点击地图上的步道：会选中它并显示该点的信息。在“选项”中可以导入GPX、KML、KMZ或GeoJSON轨迹。",
@@ -292,7 +291,6 @@ window.Idiomas.agregar("zh", {
  "Posición ficticia que recorre el sendero ida y vuelta; el GPS real no se usa.": "沿步道往返移动的模拟位置；未使用真实GPS。",
  "Simulación · Salir ×": "模拟 · 退出 ×",
  "SIMULACIÓN: posición ficticia de prueba, no es una ubicación real.": "模拟：测试用的虚拟位置，并非真实位置。",
- "Al continuar, confirmás que leíste el horario, las recomendaciones y lo que no se permite en el {p}, y que estás de acuerdo en cumplirlos.": "继续即表示您确认已阅读{p}的开放时间、建议和禁止事项，并同意遵守。",
  "Los leí y estoy de acuerdo": "我已阅读并同意",
  "Ahorrá batería:": "节省电量：",
  "bajá el brillo y, cuando ya diste tu ubicación, tocá «Detener GPS».": "调低亮度，报出位置后点“停止GPS”。",
@@ -320,5 +318,11 @@ window.Idiomas.agregar("zh", {
  "B: el final de Barajas, sobre el sendero Ojo de Agua.": "B：Barajas终点，位于Ojo de Agua步道上。",
  "Al pasar 25 m del final de Ojo de Agua aparece el aviso «Propiedad privada»: desde ahí el camino es privado. Regresá al sendero.": "越过Ojo de Agua终点25米以上时，会出现“私人土地”提示：从那里起道路属于私人所有。请返回步道。",
  "Para tenerlo como aplicación: en Android, abrí el menú del navegador y elegí instalar o agregar a la pantalla principal. En iPhone, en Safari, tocá Compartir y elegí agregar a la pantalla de inicio.": "要把它当作应用使用：在Android上，打开浏览器菜单，选择安装或添加到主屏幕。在iPhone上，在Safari中点击“分享”，然后选择添加到主屏幕。",
- "En los senderos casi no hay señal telefónica, y algunos proveedores no tienen cobertura en esta zona.": "步道上几乎没有手机信号，部分运营商在该地区没有覆盖。"
+ "En los senderos casi no hay señal telefónica, y algunos proveedores no tienen cobertura en esta zona.": "步道上几乎没有手机信号，部分运营商在该地区没有覆盖。",
+ "Tu visita": "您的参观",
+ "En el sendero": "在步道上",
+ "Normas del parque": "公园规定",
+ "Información del personal del parque": "公园工作人员提供的信息",
+ "Al continuar, confirmás que leíste la información de la visita y las normas del {p}, y que estás de acuerdo en cumplirlas.": "继续即表示您确认已阅读{p}的参观信息和规定，并同意遵守。",
+ "Son el horario, las recomendaciones, las advertencias del sendero y las normas del {p}.": "包括{p}的开放时间、建议、步道注意事项和规定。"
 });

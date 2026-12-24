@@ -12,7 +12,7 @@ window.Idiomas.listo(function () {
   if (IDIOMA === 'ja' || IDIOMA === 'zh') document.querySelectorAll('.e-lista b').forEach(function (b) {
     var n = b.nextSibling; if (n && n.nodeType === 3) n.nodeValue = n.nodeValue.replace(/^\s+/, '');
   });
-  var VERSION = '1.18.1';
+  var VERSION = '1.19.0';
   var CLAVE_AJUSTES = 'pnlq-visor-ajustes';
   var CLAVE_IMPORTADOS = 'pnlq-visor-importados';
   var CERCA = 25; // m desde el trazado, independiente de la precisión
@@ -1958,11 +1958,13 @@ window.Idiomas.listo(function () {
   // ── Bienvenida: mensaje, horario, recomendaciones y prohibiciones oficiales del parque ──
   // Se muestra cada vez que se abre el visor (también al cambiar de parque); se vuelve a abrir desde Opciones. «Ir a los
   // senderos» pregunta antes si se conocen los deberes y responsabilidades de ingreso: «Los leí y estoy de acuerdo» va al mapa y
-  // «Leerlos» a las recomendaciones y lo que no se permite. El SOS de su cabecera abre la ventana de emergencia. No se
+  // «Leerlos» al primer paso de la bienvenida. El SOS de su cabecera abre la ventana de emergencia. No se
   // muestra en simulación, con ?sinbienvenida ni al recargar para aplicar una versión nueva (una vez). Todo el texto viaja
   // con la app: funciona sin señal.
   var BV_COMPRA = 'https://serviciosenlinea.sinac.go.cr/';
   var bv = { paso: 0, pasos: [] };
+  // Texto de aceptación (en español, clave de traducción); forma parte de la firma de las normas aceptadas
+  var ACEPTA = 'Al continuar, confirmás que leíste la información de la visita y las normas del {p}, y que estás de acuerdo en cumplirlas.';
   function pasosBienvenida() {
     var B = PARQUES[parque].bienvenida, lista = function (a) { return '<ul>' + a.map(function (t) { return '<li>' + esc(T(t)) + '</li>'; }).join('') + '</ul>'; };
     var nombre = T(B.nombreLargo);
@@ -1970,17 +1972,30 @@ window.Idiomas.listo(function () {
       esc(T('Si algo cambió, vale lo que diga la administración del parque.')) + ' <a href="' + esc(B.fuente) + '" target="_blank" rel="noopener">' + esc(T('Ver la página')) + '</a></p>';
     // En otro idioma, cada paso dice que es una traducción y que, si hay diferencias, vale el texto en español
     var traduccion = IDIOMA === 'es' ? '' : '<p class="bv-traduccion">' + esc(T('Traducción del texto oficial en español. Si hay diferencias, vale el texto en español.')) + '</p>';
+    // Tres pasos según el momento de la visita (1.19.0): «Tu visita» (horario, entradas y recomendaciones, del SINAC),
+    // «En el sendero» (advertencias del SINAC y datos del personal del parque, marcados como tales, y SOS) y «Normas del
+    // parque» (lo que no se permite, del SINAC, y la aceptación). Un paso sin texto del SINAC no lleva la línea de fuente.
+    var personal = (B.avisosParque || []).slice();
+    if (parque === 'quetzales' && (PARQUES[parque].privados || []).length)
+      personal.push('Al pasar 25 m del final de Ojo de Agua aparece el aviso «Propiedad privada»: desde ahí el camino es privado. Regresá al sendero.');
     return [
       '<h1 id="bv-titulo">' + esc(T('Bienvenido al {p}', { p: nombre })) + '</h1>' + traduccion +
         '<p>' + esc(T('Este visor muestra los senderos del parque, tu ubicación, el perfil altitudinal y la distancia y el tiempo hasta el inicio o el final de cada sendero. Una vez abierto con señal, funciona sin conexión.')) + '</p>' +
+        '<h2 class="bv-sub">' + esc(T('Tu visita')) + '</h2>' +
         '<div class="bv-dato"><b>' + esc(T('Horario')) + '</b>' + esc(T(B.horario)) + '</div>' +
-        '<div class="bv-dato"><b>' + esc(T('Entradas')) + '</b>' + esc(T(B.entradas)) + ' <a href="' + BV_COMPRA + '" target="_blank" rel="noopener">serviciosenlinea.sinac.go.cr</a></div>' + fuente,
-      '<h2 id="bv-titulo">' + esc(T('Recomendaciones')) + '</h2>' + traduccion + lista(B.recomendaciones) + fuente,
-      '<h2 id="bv-titulo">' + esc(T('En el parque no se permite')) + '</h2>' + traduccion + lista(B.prohibiciones) +
-        B.avisos.concat(B.avisosParque || []).map(function (t) { return '<p class="bv-aviso">' + esc(T(t)) + '</p>'; }).join('') +
+        '<div class="bv-dato"><b>' + esc(T('Entradas')) + '</b>' + esc(T(B.entradas)) + ' <a href="' + BV_COMPRA + '" target="_blank" rel="noopener">serviciosenlinea.sinac.go.cr</a></div>' +
+        '<div class="bv-dato"><b>' + esc(T('Recomendaciones')) + '</b>' + lista(B.recomendaciones) + '</div>' + fuente,
+      '<h2 id="bv-titulo">' + esc(T('En el sendero')) + '</h2>' + traduccion +
+        B.avisos.map(function (t) { return '<p class="bv-aviso">' + esc(T(t)) + '</p>'; }).join('') +
+        (B.avisos.length ? fuente : '') +
+        personal.map(function (t) {
+          return '<p class="bv-aviso"><small class="bv-origen">' + esc(T('Información del personal del parque')) + '</small>' + esc(T(t)) + '</p>';
+        }).join('') +
+        '<p>' + esc(T('En caso de emergencia, el botón rojo SOS de arriba te ayuda a llamar al 9-1-1 y a dar tu ubicación.')) + '</p>',
+      '<h2 id="bv-titulo">' + esc(T('Normas del parque')) + '</h2>' + traduccion +
+        '<h3 class="bv-sub3">' + esc(T('En el parque no se permite')) + '</h3>' + lista(B.prohibiciones) +
         (B.cierre ? '<p>' + esc(T(B.cierre)) + '</p>' : '') +
-        '<p>' + esc(T('En caso de emergencia, el botón rojo SOS de arriba te ayuda a llamar al 9-1-1 y a dar tu ubicación.')) + '</p>' +
-        '<p class="bv-acepta">' + esc(T('Al continuar, confirmás que leíste el horario, las recomendaciones y lo que no se permite en el {p}, y que estás de acuerdo en cumplirlos.', { p: T(B.nombreLargo) })) + '</p>' + fuente
+        '<p class="bv-acepta">' + esc(T(ACEPTA, { p: nombre })) + '</p>' + fuente
     ];
   }
   function pintarBienvenida() {
@@ -2001,8 +2016,8 @@ window.Idiomas.listo(function () {
     $('#bv-parque').textContent = T(PARQUES[parque].nombre);
     $('#bv-cuerpo').innerHTML = '<h2 id="bv-titulo">' + esc(T('¿Conocés los deberes y responsabilidades para ingresar al parque?')) + '</h2>' +
       (IDIOMA === 'es' ? '' : '<p class="bv-traduccion">' + esc(T('Esta es una traducción. Si hay diferencias, vale el texto en español.')) + '</p>') +
-      '<p>' + esc(T('Son el horario, las recomendaciones y lo que no se permite en el {p}.', { p: T(PARQUES[parque].bienvenida.nombreLargo) })) + '</p>' +
-      '<p class="bv-acepta">' + esc(T('Al continuar, confirmás que leíste el horario, las recomendaciones y lo que no se permite en el {p}, y que estás de acuerdo en cumplirlos.', { p: T(PARQUES[parque].bienvenida.nombreLargo) })) + '</p>';
+      '<p>' + esc(T('Son el horario, las recomendaciones, las advertencias del sendero y las normas del {p}.', { p: T(PARQUES[parque].bienvenida.nombreLargo) })) + '</p>' +
+      '<p class="bv-acepta">' + esc(T(ACEPTA, { p: T(PARQUES[parque].bienvenida.nombreLargo) })) + '</p>';
     $('#bv-cuerpo').scrollTop = 0;
     $('#bv-si').focus();
   }
@@ -2028,7 +2043,7 @@ window.Idiomas.listo(function () {
   // Aceptación de las normas: se guarda en este navegador, por parque, con una firma del texto oficial en español de
   // la bienvenida. Si ese texto cambia en una versión nueva, la firma cambia y se vuelve a pedir la aceptación.
   function firmaNormas(p) {
-    var s = JSON.stringify(PARQUES[p].bienvenida), h = 5381;
+    var s = JSON.stringify(PARQUES[p].bienvenida) + ACEPTA, h = 5381;
     for (var i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0;
     return (h >>> 0).toString(36);
   }
@@ -2046,7 +2061,7 @@ window.Idiomas.listo(function () {
     } catch (e) { /* sin almacenamiento: se volverá a pedir la próxima vez */ }
     cerrarBienvenida();
   }
-  $('#bv-leer').addEventListener('click', function () { bv.paso = 1; pintarBienvenida(); $('#bv-cuerpo').focus(); });
+  $('#bv-leer').addEventListener('click', function () { bv.paso = 0; pintarBienvenida(); $('#bv-cuerpo').focus(); });
   $('#bv-sos').addEventListener('click', function () { cerrarBienvenida(); $('#b-emergencia').click(); });
   // Escape no se salta la pregunta: la muestra
   document.addEventListener('keydown', function (ev) {

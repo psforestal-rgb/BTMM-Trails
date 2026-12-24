@@ -85,7 +85,7 @@ const NOMBRES = /^(Ojo de Agua|Barajas|Zeledonia|Principal|Mirador|Oropéndola|P
       }
       assert.ok(t('#bv-cuerpo').includes(dic[c]['Portar armas de ningún tipo.']), c + ': norma sin traducir');
       // Texto de aceptación y botón traducidos, en el último paso y en la pregunta de «Ir directo»
-      const acepta = dic[c]['Al continuar, confirmás que leíste el horario, las recomendaciones y lo que no se permite en el {p}, y que estás de acuerdo en cumplirlos.'].replace('{p}', dic[c]['Parque Nacional Los Quetzales']);
+      const acepta = dic[c]['Al continuar, confirmás que leíste la información de la visita y las normas del {p}, y que estás de acuerdo en cumplirlas.'].replace('{p}', dic[c]['Parque Nacional Los Quetzales']);
       assert.strictEqual(t('#bv-cuerpo .bv-acepta'), acepta, c + ': texto de aceptación');
       assert.strictEqual(t('#bv-siguiente'), dic[c]['Los leí y estoy de acuerdo']);
       $('#bv-saltar').click();
