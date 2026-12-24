@@ -60,6 +60,10 @@ function leer(r) { return fs.readFileSync(path.join(raiz, r), 'utf8'); }
   ['.chip', '.hoja', '#mapa', '.sos', '#b-ubicacion', '.botonera'].forEach(function (s) {
     animados.forEach(function (a) { assert.ok(a.indexOf(s) === -1, 'animación en ' + s); });
   });
+  // Las reglas de tamaño y de reflejo tocan solo el dibujo exterior: aplicadas a los dibujos anidados los moverían o los
+  // sacarían de la escena (pasó con el árabe en 1.22.0-d2)
+  assert.ok(!/\.(bv-escena|fauna-pie) svg\b/.test(css), 'una regla toca también los dibujos anidados');
+  assert.ok(!/border-left/.test(css), 'usar border-inline-start para que funcione en idiomas de derecha a izquierda');
   ok('fuera de los buscadores, ' + animados.length + ' animaciones solo en la escena y la descarga, todas apagadas con «reducir movimiento»');
 
   // 5. El service worker de la copia junto al del visor principal, en el mismo sitio y con la misma Cache Storage

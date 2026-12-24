@@ -13,7 +13,7 @@ var huellas = require('./huellas.js');
 var raiz = path.join(__dirname, '..');
 var dest = path.join(raiz, 'diseno');
 var fuente = path.join(__dirname, 'diseno');
-var SUFIJO_VERSION = '-d2'; // cambia la versión de la copia cuando cambia el diseño sin cambiar el visor (-d2: colibrí entero a 360 px)
+var SUFIJO_VERSION = '-d3'; // cambia la versión de la copia cuando cambia el diseño sin cambiar el visor (-d2: colibrí entero a 360 px; -d3: escena reflejada bien en árabe, hebreo y persa)
 
 function leer(rel) { return fs.readFileSync(path.join(raiz, rel), 'utf8'); }
 function leerFuente(n) { return fs.readFileSync(path.join(fuente, n), 'utf8'); }
