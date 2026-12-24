@@ -324,5 +324,10 @@ window.Idiomas.agregar("fr", {
  "Normas del parque": "Règles du parc",
  "Información del personal del parque": "Information du personnel du parc",
  "Al continuar, confirmás que leíste la información de la visita y las normas del {p}, y que estás de acuerdo en cumplirlas.": "En continuant, vous confirmez avoir lu les informations sur la visite et les règles du {p}, et vous acceptez de les respecter.",
- "Son el horario, las recomendaciones, las advertencias del sendero y las normas del {p}.": "Ce sont les horaires, les recommandations, les avertissements sur les sentiers et les règles du {p}."
+ "Son el horario, las recomendaciones, las advertencias del sendero y las normas del {p}.": "Ce sont les horaires, les recommandations, les avertissements sur les sentiers et les règles du {p}.",
+ "El último ingreso al parque es a las {h}: faltan {t}.": "Il reste {t} avant la dernière entrée dans le parc, à {h}.",
+ "Ya pasó la hora del último ingreso al parque ({h}).": "L’heure de la dernière entrée dans le parc est passée ({h}).",
+ "A las {h} cierra el parque. A tu ritmo, la salida está a ≈ {t}.": "Le parc ferme à {h}. À votre rythme, la sortie est à ≈ {t}.",
+ "A tu ritmo llegarías a la salida después del cierre ({h}). La salida está a ≈ {t}.": "À votre rythme, vous atteindriez la sortie après la fermeture ({h}). La sortie est à ≈ {t}.",
+ "El parque ya cerró ({h}). La salida está a ≈ {t}.": "Le parc est déjà fermé ({h}). La sortie est à ≈ {t}."
 });

@@ -326,5 +326,10 @@ window.Idiomas.agregar("he", {
  "Normas del parque": "כללי הפארק",
  "Información del personal del parque": "מידע מצוות הפארק",
  "Al continuar, confirmás que leíste la información de la visita y las normas del {p}, y que estás de acuerdo en cumplirlas.": "בבחירה להמשיך אתם מאשרים שקראתם את המידע על הביקור ואת הכללים בתחום {p}, ושאתם מסכימים לפעול לפיהם.",
- "Son el horario, las recomendaciones, las advertencias del sendero y las normas del {p}.": "אלה שעות הפתיחה, ההמלצות, האזהרות לשבילים והכללים בתחום {p}."
+ "Son el horario, las recomendaciones, las advertencias del sendero y las normas del {p}.": "אלה שעות הפתיחה, ההמלצות, האזהרות לשבילים והכללים בתחום {p}.",
+ "El último ingreso al parque es a las {h}: faltan {t}.": "נותרו {t} עד הכניסה האחרונה לפארק, בשעה {h}.",
+ "Ya pasó la hora del último ingreso al parque ({h}).": "שעת הכניסה האחרונה לפארק כבר עברה ({h}).",
+ "A las {h} cierra el parque. A tu ritmo, la salida está a ≈ {t}.": "הפארק נסגר בשעה {h}. בקצב שלכם, היציאה במרחק ≈ {t}.",
+ "A tu ritmo llegarías a la salida después del cierre ({h}). La salida está a ≈ {t}.": "בקצב שלכם תגיעו ליציאה אחרי שעת הסגירה ({h}). היציאה במרחק ≈ {t}.",
+ "El parque ya cerró ({h}). La salida está a ≈ {t}.": "הפארק כבר נסגר ({h}). היציאה במרחק ≈ {t}."
 });

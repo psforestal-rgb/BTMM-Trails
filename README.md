@@ -76,6 +76,16 @@ Las elevaciones son del modelo de superficie (ver nota arriba).
 - La página se sirve primero desde lo guardado (desde 1.1.0), para que abra al instante con señal débil; las versiones nuevas se ofrecen con el aviso «Hay una versión nueva».
 - Los paneles **Capas** y **Fuentes y método** muestran si todo está guardado, cuántas piezas de OpenStreetMap o de la imagen satelital hay guardadas y si el navegador podría borrar lo guardado por falta de espacio. Instalado en la pantalla de inicio, el visor pide almacenamiento persistente.
 
+## Cambios en 1.20.0: avisos según la hora del último ingreso y del cierre
+
+- El visor usa la hora de Costa Rica (UTC−6, sin horario de verano), calculada con el reloj del teléfono, aunque el teléfono esté en otra zona horaria. Si el reloj del teléfono está mal, el aviso también.
+- Horas tomadas del horario oficial de cada parque en la página del SINAC (la misma de la bienvenida), guardadas aparte en `PARQUES.<parque>.horas` para no cambiar la firma de las normas aceptadas (no se vuelve a pedir la aceptación). Los Quetzales: cierre 4:00 p. m. y último ingreso 2:00 p. m. Tapantí: cierre 4:00 p. m.; su página no da hora de último ingreso, así que ahí no hay ese aviso.
+- **Fuera de un sendero** (solo Los Quetzales): desde las 1:30 p. m., «El último ingreso al parque es a las 2:00 p. m.: faltan {t}.»; desde las 2:00 p. m. y hasta el cierre, «Ya pasó la hora del último ingreso al parque (2:00 p. m.).»
+- **Sobre un sendero** (con GPS y ubicación válida), con el tiempo a la salida más rápida a tu ritmo, el mismo de la hoja: si llegarías a la salida a 30 min o menos del cierre, «A las 4:00 p. m. cierra el parque. A tu ritmo, la salida está a ≈ {t}.»; si llegarías después del cierre, «A tu ritmo llegarías a la salida después del cierre (4:00 p. m.). La salida está a ≈ {t}.»; y después del cierre, «El parque ya cerró (4:00 p. m.). La salida está a ≈ {t}.»
+- Cada aviso sale una sola vez por sesión, 15 s en la línea de avisos de abajo (se cierra al tocarlo). No sale con la pantalla de idioma o la bienvenida abiertas; se revisa con cada lectura del GPS, al cerrar esas pantallas y cada minuto.
+- La hora sale con el formato de cada idioma (2:00 p. m., 2:00 PM, 14:00). Cinco textos nuevos traducidos por Claude (IA), sin revisión de hablantes. Diccionarios: 324 claves por idioma.
+- Prueba nueva: `prueba_horario.js` (Los Quetzales y Tapantí, en español, inglés y árabe, con el proceso en la zona horaria de Tokio).
+
 ## Cambios en 1.19.0: bienvenida en tres pasos según el momento de la visita
 
 - **Tu visita:** bienvenida, horario, entradas y las recomendaciones del SINAC.
@@ -470,4 +480,5 @@ node prueba_privado.js "$(cd ../.. && pwd)"
 node prueba_toque.js "$(cd ../.. && pwd)"
 node prueba_idiomas.js "$(cd ../.. && pwd)"
 node prueba_accesibilidad.js "$(cd ../.. && pwd)"
+node prueba_horario.js "$(cd ../.. && pwd)"
 ```

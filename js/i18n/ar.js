@@ -326,5 +326,10 @@ window.Idiomas.agregar("ar", {
  "Normas del parque": "قواعد المنتزه",
  "Información del personal del parque": "معلومات من موظفي المنتزه",
  "Al continuar, confirmás que leíste la información de la visita y las normas del {p}, y que estás de acuerdo en cumplirlas.": "بالمتابعة، تؤكد أنك قرأت معلومات الزيارة والقواعد المعمول بها في {p}، وأنك توافق على الالتزام بها.",
- "Son el horario, las recomendaciones, las advertencias del sendero y las normas del {p}.": "وهي أوقات الزيارة والتوصيات وتحذيرات المسارات والقواعد المعمول بها في {p}."
+ "Son el horario, las recomendaciones, las advertencias del sendero y las normas del {p}.": "وهي أوقات الزيارة والتوصيات وتحذيرات المسارات والقواعد المعمول بها في {p}.",
+ "El último ingreso al parque es a las {h}: faltan {t}.": "يتبقى {t} على آخر دخول إلى المنتزه، في الساعة {h}.",
+ "Ya pasó la hora del último ingreso al parque ({h}).": "انقضى موعد آخر دخول إلى المنتزه ({h}).",
+ "A las {h} cierra el parque. A tu ritmo, la salida está a ≈ {t}.": "يُغلق المنتزه في الساعة {h}. بوتيرتك، يبعد المخرج ≈ {t}.",
+ "A tu ritmo llegarías a la salida después del cierre ({h}). La salida está a ≈ {t}.": "بوتيرتك ستصل إلى المخرج بعد موعد الإغلاق ({h}). يبعد المخرج ≈ {t}.",
+ "El parque ya cerró ({h}). La salida está a ≈ {t}.": "أُغلق المنتزه بالفعل ({h}). يبعد المخرج ≈ {t}."
 });

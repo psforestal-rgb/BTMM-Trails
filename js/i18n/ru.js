@@ -326,5 +326,10 @@ window.Idiomas.agregar("ru", {
  "Normas del parque": "Правила парка",
  "Información del personal del parque": "Информация от сотрудников парка",
  "Al continuar, confirmás que leíste la información de la visita y las normas del {p}, y que estás de acuerdo en cumplirlas.": "Продолжая, вы подтверждаете, что прочитали информацию о посещении и правила, действующие в {p}, и согласны их соблюдать.",
- "Son el horario, las recomendaciones, las advertencias del sendero y las normas del {p}.": "Это часы работы, рекомендации, предупреждения для троп и правила, действующие в {p}."
+ "Son el horario, las recomendaciones, las advertencias del sendero y las normas del {p}.": "Это часы работы, рекомендации, предупреждения для троп и правила, действующие в {p}.",
+ "El último ingreso al parque es a las {h}: faltan {t}.": "До последнего входа в парк, в {h}, осталось {t}.",
+ "Ya pasó la hora del último ingreso al parque ({h}).": "Время последнего входа в парк уже прошло ({h}).",
+ "A las {h} cierra el parque. A tu ritmo, la salida está a ≈ {t}.": "Парк закрывается в {h}. В вашем темпе до выхода ≈ {t}.",
+ "A tu ritmo llegarías a la salida después del cierre ({h}). La salida está a ≈ {t}.": "В вашем темпе вы дойдёте до выхода уже после закрытия ({h}). До выхода ≈ {t}.",
+ "El parque ya cerró ({h}). La salida está a ≈ {t}.": "Парк уже закрыт ({h}). До выхода ≈ {t}."
 });

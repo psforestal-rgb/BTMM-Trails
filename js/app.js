@@ -12,7 +12,7 @@ window.Idiomas.listo(function () {
   if (IDIOMA === 'ja' || IDIOMA === 'zh') document.querySelectorAll('.e-lista b').forEach(function (b) {
     var n = b.nextSibling; if (n && n.nodeType === 3) n.nodeValue = n.nodeValue.replace(/^\s+/, '');
   });
-  var VERSION = '1.19.0';
+  var VERSION = '1.20.0';
   var CLAVE_AJUSTES = 'pnlq-visor-ajustes';
   var CLAVE_IMPORTADOS = 'pnlq-visor-importados';
   var CERCA = 25; // m desde el trazado, independiente de la precisión
@@ -129,6 +129,8 @@ window.Idiomas.listo(function () {
       // Barajas más el tramo de Ojo de Agua desde el empalme hasta su inicio. Al pasar de un sendero al otro por un
       // empalme, el visor sigue al sendero nuevo (también con la selección fija) y conserva el ritmo medido.
       circuito: { senderos: ['Ojo de Agua', 'Barajas'], salida: { sendero: 'Ojo de Agua', extremo: 'inicio' } },
+      // Horas del horario oficial (página del SINAC, la misma de la bienvenida), para los avisos según la hora
+      horas: { cierra: '16:00', ultimoIngreso: '14:00' },
       // Extremos donde el camino sigue por propiedad privada: se avisa al pasar más de CERCA m de ese extremo
       // (dato del personal del parque, 22 dic. 2026)
       privados: [{ sendero: 'Ojo de Agua', extremo: 'fin' }] },
@@ -153,6 +155,8 @@ window.Idiomas.listo(function () {
         avisosParque: ['En los senderos casi no hay señal telefónica, y algunos proveedores no tienen cobertura en esta zona.'],
         cierre: '',
         fuente: 'https://www.sinac.go.cr/es/ac/accvc/pntpmm/paginas/default.aspx' },
+      // Horas del horario oficial (página del SINAC): la página no da una hora de último ingreso
+      horas: { cierra: '16:00' },
       ext: { oeste: -83.805, este: -83.755, sur: 9.715, norte: 9.780 },
       trazados: 'Los senderos vienen de recorridos de GPS Garmin grabados el 17 de agosto de 2022 (archivo «senderos», ' +
         'CRTM05), convertidos a WGS84. Se unieron los tramos de cada grabación y se quitaron las paradas, las idas y ' +
@@ -1214,6 +1218,7 @@ window.Idiomas.listo(function () {
     $('#chk-elev-archivo').checked = !!s.usaElevArchivo;
     $('#h-borrar').hidden = s.oficial;
     dibujarPerfil();
+    revisarHorario();
   }
 
   // ── Flecha hacia la salida más rápida ───────────────────────────────────
@@ -1881,6 +1886,43 @@ window.Idiomas.listo(function () {
   }
   $('#aviso').addEventListener('click', function () { $('#aviso').hidden = true; });
 
+  // ── Avisos según la hora (1.20.0) ───────────────────────────────────────
+  // Con el horario oficial de cada parque (PARQUES.<p>.horas) y la hora de Costa Rica (UTC−6, sin horario de verano),
+  // calculada con el reloj del teléfono, sea cual sea su zona horaria. Cada aviso sale una sola vez por sesión:
+  // - Fuera de un sendero (sin ubicación válida sobre él), solo donde hay último ingreso: desde 30 min antes, cuánto
+  //   falta para el último ingreso; después y hasta el cierre, que ya pasó esa hora.
+  // - Sobre un sendero, con el tiempo a la salida más rápida a tu ritmo: si llegarías a la salida a 30 min o menos del
+  //   cierre, la hora del cierre y el tiempo a la salida; si llegarías después del cierre, que es así; y después del
+  //   cierre (hasta la medianoche), que el parque ya cerró y cuánto falta a la salida.
+  // No sale con la bienvenida o la pantalla de idioma abiertas: se vuelve a revisar al minuto.
+  var AVISO_HORA_MARGEN = 30, avisosHora = {};
+  function minutosCR(t) { return Math.floor(((t / 60000 - 360) % 1440 + 1440) % 1440); }
+  function aMinutos(hhmm) { var p = hhmm.split(':'); return +p[0] * 60 + +p[1]; }
+  function fmtHora(min) {
+    return new Date(Date.UTC(2000, 0, 1, Math.floor(min / 60), min % 60)).toLocaleTimeString(I.locale(), { hour: 'numeric', minute: '2-digit', timeZone: 'UTC' });
+  }
+  function revisarHorario() {
+    var H = PARQUES[parque] && PARQUES[parque].horas;
+    if (!H || !$('#bienvenida').hidden || !$('#pantalla-idioma').hidden) return;
+    var ahora = minutosCR(Date.now()), cierra = aMinutos(H.cierra), f = estado.salidaRapida;
+    var una = function (k, texto) { if (avisosHora[k]) return; avisosHora[k] = true; aviso(texto, 15000); };
+    if (ubicacionValida() && f && f.valor) {
+      var hasta = f.valor.tiempo === null ? null : f.valor.tiempo / 60;
+      var t = f.valor.tiempo === null ? N.fmtDist(f.valor.distancia) : N.fmtTiempo(f.valor.tiempo);
+      if (ahora >= cierra) una('cerrado', T('El parque ya cerró ({h}). La salida está a ≈ {t}.', { h: fmtHora(cierra), t: t }));
+      else if (hasta !== null && ahora + hasta > cierra) una('tarde', T('A tu ritmo llegarías a la salida después del cierre ({h}). La salida está a ≈ {t}.', { h: fmtHora(cierra), t: t }));
+      else if (hasta !== null && ahora + hasta >= cierra - AVISO_HORA_MARGEN) una('cierre', T('A las {h} cierra el parque. A tu ritmo, la salida está a ≈ {t}.', { h: fmtHora(cierra), t: t }));
+      return;
+    }
+    if (!H.ultimoIngreso) return;
+    var ingreso = aMinutos(H.ultimoIngreso);
+    if (ahora >= ingreso - AVISO_HORA_MARGEN && ahora < ingreso)
+      una('ingreso', T('El último ingreso al parque es a las {h}: faltan {t}.', { t: N.fmtTiempo((ingreso - ahora) * 60), h: fmtHora(ingreso) }));
+    else if (ahora >= ingreso && ahora < cierra)
+      una('ingresoPaso', T('Ya pasó la hora del último ingreso al parque ({h}).', { h: fmtHora(ingreso) }));
+  }
+  setInterval(revisarHorario, 60000);
+
   // ── Información ─────────────────────────────────────────────────────────
   function pintarInfo() {
     var m = estado.meta || {};
@@ -2033,6 +2075,7 @@ window.Idiomas.listo(function () {
     $('#bienvenida').hidden = true;
     if (bv.foco && bv.foco.isConnected) bv.foco.focus();
     bv.foco = null;
+    revisarHorario();
   }
   $('#bv-siguiente').addEventListener('click', function () {
     if (bv.paso < bv.pasos.length - 1) { bv.paso++; pintarBienvenida(); $('#bv-cuerpo').focus(); } else aceptarNormas();
@@ -2095,7 +2138,7 @@ window.Idiomas.listo(function () {
     $('#pantalla-idioma').hidden = false;
     var sel = $('#pi-lista button.sel'); if (sel) sel.focus();
   }
-  function cerrarPantallaIdioma() { $('#pantalla-idioma').hidden = true; }
+  function cerrarPantallaIdioma() { $('#pantalla-idioma').hidden = true; setTimeout(revisarHorario, 0); }
   $('#pi-sos').addEventListener('click', function () { cerrarPantallaIdioma(); $('#b-emergencia').click(); });
   $('#pi-lista').addEventListener('click', function (ev) {
     var b = ev.target.closest('button[data-idioma]'); if (!b) return;
@@ -2239,5 +2282,5 @@ window.Idiomas.listo(function () {
   $('#sin-red').hidden = navigator.onLine;
 
   // Exponer para depuración
-  window.VisorPNLQ = { estado: estado, mapa: mapa, ajustes: ajustes, parque: parque, PARQUES: PARQUES };
+  window.VisorPNLQ = { estado: estado, mapa: mapa, ajustes: ajustes, parque: parque, PARQUES: PARQUES, revisarHorario: revisarHorario };
 });

@@ -324,5 +324,10 @@ window.Idiomas.agregar("en", {
  "Normas del parque": "Park rules",
  "Información del personal del parque": "Information from park staff",
  "Al continuar, confirmás que leíste la información de la visita y las normas del {p}, y que estás de acuerdo en cumplirlas.": "By continuing, you confirm that you have read the visit information and the rules of {p}, and that you agree to comply with them.",
- "Son el horario, las recomendaciones, las advertencias del sendero y las normas del {p}.": "They are the opening hours, the recommendations, the trail warnings and the rules of {p}."
+ "Son el horario, las recomendaciones, las advertencias del sendero y las normas del {p}.": "They are the opening hours, the recommendations, the trail warnings and the rules of {p}.",
+ "El último ingreso al parque es a las {h}: faltan {t}.": "{t} left until the last entry to the park, at {h}.",
+ "Ya pasó la hora del último ingreso al parque ({h}).": "The last entry time for the park has passed ({h}).",
+ "A las {h} cierra el parque. A tu ritmo, la salida está a ≈ {t}.": "The park closes at {h}. At your pace, the exit is ≈ {t} away.",
+ "A tu ritmo llegarías a la salida después del cierre ({h}). La salida está a ≈ {t}.": "At your pace you would reach the exit after closing time ({h}). The exit is ≈ {t} away.",
+ "El parque ya cerró ({h}). La salida está a ≈ {t}.": "The park has already closed ({h}). The exit is ≈ {t} away."
 });

@@ -326,5 +326,10 @@ window.Idiomas.agregar("fa", {
  "Normas del parque": "مقررات پارک",
  "Información del personal del parque": "اطلاعات از کارکنان پارک",
  "Al continuar, confirmás que leíste la información de la visita y las normas del {p}, y que estás de acuerdo en cumplirlas.": "با ادامه دادن، تأیید می‌کنید که اطلاعات بازدید و مقررات {p} را خوانده‌اید و با رعایت آن‌ها موافقید.",
- "Son el horario, las recomendaciones, las advertencias del sendero y las normas del {p}.": "شامل ساعات بازدید، توصیه‌ها، هشدارهای مسیر و مقررات {p} است."
+ "Son el horario, las recomendaciones, las advertencias del sendero y las normas del {p}.": "شامل ساعات بازدید، توصیه‌ها، هشدارهای مسیر و مقررات {p} است.",
+ "El último ingreso al parque es a las {h}: faltan {t}.": "تا آخرین ورود به پارک، ساعت {h}، {t} مانده است.",
+ "Ya pasó la hora del último ingreso al parque ({h}).": "ساعت آخرین ورود به پارک گذشته است ({h}).",
+ "A las {h} cierra el parque. A tu ritmo, la salida está a ≈ {t}.": "پارک ساعت {h} بسته می‌شود. با سرعت شما، تا خروجی ≈ {t} راه است.",
+ "A tu ritmo llegarías a la salida después del cierre ({h}). La salida está a ≈ {t}.": "با سرعت شما بعد از ساعت بسته شدن ({h}) به خروجی می‌رسید. تا خروجی ≈ {t} راه است.",
+ "El parque ya cerró ({h}). La salida está a ≈ {t}.": "پارک بسته شده است ({h}). تا خروجی ≈ {t} راه است."
 });

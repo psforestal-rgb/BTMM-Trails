@@ -324,5 +324,10 @@ window.Idiomas.agregar("zh", {
  "Normas del parque": "公园规定",
  "Información del personal del parque": "公园工作人员提供的信息",
  "Al continuar, confirmás que leíste la información de la visita y las normas del {p}, y que estás de acuerdo en cumplirlas.": "继续即表示您确认已阅读{p}的参观信息和规定，并同意遵守。",
- "Son el horario, las recomendaciones, las advertencias del sendero y las normas del {p}.": "包括{p}的开放时间、建议、步道注意事项和规定。"
+ "Son el horario, las recomendaciones, las advertencias del sendero y las normas del {p}.": "包括{p}的开放时间、建议、步道注意事项和规定。",
+ "El último ingreso al parque es a las {h}: faltan {t}.": "距离公园最后入园时间（{h}）还有{t}。",
+ "Ya pasó la hora del último ingreso al parque ({h}).": "公园最后入园时间（{h}）已过。",
+ "A las {h} cierra el parque. A tu ritmo, la salida está a ≈ {t}.": "公园{h}关闭。按您的速度，到出口约需{t}。",
+ "A tu ritmo llegarías a la salida después del cierre ({h}). La salida está a ≈ {t}.": "按您的速度，您将在闭园时间（{h}）之后到达出口。到出口约需{t}。",
+ "El parque ya cerró ({h}). La salida está a ≈ {t}.": "公园已关闭（{h}）。到出口约需{t}。"
 });

@@ -324,5 +324,10 @@ window.Idiomas.agregar("ja", {
  "Normas del parque": "公園の規則",
  "Información del personal del parque": "公園職員からの情報",
  "Al continuar, confirmás que leíste la información de la visita y las normas del {p}, y que estás de acuerdo en cumplirlas.": "続行することで、{p}の訪問情報と規則を読んだこと、およびそれらを守ることに同意していることを確認します。",
- "Son el horario, las recomendaciones, las advertencias del sendero y las normas del {p}.": "{p}の開園時間、来園時の推奨事項、トレイルでの注意事項、規則です。"
+ "Son el horario, las recomendaciones, las advertencias del sendero y las normas del {p}.": "{p}の開園時間、来園時の推奨事項、トレイルでの注意事項、規則です。",
+ "El último ingreso al parque es a las {h}: faltan {t}.": "公園の最終入園（{h}）まであと{t}です。",
+ "Ya pasó la hora del último ingreso al parque ({h}).": "公園の最終入園時刻（{h}）を過ぎました。",
+ "A las {h} cierra el parque. A tu ritmo, la salida está a ≈ {t}.": "公園は{h}に閉まります。あなたのペースで出口まで約{t}です。",
+ "A tu ritmo llegarías a la salida después del cierre ({h}). La salida está a ≈ {t}.": "あなたのペースでは、閉園時刻（{h}）を過ぎてから出口に着きます。出口まで約{t}です。",
+ "El parque ya cerró ({h}). La salida está a ≈ {t}.": "公園はすでに閉まっています（{h}）。出口まで約{t}です。"
 });
