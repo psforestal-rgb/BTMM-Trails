@@ -2002,7 +2002,8 @@ window.Idiomas.listo(function () {
     'data/quetzales/relieve.jpg', 'data/quetzales/curvas.json', 'data/quetzales/limites.geojson', 'data/quetzales/vias.geojson', 'data/quetzales/meta.json',
     'data/tapanti/senderos.geojson', 'data/tapanti/dem.json', 'data/tapanti/dem.bin', 'data/tapanti/relieve.json',
     'data/tapanti/relieve.jpg', 'data/tapanti/curvas.json', 'data/tapanti/limites.geojson', 'data/tapanti/meta.json',
-    'icons/icono-180.png', 'icons/icono-192.png', 'icons/icono-512.png', 'icons/icono-maskable-512.png'
+    'icons/icono-180.png', 'icons/icono-192.png', 'icons/icono-512.png', 'icons/icono-maskable-512.png',
+    'arte/escena.svg', 'arte/baculo.svg', 'arte/helecho.svg'
   ];
   function pintarSinConexion(sel) {
     var el = $(sel); if (!el) return;
@@ -2110,11 +2111,13 @@ window.Idiomas.listo(function () {
     bv.pasos = pasosBienvenida(); bv.paso = 0;
     bv.foco = document.activeElement;
     $('#bienvenida').hidden = false;
+    document.documentElement.classList.remove('arte-fuera');
     pintarBienvenida();
     $('#bv-cuerpo').focus();
   }
   function cerrarBienvenida() {
     $('#bienvenida').hidden = true;
+    if ($('#pantalla-idioma').hidden) document.documentElement.classList.add('arte-fuera');
     if (bv.foco && bv.foco.isConnected) bv.foco.focus();
     bv.foco = null;
     revisarHorario();
@@ -2187,6 +2190,7 @@ window.Idiomas.listo(function () {
     cerrarPaneles();
     $('#pi-lista').innerHTML = htmlIdiomas();
     $('#pantalla-idioma').hidden = false;
+    document.documentElement.classList.remove('arte-fuera');
     var sel = $('#pi-lista button.sel'); if (sel) sel.focus();
     marcarSigueIdioma();
   }
@@ -2196,7 +2200,7 @@ window.Idiomas.listo(function () {
   }
   $('#pantalla-idioma .bv-cuerpo').addEventListener('scroll', marcarSigueIdioma, { passive: true });
   window.addEventListener('resize', function () { if (!$('#pantalla-idioma').hidden) marcarSigueIdioma(); });
-  function cerrarPantallaIdioma() { $('#pantalla-idioma').hidden = true; setTimeout(revisarHorario, 0); }
+  function cerrarPantallaIdioma() { $('#pantalla-idioma').hidden = true; if ($('#bienvenida').hidden) document.documentElement.classList.add('arte-fuera'); setTimeout(revisarHorario, 0); }
   $('#pi-sos').addEventListener('click', function () { cerrarPantallaIdioma(); $('#b-emergencia').click(); });
   $('#pi-lista').addEventListener('click', function (ev) {
     var b = ev.target.closest('button[data-idioma]'); if (!b) return;
@@ -2336,9 +2340,15 @@ window.Idiomas.listo(function () {
       var txt = listo ? T('Mapa guardado · Listo sin conexión') :
         T('Guardando el visor para usarlo sin conexión: {n} de {t} archivos.', { n: a.hechos, t: a.total });
       ['#pi-descarga', '#bv-descarga'].forEach(function (s) { $(s).textContent = txt; $(s).hidden = false; });
+      document.documentElement.style.setProperty('--avance-descarga', String(a.total ? a.hechos / a.total : 0));
+      document.documentElement.classList.toggle('descargando', !listo);
       if ($('#pantalla-idioma').hidden && $('#bienvenida').hidden && !estado.simulacion && !listo) aviso(txt, 20000);
       clearTimeout(finAvance);
-      if (listo) finAvance = setTimeout(function () { ['#pi-descarga', '#bv-descarga'].forEach(function (s) { $(s).hidden = true; }); }, 6000);
+      if (listo) finAvance = setTimeout(function () {
+        ['#pi-descarga', '#bv-descarga'].forEach(function (s) { $(s).hidden = true; });
+        document.documentElement.classList.remove('descargando');
+        document.documentElement.classList.add('arte-pausa');
+      }, 6000);
     });
     // Solo se recarga al pasar de una versión a otra; la primera instalación (clients.claim) no recarga
     var habiaControlador = !!navigator.serviceWorker.controller, recargando = false;
@@ -2350,6 +2360,29 @@ window.Idiomas.listo(function () {
       location.reload();
     });
   }
+  // Animaciones solo en bienvenida y descarga; se pausan con reduced-motion, pestaña oculta o al salir.
+  (function () {
+    var mq = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
+    function reducido() { return !!(mq && mq.matches); }
+    function escenaDocs() {
+      return Array.prototype.map.call(document.querySelectorAll('object.escena-obj'), function (o) {
+        try { return o.contentDocument; } catch (e) { return null; }
+      }).filter(Boolean);
+    }
+    function sincronizarArte() {
+      var pausa = reducido() || document.hidden ||
+        ($('#bienvenida').hidden && $('#pantalla-idioma').hidden && $('#cargando').hidden);
+      document.documentElement.classList.toggle('arte-pausa', pausa);
+      escenaDocs().forEach(function (d) {
+        if (d && d.documentElement) d.documentElement.classList.toggle('pausa', pausa);
+      });
+    }
+    document.addEventListener('visibilitychange', sincronizarArte);
+    if (mq && mq.addEventListener) mq.addEventListener('change', sincronizarArte);
+    document.querySelectorAll('object.escena-obj').forEach(function (o) { o.addEventListener('load', sincronizarArte); });
+    sincronizarArte();
+  })();
+
   window.addEventListener('online', function () { $('#sin-red').hidden = true; });
   window.addEventListener('offline', function () { $('#sin-red').hidden = false; });
   $('#sin-red').hidden = navigator.onLine;

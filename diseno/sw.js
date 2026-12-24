@@ -59,20 +59,23 @@ var ARCHIVOS = [
   'icons/icono-180.png',
   'icons/icono-192.png',
   'icons/icono-512.png',
-  'icons/icono-maskable-512.png'
+  'icons/icono-maskable-512.png',
+  'arte/escena.svg',
+  'arte/baculo.svg',
+  'arte/helecho.svg'
 ];
 
 // Huellas de contenido (primeros 16 caracteres hexadecimales del SHA-256). Las genera tools/huellas.js;
 // la prueba del núcleo falla si alguna no coincide con su archivo.
 // HUELLAS-INICIO
 var HUELLAS = {
-  './': 'e57b12e13699a712',
-  'index.html': 'e57b12e13699a712',
-  'manifest.webmanifest': 'e3a146da6d33541c',
-  'css/estilos.css': '2a98436c9b64342c',
+  './': 'ca5782efa769ca26',
+  'index.html': 'ca5782efa769ca26',
+  'manifest.webmanifest': '973a6329698a39b9',
+  'css/estilos.css': 'd401e4c0eaaf1468',
   'js/nucleo.js': 'c58b0856078765fd',
   'js/importar.js': '144976a7b5c008f4',
-  'js/idiomas.js': '2ca87ff2010d1eba',
+  'js/idiomas.js': 'fd038f468faf634b',
   'js/i18n/en.js': '0b87af635c9b9461',
   'js/i18n/fr.js': 'd6fb987f4fdc918c',
   'js/i18n/de.js': '86449065561aeda9',
@@ -84,7 +87,7 @@ var HUELLAS = {
   'js/i18n/fa.js': 'eb99e77f261dcbc6',
   'js/i18n/ja.js': '819572ac6b2128ca',
   'js/i18n/zh.js': '9375a87e192dfbed',
-  'js/app.js': '7ffc2b0109a0d031',
+  'js/app.js': 'e7714c798cee74f0',
   'vendor/leaflet/leaflet.js': 'db49d009c841f5ca',
   'vendor/leaflet/leaflet.css': 'a783710282418482',
   'vendor/leaflet/images/layers.png': '1dbbe9d028e292f3',
@@ -112,7 +115,10 @@ var HUELLAS = {
   'icons/icono-180.png': 'cf443d1ca023743d',
   'icons/icono-192.png': 'e7e49785017e4d39',
   'icons/icono-512.png': '79d3312f69f965ee',
-  'icons/icono-maskable-512.png': '52a82ca87afec626'
+  'icons/icono-maskable-512.png': '52a82ca87afec626',
+  'arte/escena.svg': '58a9c49ad8a362d0',
+  'arte/baculo.svg': 'b5f4c1d1c2513a1e',
+  'arte/helecho.svg': 'b87e4f8e4da7f4b9'
 };
 // HUELLAS-FIN
 var CLAVE_HUELLAS = 'huellas-guardadas.json'; // se escribe al final: una caché con este registro está completa
