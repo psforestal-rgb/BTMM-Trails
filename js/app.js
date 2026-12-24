@@ -149,6 +149,8 @@ window.Idiomas.listo(function () {
           'Botar basura.'],
         avisos: ['Los senderos Principal y Mirador están en una zona de alto riesgo ante eventos naturales: por eso o por falta de personal pueden cerrarse en cualquier momento, si así lo considera la administración.',
           'No ingresar a las zonas de acceso restringido. No permanecer en las zonas de deslizamiento o de alto riesgo.'],
+        // Advertencia que no viene de la página del SINAC: la dio el personal del parque (23-dic-2026)
+        avisosParque: ['En los senderos casi no hay señal telefónica, y algunos proveedores no tienen cobertura en esta zona.'],
         cierre: '',
         fuente: 'https://www.sinac.go.cr/es/ac/accvc/pntpmm/paginas/default.aspx' },
       ext: { oeste: -83.805, este: -83.755, sur: 9.715, norte: 9.780 },

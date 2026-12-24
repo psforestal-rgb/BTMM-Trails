@@ -66,8 +66,8 @@ var ARCHIVOS = [
 // la prueba del núcleo falla si alguna no coincide con su archivo.
 // HUELLAS-INICIO
 var HUELLAS = {
-  './': '8df39874431ad138',
-  'index.html': '8df39874431ad138',
+  './': '19fac0dbd5722c38',
+  'index.html': '19fac0dbd5722c38',
   'manifest.webmanifest': 'e3a146da6d33541c',
   'css/estilos.css': 'ef69b60fb82dd484',
   'js/nucleo.js': 'c16165721df292bd',
@@ -84,7 +84,7 @@ var HUELLAS = {
   'js/i18n/fa.js': 'd2694ef9fc354da9',
   'js/i18n/ja.js': 'aabd3206a3aea5f2',
   'js/i18n/zh.js': '7c0b77ee090c5c5e',
-  'js/app.js': 'abdc0fa420e5b929',
+  'js/app.js': '67785cd2e8bc761e',
   'vendor/leaflet/leaflet.js': 'db49d009c841f5ca',
   'vendor/leaflet/leaflet.css': 'a783710282418482',
   'vendor/leaflet/images/layers.png': '1dbbe9d028e292f3',

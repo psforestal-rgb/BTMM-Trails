@@ -76,10 +76,10 @@ Las elevaciones son del modelo de superficie (ver nota arriba).
 - La página se sirve primero desde lo guardado (desde 1.1.0), para que abra al instante con señal débil; las versiones nuevas se ofrecen con el aviso «Hay una versión nueva».
 - Los paneles **Capas** y **Fuentes y método** muestran si todo está guardado, cuántas piezas de OpenStreetMap o de la imagen satelital hay guardadas y si el navegador podría borrar lo guardado por falta de espacio. Instalado en la pantalla de inicio, el visor pide almacenamiento persistente.
 
-## Cambios en 1.18.1: advertencia de poca señal telefónica en Los Quetzales
+## Cambios en 1.18.1: advertencia de poca señal telefónica en los dos parques
 
-- En la bienvenida de Los Quetzales, el paso «En el parque no se permite» suma la advertencia «En los senderos casi no hay señal telefónica, y algunos proveedores no tienen cobertura en esta zona.» El dato lo dio el personal del parque el 23 de diciembre de 2026; no viene de la página del SINAC, y por eso va en un campo aparte (`avisosParque`) y «Fuentes y método» lo aclara. Tapantí no cambia.
-- Como cambia el texto de la bienvenida de Los Quetzales, a quien ya la había aceptado se le vuelve a pedir la aceptación una vez.
+- En la bienvenida de Los Quetzales y de Tapantí, el paso «En el parque no se permite» suma la advertencia «En los senderos casi no hay señal telefónica, y algunos proveedores no tienen cobertura en esta zona.» El dato lo dio el personal del parque el 23 de diciembre de 2026; no viene de las páginas del SINAC, y por eso va en un campo aparte (`avisosParque`) y «Fuentes y método» lo aclara.
+- Como cambia el texto de la bienvenida de cada parque, a quien ya la había aceptado se le vuelve a pedir la aceptación una vez en cada parque.
 - La traducción a los 11 idiomas la hizo Claude (IA) y no la revisaron hablantes. Diccionarios: 315 claves por idioma.
 
 ## Cambios en 1.18.0: mejoras de la revisión de uso y accesibilidad de 1.17.1
