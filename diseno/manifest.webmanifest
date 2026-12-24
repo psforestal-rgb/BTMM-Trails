@@ -1,0 +1,19 @@
+{
+  "name": "Senderos PN Los Quetzales y PN Tapantí",
+  "short_name": "Senderos PN",
+  "description": "Visor de los senderos de los parques nacionales Los Quetzales y Tapantí con ubicación, perfil altitudinal, distancias y tiempos estimados. Funciona sin conexión.",
+  "lang": "es-CR",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#174733",
+  "theme_color": "#174733",
+  "categories": ["travel", "navigation", "sports"],
+  "icons": [
+    { "src": "icons/icono-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icono-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icono-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
