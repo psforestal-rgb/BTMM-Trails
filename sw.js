@@ -153,15 +153,25 @@ function copiasPrevias(actual) {
 
 function guardarArchivo(c, u, previas) {
   var esperada = HUELLAS[u];
-  function descargar() {
-    // ?h= cambia con el contenido: evita que una copia vieja de la red (CDN) o del navegador reemplace la nueva
-    return fetch(new Request(u + '?h=' + esperada, { cache: 'reload' })).then(function (r) {
+  function bajar(peticion) {
+    return fetch(peticion).then(function (r) {
       if (!r.ok) throw new Error('Precarga fallida: ' + u + ' (' + r.status + ')');
-      return huellaDe(r).then(function (h) {
-        if (h !== esperada) throw new Error('Contenido inesperado: ' + u);
-        estadistica.descargados++;
-        return c.put(u, r);
-      });
+      return huellaDe(r).then(function (h) { return { r: r, bien: h === esperada }; });
+    });
+  }
+  function descargar() {
+    // Primero la dirección normal, que la página acaba de pedir: en la primera visita suele estar en la caché HTTP del
+    // navegador y no se vuelve a bajar (1.23.0; antes cada archivo se pedía otra vez con ?h=, unos 850 KB repetidos).
+    // Si esa copia no coincide con la huella (una versión vieja en el navegador o en la CDN) o falla, se pide como
+    // antes: ?h= cambia con el contenido y cache: 'reload' va a la red.
+    return bajar(u).catch(function () { return { bien: false }; }).then(function (x) {
+      if (x.bien) return x;
+      estadistica.segundaPeticion++;
+      return bajar(new Request(u + '?h=' + esperada, { cache: 'reload' }));
+    }).then(function (x) {
+      if (!x.bien) throw new Error('Contenido inesperado: ' + u);
+      estadistica.descargados++;
+      return c.put(u, x.r);
     });
   }
   var fuentes = previas.filter(function (p) { return p.huellas[u] === esperada; });
@@ -182,7 +192,7 @@ function guardarArchivo(c, u, previas) {
   return probar(0);
 }
 
-var estadistica = { descargados: 0, reutilizados: 0 };
+var estadistica = { descargados: 0, reutilizados: 0, segundaPeticion: 0 };
 
 /**
  * Avance de la instalación (1.21.0): a cada página abierta, cuántos archivos de ARCHIVOS ya quedaron guardados.

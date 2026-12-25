@@ -56,7 +56,7 @@ function crearCaches(opc) {
 // ── Red simulada con caché HTTP del navegador (la que llenó la página) ──
 // red.http: conjunto de rutas que la página ya pidió con su dirección normal (sin consulta)
 // red.viejo: rutas cuya copia HTTP es de una versión anterior (contenido distinto)
-// red.fallar: rutas que fallan por la red una vez (corte de señal)
+// red.fallar: rutas sin señal durante todo el intento (corte de señal)
 function cargarSW(caches, red, mensajes) {
   var oyentes = {}, swURL = new URL('sw.js', BASE);
   var self = {
@@ -80,7 +80,7 @@ function cargarSW(caches, red, mensajes) {
       }
       if (p.cache === 'only-if-cached') return Promise.resolve(new Response('', { status: 504 }));
       red.pedidos.push(rel + u.search);
-      if (red.fallar && red.fallar.has(rel)) { red.fallar.delete(rel); return Promise.reject(new TypeError('sin red (simulado)')); }
+      if (red.fallar && red.fallar.has(rel)) return Promise.reject(new TypeError('sin red (simulado)'));
       if (red.caida) return Promise.reject(new TypeError('sin red'));
       var b; try { b = fs.readFileSync(path.join(raiz, rel)); } catch (e) { return Promise.resolve(new Response('', { status: 404 })); }
       red.bytes += bytesHTTP(rel);

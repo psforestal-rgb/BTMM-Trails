@@ -5,7 +5,8 @@
 // una versión anterior sin registro de huellas (1.6.6 o antes) obliga a bajar todo. Desde 1.23.0 también: que «completo»
 // solo se anuncia después de escribir y releer el registro, que una falla al escribirlo no deja la copia como completa,
 // que un intento interrumpido se reanuda sin volver a bajar lo que ya quedó bien guardado, y que una copia dañada a
-// medias se vuelve a bajar.
+// medias se vuelve a bajar; y que se pide primero la dirección normal (caché HTTP del navegador) y, si su contenido no
+// coincide con la huella, la dirección con ?h= desde la red.
 // Uso: node tools/prueba_sw.js
 'use strict';
 var fs = require('fs'), path = require('path'), os = require('os'), vm = require('vm'), assert = require('assert');
@@ -84,8 +85,10 @@ function cargarSW(carpeta, caches, red, mensajes, rutaSW) {
       if (red.caida) return Promise.reject(new TypeError('sin red'));
       var rel = decodeURIComponent(u.pathname.slice(new URL(BASE).pathname.length));
       if (!rel || /\/$/.test(rel)) rel += 'index.html'; // una carpeta se sirve con su index.html, como en GitHub Pages
-      // Corte de señal en un archivo dado (una vez)
-      if (red.cortar && red.cortar.has(rel)) { red.cortar.delete(rel); return Promise.reject(new TypeError('sin red (simulado)')); }
+      // Sin señal para un archivo dado durante este intento (todas sus peticiones fallan)
+      if (red.cortar && red.cortar.has(rel)) return Promise.reject(new TypeError('sin red (simulado)'));
+      // Copia vieja en la caché HTTP del navegador o en la CDN, solo para la dirección sin ?h= (1.23.0)
+      if (!u.search && red.viejoPlano && red.viejoPlano[rel]) return Promise.resolve(new Response(red.viejoPlano[rel], { status: 200 }));
       var b = red.alterar && red.alterar[rel] ? red.alterar[rel] : null;
       try { b = b || fs.readFileSync(path.join(carpeta, rel)); } catch (e) { return Promise.resolve(new Response('', { status: 404 })); }
       return Promise.resolve(new Response(b, { status: 200 }));
@@ -133,11 +136,12 @@ function ok(t) { resultados.push(t); console.log('ok   ' + t); }
   var v1 = path.join(tmp, 'v1'); copiar(v1);
   var caches = crearCaches();
 
-  // 1. Primera instalación: se baja todo, con la huella en la consulta
+  // 1. Primera instalación: se baja todo, una vez cada archivo. Desde 1.23.0 se pide la dirección normal (la misma que
+  // pidió la página, que el navegador suele tener en su caché HTTP) y se comprueba su huella
   var red1 = { pedidos: [] }, avances = [], sw1 = cargarSW(v1, caches, red1, avances);
   await sw1.instalar(); await new Promise(function (r) { setTimeout(r, 50); }); await sw1.activar();
   assert.strictEqual(red1.pedidos.length, archivos.length - 1); // './' e 'index.html' se bajan una vez
-  red1.pedidos.forEach(function (p) { assert.ok(/\?h=[0-9a-f]{16}$/.test(p), p); });
+  red1.pedidos.forEach(function (p) { assert.ok(!/\?/.test(p), p); });
   var v1nombre = nombreApp(caches); assert.strictEqual(v1nombre.length, 1);
   var c1 = caches.tiendas.get(v1nombre[0]);
   assert.ok(c1.m.has(BASE + 'huellas-guardadas.json'));
@@ -153,6 +157,18 @@ function ok(t) { resultados.push(t); console.log('ok   ' + t); }
   assert.strictEqual(completos.length, 1, 'avisos de copia completa: ' + completos.length);
   assert.strictEqual(avances[avances.length - 1].avance.completo, true, 'el último aviso no es el de copia completa');
   ok('el aviso de copia completa sale una vez, al final, con el registro de huellas escrito');
+
+  // 1a. La dirección normal da una copia vieja (caché HTTP o CDN): ese archivo se vuelve a pedir con ?h= y reload, y la
+  // copia guardada es la correcta; los demás se pidieron una sola vez
+  var cViejo = crearCaches(), viejo = 'js/app.js';
+  var redViejo = { pedidos: [], viejoPlano: { 'js/app.js': '// app.js de otra versión\n', 'data/quetzales/dem.bin': Buffer.from([1, 2, 3]) } };
+  await cargarSW(v1, cViejo, redViejo).instalar();
+  var repetidos = redViejo.pedidos.filter(function (p) { return /\?h=[0-9a-f]{16}$/.test(p); }).map(function (p) { return p.replace(/\?.*$/, '').replace('/BTMM-Trails/', ''); }).sort();
+  assert.deepStrictEqual(repetidos, ['data/quetzales/dem.bin', viejo]);
+  assert.strictEqual(redViejo.pedidos.length, archivos.length - 1 + 2);
+  var cv = cViejo.tiendas.get(nombreApp(cViejo)[0]);
+  for (var y of ['data/quetzales/dem.bin', viejo]) assert.ok(cv.m.get(BASE + y).b.equals(fs.readFileSync(path.join(v1, y))), 'quedó la copia vieja: ' + y);
+  ok('una copia vieja en la dirección normal no entra: se vuelve a pedir con ?h= y queda la correcta');
 
   // 1b. Falla la escritura del registro final (por ejemplo, sin espacio): la instalación falla, nunca se anuncia
   // completa y la copia no queda marcada como completa (antes de 1.23.0 se anunciaba «47 de 47» igual)
