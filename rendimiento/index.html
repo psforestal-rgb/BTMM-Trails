@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="es-CR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Senderos · PN Los Quetzales y PN Tapantí</title>
+<meta name="description" content="Visor de los senderos de los parques nacionales Los Quetzales y Tapantí con ubicación, perfil altitudinal, distancias y tiempos estimados. Funciona sin conexión.">
+<meta name="theme-color" content="#174733">
+<meta name="robots" content="noindex, nofollow">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="../icons/icono-192.png" type="image/png">
+<link rel="apple-touch-icon" href="../icons/icono-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Senderos PN">
+<link rel="stylesheet" href="../vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="css/estilos.css">
+</head>
+<body>
+<div id="mapa" role="application" aria-label="Mapa de senderos"></div>
+
+<div id="cargando" class="cargando">Cargando senderos y relieve…</div>
+<a id="simulacion" class="simulacion" href="./" hidden></a>
+<div id="sin-red" class="sin-red" hidden>Sin red</div>
+
+<header class="barra">
+  <button id="b-sendero" class="chip" aria-haspopup="dialog" aria-controls="p-senderos">
+    <svg class="insignia" viewBox="0 0 36 36" aria-hidden="true">
+      <path d="M2 26 13.5 7l7.2 12L26 11l9 15" stroke-linejoin="round"/>
+      <path d="M4 29h7c10 0 1-6 11-6h3M14 33h7c9 0 0-5 10-5h3" />
+      <circle cx="22" cy="6" r="2.8" fill="#dceba9" stroke="none"/>
+    </svg>
+    <span class="identidad"><span id="b-parque-txt" class="chip-etq">PN Los Quetzales</span><strong id="b-sendero-txt">Senderos</strong></span>
+    <svg class="flecha" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+  </button>
+  <button id="b-emergencia" class="boton sos" aria-haspopup="dialog" aria-label="Emergencia" aria-controls="p-emergencia" title="Emergencia">SOS</button>
+  <button id="b-menu" class="boton" aria-haspopup="dialog" aria-label="Opciones" aria-controls="p-menu" title="Opciones">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h5m4 0h7M4 17h10m4 0h2"/><circle cx="11" cy="7" r="2.5"/><circle cx="16" cy="17" r="2.5"/></svg>
+  </button>
+</header>
+
+<div class="botonera" role="group" aria-label="Controles del mapa">
+  <div class="zoom-grupo">
+    <button id="b-mas" class="boton zoom" aria-label="Acercar" title="Acercar">+</button>
+    <button id="b-menos" class="boton zoom" aria-label="Alejar" title="Alejar">−</button>
+  </div>
+  <button id="b-encuadrar" class="boton" title="Ver el sendero completo" aria-label="Ver el sendero completo">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>
+  </button>
+</div>
+<div class="acciones-mapa">
+  <button id="b-leyenda-mapa" class="boton b-leyenda-mapa" aria-haspopup="dialog" title="Cómo leer el mapa" aria-label="Cómo leer el mapa"><span aria-hidden="true">?</span></button>
+  <button id="b-ubicacion" class="boton" aria-pressed="false">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="8"/></svg>
+    <span id="gps-boton">Mi ubicación</span>
+  </button>
+</div>
+<input id="archivo" type="file" accept=".gpx,.kml,.kmz,.geojson,.json,application/gpx+xml,application/vnd.google-earth.kml+xml,application/vnd.google-earth.kmz,application/geo+json,application/json" hidden>
+
+<section id="hoja" class="hoja" aria-label="Datos del sendero">
+  <div class="cabecera-hoja">
+    <div class="estado-ruta">
+      <span id="h-lugar" class="lugar">Cargando…</span>
+      <span id="marcha"></span>
+    </div>
+    <button id="h-mas" class="h-mas" aria-expanded="true" aria-controls="h-cuerpo">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18h18M3 14l6-7 4 5 3-3 5 5"/></svg>
+      Perfil
+      <svg class="flecha" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+    </button>
+  </div>
+  <p id="gps-estado" class="gps-estado" role="status" hidden></p>
+  <div class="tarjetas">
+    <div id="h-inicio" class="tarjeta inicio">
+      <div class="t-etq"><span class="punto i">I</span><span id="h-etq-inicio">Al inicio</span></div>
+      <div class="t-dist">—</div>
+      <div class="t-tiempo"></div>
+      <div class="t-desn"></div>
+      <div class="t-nota"></div>
+    </div>
+    <div id="h-fin" class="tarjeta fin">
+      <div class="t-etq"><span class="punto f">F</span><span id="h-etq-fin">Al final</span></div>
+      <div class="t-dist">—</div>
+      <div class="t-tiempo"></div>
+      <div class="t-desn"></div>
+      <div class="t-nota"></div>
+    </div>
+  </div>
+  <div id="h-cuerpo" class="h-cuerpo">
+    <div class="perfil-titulo"><span>Perfil altitudinal</span><span id="perfil-dato"></span></div>
+    <svg id="perfil" class="perfil" role="img" aria-label="Perfil altitudinal. Tocá o deslizá para consultar la altura."></svg>
+  </div>
+</section>
+
+<div id="velo" class="velo" hidden></div>
+
+<div id="p-menu" class="panel" role="dialog" aria-modal="true" aria-labelledby="t-menu" hidden>
+  <div class="p-cab"><h2 id="t-menu">Opciones</h2><button class="cerrar" aria-label="Cerrar">✕</button></div>
+  <button id="b-idioma" class="b-idioma" aria-haspopup="dialog" aria-controls="p-idioma">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.7 2.6 15.3 0 18M12 3c-2.6 2.7-2.6 15.3 0 18"/></svg><span data-sin-traducir><b>Idioma · Language</b><small id="b-idioma-actual">Español</small></span></button>
+  <div class="ficha">
+    <span id="h-tipo" class="h-tipo"></span>
+    <h3 id="h-nombre">Senderos</h3>
+    <p id="h-resumen"></p>
+    <p id="h-extra"></p>
+    <label id="h-elev-archivo" class="h-check" hidden><input id="chk-elev-archivo" type="checkbox"> Usar la elevación del archivo</label>
+    <button id="h-borrar" class="b-texto peligro" hidden>Quitar este trazado del teléfono</button>
+  </div>
+  <fieldset class="ritmo">
+    <legend>Ritmo de caminata</legend>
+    <label><input type="radio" name="ritmo" value="0"><span>Auto</span></label>
+    <label><input type="radio" name="ritmo" value="0.6"><span>Lento</span></label>
+    <label><input type="radio" name="ritmo" value="1"><span>Normal</span></label>
+    <label><input type="radio" name="ritmo" value="1.2"><span>Rápido</span></label>
+  </fieldset>
+  <p id="ritmo-nota" class="ritmo-nota"></p>
+  <fieldset class="opciones gps-bateria">
+    <legend>GPS y batería</legend>
+    <label><input id="chk-pantalla" type="checkbox"> Mantener la pantalla encendida con el GPS activo <small>Con la pantalla apagada el navegador pausa el GPS. Gasta más batería; al salir del visor la pantalla vuelve a apagarse sola.</small></label>
+    <p id="pantalla-estado" role="status" class="offline"></p>
+    <label><input id="chk-flecha" type="checkbox"> Flecha hacia la salida más rápida siempre visible <small>Si no, aparece al tocar SOS. Sobre el sendero, delante de tu punto, con el tiempo estimado</small></label>
+    <label><input id="chk-adherir" type="checkbox"> Pegar mi punto a la línea del sendero <small>Solo a 25 m o menos y con GPS de ±30 m o mejor</small></label>
+    <button id="b-detener" class="b-texto peligro" hidden>Detener GPS</button>
+  </fieldset>
+  <div class="opciones-lista">
+    <button id="b-capas" aria-haspopup="dialog">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l9-5 9 5-9 5zM3 12l9 5 9-5M3 17l9 5 9-5"/></svg>Capas del mapa</button>
+    <button id="b-leyenda" aria-haspopup="dialog">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/></svg>Cómo leer el mapa</button>
+    <button id="b-otro-parque">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 20 9 7l4 7 3-4 6 10z" stroke-linejoin="round"/><path d="M7 4h4M9 2v4"/></svg><span id="b-otro-parque-txt">Ver otro parque</span></button>
+    <button id="b-importar">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M4 15v5h16v-5"/></svg>Importar trazado</button>
+    <button id="b-bienvenida" aria-haspopup="dialog">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l3 3v15H5z"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>Bienvenida y normas del parque</button>
+    <button id="b-info" aria-haspopup="dialog">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7v.5"/></svg>Fuentes y método</button>
+  </div>
+  <p id="m-sin-conexion" role="status" class="offline"></p>
+  <p id="m-instalar" class="p-nota" hidden>Para tenerlo como aplicación: en Android, abrí el menú del navegador y elegí instalar o agregar a la pantalla principal. En iPhone, en Safari, tocá Compartir y elegí agregar a la pantalla de inicio.</p>
+  <small class="version">Senderos PN Los Quetzales y PN Tapantí · <span id="m-version"></span></small>
+</div>
+
+<div id="bienvenida" class="bienvenida" role="dialog" aria-modal="true" aria-labelledby="bv-titulo" hidden>
+  <div class="bv-caja">
+    <div class="bv-cab">
+      <button id="bv-sos" class="bv-sos" type="button" aria-label="Emergencia">SOS</button>
+      <button id="bv-idioma" class="bv-idioma" type="button" aria-haspopup="dialog" aria-controls="p-idioma" aria-label="Idioma · Language" title="Idioma · Language">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.7 2.6 15.3 0 18M12 3c-2.6 2.7-2.6 15.3 0 18"/></svg><span id="bv-idioma-cod">ES</span></button>
+      <span id="bv-parque" class="bv-parque solo-lector"></span>
+      <button id="bv-saltar" class="bv-saltar" type="button">Ir a los senderos</button>
+    </div>
+    <div id="bv-cuerpo" class="bv-cuerpo" tabindex="-1"></div>
+    <div class="bv-pie">
+      <p id="bv-descarga" class="descarga" hidden></p>
+      <div class="bv-resp">
+        <button id="bv-leer" class="bv-atras" type="button">Leerlos</button>
+        <button id="bv-si" class="bv-siguiente" type="button">Los leí y estoy de acuerdo</button>
+      </div>
+      <div class="bv-nav">
+        <button id="bv-atras" class="bv-atras" type="button">Atrás</button>
+        <span id="bv-puntos" class="bv-puntos" aria-hidden="true"></span>
+        <button id="bv-siguiente" class="bv-siguiente" type="button">Siguiente</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="pantalla-idioma" class="bienvenida pantalla-idioma" role="dialog" aria-modal="true" aria-labelledby="pi-titulo" hidden>
+  <div class="bv-caja">
+    <div class="bv-cab">
+      <button id="pi-sos" class="bv-sos" type="button" aria-label="Emergencia">SOS</button>
+    </div>
+    <div class="bv-cuerpo">
+      <h1 id="pi-titulo" data-sin-traducir>Idioma · Language</h1>
+      <ul id="pi-lista" class="lista"></ul>
+      <p class="p-nota">Las traducciones son orientativas. Si hay diferencias, vale el texto en español.</p>
+      <p id="pi-descarga" class="descarga" hidden></p>
+    </div>
+  </div>
+</div>
+
+<div id="p-idioma" class="panel idiomas" role="dialog" aria-modal="true" aria-labelledby="t-idioma" hidden>
+  <div class="p-cab"><h2 id="t-idioma" data-sin-traducir>Idioma · Language</h2><button class="cerrar" aria-label="Cerrar">✕</button></div>
+  <ul id="lista-idiomas" class="lista"></ul>
+  <p class="p-nota">Las traducciones son orientativas. Si hay diferencias, vale el texto en español.</p>
+</div>
+
+<div id="p-emergencia" class="panel emergencia" role="dialog" aria-modal="true" aria-labelledby="t-emergencia" hidden>
+  <div class="p-cab"><h2 id="t-emergencia">Emergencia</h2><button class="cerrar" aria-label="Cerrar">✕</button></div>
+  <p id="e-traduccion" class="p-nota e-traduccion" hidden>Esta es una traducción. Si hay diferencias, vale el texto en español.</p>
+  <ol class="e-pasos">
+    <li><a id="e-911" class="b-911" href="tel:911">Llamar al 9-1-1</a>
+      <p class="p-nota">Desde un Android compatible, el 9-1-1 recibe tu ubicación durante la llamada. Desde iPhone todavía no, así que hay que dictarla.</p></li>
+    <li><h3 class="p-sub">Tu ubicación para dictar</h3>
+      <p id="e-ubicacion" class="e-ubicacion" role="status" tabindex="-1"></p>
+      <div class="e-acciones">
+        <button id="e-gps" type="button" hidden>Obtener mi ubicación</button>
+        <button id="e-copiar" type="button">Copiar</button>
+        <button id="e-enviar" type="button">Enviar por mensaje</button>
+        <button id="e-detener" class="peligro" type="button" hidden>Detener GPS</button>
+      </div></li>
+    <li><h3 class="p-sub">Camino a la salida</h3>
+      <p id="e-flecha" class="p-nota" role="status"></p>
+      <div class="e-acciones"><button id="e-ver-flecha" type="button" hidden>Ver la flecha en el mapa</button><button id="e-flecha-b" type="button">Ocultar la flecha</button></div></li>
+  </ol>
+  <h3 class="p-sub">Si estás acompañado</h3>
+  <ul class="e-lista">
+    <li><b>Una persona se queda con quien necesita ayuda.</b> Si está herida, no la muevan, salvo que corra un peligro mayor.</li>
+    <li><b>Otra persona llama al 9-1-1 y da la ubicación de esta pantalla.</b> Si no hay señal, camina por el sendero hacia la salida hasta tenerla y vuelve a llamar.</li>
+    <li><b>Mantengan a la persona abrigada y seca:</b> en estos bosques de altura, la lluvia y el viento enfrían rápido.</li>
+  </ul>
+  <h3 class="p-sub">Si estás solo</h3>
+  <ul class="e-lista">
+    <li><b>Detenete y quedate en el sendero.</b> No tomés atajos por el bosque ni bajés por quebradas.</li>
+    <li><b>Llamá al 9-1-1.</b> Si la llamada no entra, mandá tu ubicación por mensaje a alguien de confianza. El mensaje puede salir cuando aparezca señal.</li>
+    <li><b>Si estás perdido o no podés caminar,</b> quedate en un lugar visible, abrigate y usá un silbato o la luz del teléfono.</li>
+    <li><b>Ahorrá batería:</b> bajá el brillo y, cuando ya diste tu ubicación, tocá «Detener GPS».</li>
+  </ul>
+</div>
+
+<div id="p-senderos" class="panel" role="dialog" aria-modal="true" aria-labelledby="t-senderos" hidden>
+  <div class="p-cab"><h2 id="t-senderos">Parque y sendero</h2><button class="cerrar" aria-label="Cerrar">✕</button></div>
+  <fieldset class="ritmo parques">
+    <legend>Parque</legend>
+    <label><input type="radio" name="parque" value="quetzales"><span>PN Los Quetzales</span></label>
+    <label><input type="radio" name="parque" value="tapanti"><span>PN Tapantí</span></label>
+  </fieldset>
+  <p class="p-nota parques-nota">Los dos parques quedan guardados para usarlos sin conexión: podés ver los senderos del otro antes de ir.</p>
+  <h3 class="p-sub">Sendero</h3>
+  <ul id="lista-senderos" class="lista"></ul>
+  <p class="p-nota">También podés tocar un sendero en el mapa: se elige y muestra los datos de ese punto. En Opciones podés importar un trazado GPX, KML, KMZ o GeoJSON.</p>
+</div>
+
+<div id="p-capas" class="panel" role="dialog" aria-modal="true" aria-labelledby="t-capas" hidden>
+  <div class="p-cab"><h2 id="t-capas">Capas</h2><button class="cerrar" aria-label="Cerrar">✕</button></div>
+  <fieldset class="opciones">
+    <legend>Mapa de fondo</legend>
+    <label><input type="radio" name="base" value="relieve"> Relieve <small>Siempre disponible sin conexión</small></label>
+    <label><input type="radio" name="base" value="osm"> OpenStreetMap <small>Sin conexión solo las zonas ya vistas</small></label>
+    <label><input type="radio" name="base" value="esri"> Imagen satelital (Esri) <small>Sin conexión solo las zonas ya vistas</small></label>
+  </fieldset>
+  <fieldset class="opciones">
+    <legend>Sobre el mapa</legend>
+    <label><input id="chk-curvas" type="checkbox"> Curvas de nivel cada 20 m <small>Maestras cada 100 m</small></label>
+    <label><input id="chk-limites" type="checkbox"> Límites de áreas silvestres protegidas <small>Línea discontinua · SINAC 2023</small></label>
+    <label id="o-vias"><input id="chk-vias" type="checkbox"> Carretera Interamericana y camino a Providencia <small>Gris: carretera asfaltada · café: camino de lastre · OpenStreetMap</small></label>
+  </fieldset>
+  <p class="p-nota">Tocá un sendero en el mapa para ver, desde ese punto, la distancia y el tiempo al inicio y al final, y la altitud. Tus coordenadas para una emergencia están en el botón SOS.</p>
+  <h3 class="p-sub">Sin conexión</h3>
+  <p id="c-sin-conexion" class="offline"></p>
+  <p class="p-nota">Para tener OpenStreetMap o la imagen satelital en el parque, elegí esa capa con conexión y recorré con el dedo las zonas y los acercamientos que vas a usar: se guardan las que ves (hasta unas 1 500 piezas). El relieve no necesita este paso.</p>
+</div>
+
+<div id="p-leyenda" class="panel" role="dialog" aria-modal="true" aria-labelledby="t-leyenda" hidden>
+  <div class="p-cab"><h2 id="t-leyenda">Cómo leer el mapa</h2><button class="cerrar" aria-label="Cerrar">✕</button></div>
+  <ul class="leyenda">
+    <li><span class="ley-marca" aria-hidden="true" data-sin-traducir><i class="ley-ext" style="background:#206843">I</i><i class="ley-ext" style="background:#9d2048">F</i></span>
+      <p>Inicio y final del sendero elegido.</p></li>
+    <li><span class="ley-marca" aria-hidden="true" data-sin-traducir><i class="ley-yo"></i></span>
+      <p>Tu ubicación. El círculo celeste alrededor muestra la precisión del GPS.</p></li>
+    <li><span class="ley-marca" aria-hidden="true" data-sin-traducir><i class="ley-hueco"></i></span>
+      <p>Cuando tu punto se pega al sendero, un punto hueco unido por una línea punteada muestra dónde te ubicó el GPS.</p>
+      <p>En el perfil, un círculo hueco marca el punto del sendero más cercano cuando estás a más de 25 m o la precisión del GPS pasa de 30 m.</p></li>
+    <li><span class="ley-marca" aria-hidden="true" data-sin-traducir><i class="ley-flecha"></i></span>
+      <p>Tres flechas sobre el sendero, delante de tu punto, señalan hacia dónde caminar para llegar antes a la salida, con el tiempo estimado. Aparecen al tocar SOS, o siempre si lo elegís en «GPS y batería».</p></li>
+    <li id="ley-b"><span class="ley-marca" aria-hidden="true" data-sin-traducir><i class="ley-ref">B</i></span>
+      <p>B: el final de Barajas, sobre el sendero Ojo de Agua.</p></li>
+    <li id="ley-privado"><span class="ley-marca" aria-hidden="true" data-sin-traducir><i class="ley-aviso">!</i></span>
+      <p>Al pasar 25 m del final de Ojo de Agua aparece el aviso «Propiedad privada»: desde ahí el camino es privado. Regresá al sendero.</p></li>
+  </ul>
+</div>
+
+<div id="p-info" class="panel ancho" role="dialog" aria-modal="true" aria-labelledby="t-info" hidden>
+  <div class="p-cab"><h2 id="t-info">Fuentes y método</h2><button class="cerrar" aria-label="Cerrar">✕</button></div>
+  <p id="i-solo-es" class="p-nota" hidden>Esta información técnica está solo en español.</p>
+  <div class="texto" lang="es" dir="ltr" data-sin-traducir>
+    <h3>Trazados</h3>
+    <p id="i-trazados"></p>
+    <ul id="i-senderos"></ul>
+    <p id="i-inicio"></p>
+    <p>Los trazados que cargues desde un archivo quedan solo en este teléfono, se dibujan con línea discontinua azul y se muestran en el parque donde caen.</p>
+    <h3>Elevación y perfil</h3>
+    <p>Copernicus GLO-30 (ESA y Airbus), malla de 1 segundo de arco (unos 30 m), alturas sobre el geoide EGM2008. Es un modelo de superficie: bajo bosque mide parte del dosel, por lo que la elevación absoluta puede quedar varios metros (o decenas de metros) por encima del suelo. El perfil sirve para ver la forma del recorrido y el desnivel relativo, no para cotas exactas.</p>
+    <p>El trazado se remuestrea cada 10 m, la elevación se interpola de forma bilineal y se suaviza con una media móvil de 50 m. El ascenso y el descenso acumulados se cuentan sobre ese perfil suavizado, con un umbral de 2 m para no sumar ruido del modelo.</p>
+    <p>En Zeledonia (Los Quetzales) la forma del perfil se ajustó con el altímetro barométrico de un GPS Garmin GPSMAP 65s, en la caminata de ida y vuelta del 17 de diciembre de 2026 (87 lecturas a 12 m o menos del trazado). El nivel absoluto de ese altímetro cambia de un día a otro, así que solo se usa la forma: a cada pasada se le resta su diferencia media con el modelo, las diferencias que quedan se promedian cada 20 m y se suman al modelo antes de suavizar. El nivel medio del perfil sigue siendo el del modelo. La ida y la vuelta coinciden con una desviación de 2 m, pero es una sola caminata.</p>
+    <h3>Distancias</h3>
+    <p>Antes de activar el GPS, se muestran la ida y el total de ida y vuelta por el mismo trazado. Las distancias a los extremos se miden siguiendo el sendero, desde el punto más cercano a vos. Cada trazado es independiente. Los ramales cortos (como los desvíos a miradores) empiezan en el cruce con su sendero y se miden solo desde allí.</p>
+    <p>El punto azul muestra la ubicación estimada. Si la lectura tiene más de 30 segundos, su precisión supera 30 m o estás a más de 25 m del trazado, se vuelve a mostrar el recorrido completo. Los umbrales son orientativos. Seguí la señalización del parque.</p>
+    <p>En el perfil, el punto azul lleno marca tu posición sobre el sendero. Si estás a más de 25 m del trazado o la precisión supera ±30 m, el perfil marca con un círculo hueco el punto del sendero más cercano y la razón («Estás a 40 m» o «GPS ±45 m»), hasta 500 m de distancia.</p>
+    <h3>Tiempos estimados</h3>
+    <p>El ritmo automático comienza con la función de caminata de Tobler (1993). Se estima cada tramo en ambos sentidos según su pendiente. Tras al menos 15 segundos y 18 metros de avance con buena señal, se compara ese tiempo de referencia con lo que tardaste. Con menos precisión se necesita más recorrido. Se suaviza el ajuste usando hasta ocho tramos recientes.</p>
+    <p>Las pausas detectadas no se usan para calcular el ritmo. El tiempo restante supone que seguís caminando sin paradas. Los ritmos manuales lento, normal y rápido aplican factores de 0,6, 1 y 1,2 a la velocidad de referencia.</p>
+    <h3>Mapa</h3>
+    <p>Relieve y curvas de nivel generados del mismo modelo Copernicus (curvas cada 20 m sobre el modelo suavizado). Desde la versión 1.21.0 las curvas se guardan en un formato compacto, con cada punto redondeado a 1/100 000 de grado (unos 0,55 m como máximo); ninguna curva ni punto se quitó. Límites: <span id="i-limites">SINAC, Áreas Silvestres Protegidas versión 2023</span>. Podés comprobar qué quedó guardado en Opciones. En Los Quetzales, la carretera Interamericana (ruta 2) y el camino a Providencia («Calle Los Quetzales» en OpenStreetMap) vienen de OpenStreetMap, leídos el 22 de diciembre de 2026 (vías 31735054, 114471467, 860760090 y 860760089; © colaboradores de OpenStreetMap, licencia ODbL). La Interamericana está simplificada a unos 9 m y el tramo de Providencia a unos 3 m; el tramo que pasa junto a los senderos conserva todos sus puntos. Se guardan con el visor y se ven sin conexión. Son de referencia: no cuentan para el sendero activo, las distancias ni el aviso de salida. OpenStreetMap y la imagen de Esri necesitan conexión. Sin ella solo se ven las zonas que ya se miraron antes.</p>
+    <h3>Ubicación</h3>
+    <p>Se usa el GPS del teléfono con alta precisión y sin lecturas guardadas. Cada lectura pasa por un filtro que pesa según la precisión que informa el teléfono: una de ±5 m mueve el punto casi por completo y una de ±40 m solo un poco, lo que reduce el temblor cuando estás quieto con un retraso de pocos metros al caminar (el filtro suaviza menos cuando el GPS informa más velocidad). Una lectura mucho peor que la estimación reciente (por ejemplo, ubicación por red de ±500 m) se ignora. Un salto de más de 50 m que no cabe en la precisión de las lecturas no mueve el punto hasta que una segunda lectura, cercana al salto, lo confirma; si la siguiente vuelve al sendero, el salto se olvida, y si llegan tres lecturas seguidas lejos de la estimación sin confirmarse entre sí, se acepta la última. Con lecturas cada segundo, la espera es de un segundo y el seguimiento normal no espera nada. Con la pantalla apagada o el visor en segundo plano el navegador pausa el GPS; por eso, mientras el GPS está activo, el visor pide mantener la pantalla encendida (opción en Opciones → GPS y batería) y el teléfono la vuelve a apagar al salir del visor. Bajo dosel denso la precisión suele empeorar a 10–30 m o más; el círculo azul muestra la precisión de la última lectura, y por encima de ±30 m aparece un aviso.</p>
+    <p>Con GPS válido sobre un sendero, tres flechas sobre la línea, delante de tu punto, señalan hacia dónde caminar para llegar antes a la salida (el inicio de Ojo de Agua en Los Quetzales y el de Principal en Tapantí), con el tiempo estimado a tu ritmo. Se elige el lado con menor tiempo entre los que llevan a la salida. Aparecen al tocar SOS y siguen en el mapa al cerrar esa ventana (se ocultan desde la misma ventana); en Opciones → GPS y batería se pueden dejar siempre visibles.</p>
+    <p>Al pasar más de 25 m el final de Ojo de Agua, un aviso indica que desde ahí el camino sigue por propiedad privada. Solo aparece si venías por el sendero.</p>
+    <p>Con «Pegar mi punto a la línea del sendero» (activado de inicio, en Opciones → GPS y batería), si la lectura es reciente, tiene ±30 m o mejor y queda a 25 m o menos del trazado, el punto azul se dibuja en el punto más cercano de la línea. Un punto hueco unido por una línea punteada muestra dónde ubicó el GPS. El círculo de precisión sigue alrededor de la lectura del GPS. Entre dos vértices del trazado la línea es recta, y hay tramos de hasta <span id="i-sep">—</span> m entre vértices, así que en curvas cerradas el punto pegado puede quedar algunos metros fuera del camino real.</p>
+    <p>Aviso de salida: aparece si estás a más de 25 m de todos los senderos oficiales durante al menos 10 segundos seguidos, con lecturas de ±30 m o mejor, después de haber estado a 20 m o menos de un sendero y de haber avanzado al menos 25 m por él desde su inicio de acceso (desde la versión 1.22.0, a pedido del personal del parque). No aparece antes de llegar al sendero, ni en los primeros 25 m desde un inicio de acceso (Ojo de Agua, Barajas, Zeledonia y Principal), ni más allá de su inicio o su final (accesos y parqueos). Se oculta solo al volver a 20 m o menos. «Cerrar» lo oculta hasta que vuelvas al sendero; si salís de nuevo, aparece otra vez. Con precisión de ±30 m la distancia puede tener un error parecido, por eso se espera a que la salida se mantenga.</p>
+    <p>Cuando avanzás al menos 15 m en el mismo sentido durante 30 s, la tarjeta del extremo hacia el que vas se resalta en verde. El visor calcula tu avance en el teléfono y no guarda tu historial de posiciones. Los mapas externos solicitan imágenes de la zona visible cuando hay conexión.</p>
+    <h3>Bienvenida y normas</h3>
+    <p>La pantalla de bienvenida tiene tres pasos, según el momento de la visita: «Tu visita» (horario, entradas y recomendaciones), «En el sendero» (advertencias y el botón SOS) y «Normas del parque» (lo que no se permite y la aceptación). El horario, las entradas, las recomendaciones, las advertencias de Tapantí y las prohibiciones se copian de la página oficial de cada parque en el sitio del SINAC (consultadas el 22 de diciembre de 2026), sin cambiar su texto ni pasar nada de una categoría a otra. No agrega normas que no estén ahí. En «En el sendero» se suman, con la marca «Información del personal del parque», dos datos que no vienen de esas páginas: que en los senderos casi no hay señal telefónica y algunos proveedores no tienen cobertura en la zona (los dos parques, 23 de diciembre de 2026), y que pasando el final de Ojo de Agua el camino es propiedad privada (Los Quetzales, 22 de diciembre de 2026). Si algo cambia, vale lo que diga la administración del parque. La primera vez que se abre el visor en un navegador, si el idioma del teléfono es uno de los 12 del visor, la bienvenida abre en ese idioma y el botón del globo queda destacado para cambiarlo; si no, primero se elige el idioma. El idioma queda guardado al aceptar o al elegirlo. «Ir a los senderos» pregunta antes si conocés los deberes y responsabilidades para ingresar al parque: «Los leí y estoy de acuerdo» va al mapa y «Leerlos», al primer paso de la bienvenida. En esa pregunta y al final de la bienvenida, un texto aclara que, al continuar, confirmás que leíste la información de la visita y las normas del parque, y que estás de acuerdo en cumplirlas. El navegador guarda el idioma y esa aceptación (por parque), y desde entonces el visor abre directo en el mapa. Si el texto de la bienvenida o el de la aceptación cambian en una versión nueva, se vuelve a pedir la aceptación. Esa aceptación queda solo en este teléfono: el visor no la envía a ningún lado. Desde la bienvenida, el botón SOS abre la ventana de emergencia. Se vuelve a abrir en Opciones → Bienvenida y normas del parque.</p>
+    <p>Avisos según la hora: con la hora de Costa Rica, calculada con el reloj del teléfono, y el horario de la página del SINAC de cada parque (cierre a las 4:00 p. m. en los dos; último ingreso a las 2:00 p. m. en Los Quetzales, porque la página de Tapantí no da esa hora). En Los Quetzales, fuera de un sendero, el visor avisa desde las 1:30 p. m. cuánto falta para el último ingreso, y después de las 2:00 p. m., que ya pasó. Sobre un sendero, con el GPS activo, avisa si a tu ritmo llegarías a la salida 30 minutos o menos antes del cierre, si llegarías después del cierre, y si el parque ya cerró, con el tiempo estimado a la salida. Cada aviso sale una sola vez. Si el reloj del teléfono está mal, el aviso también.</p>
+    <h3>Sin conexión</h3>
+    <p id="i-sin-conexion" class="offline"></p>
+    <p>La primera vez que se abre con señal, el visor guarda la aplicación y los datos de los dos parques (unos 2,8 MB; menos si el servidor los comprime). Cada archivo lleva una huella de su contenido: al publicar una versión nueva, el teléfono baja solo los archivos que cambiaron y copia los demás de lo ya guardado. Todo lo guardado se comprueba contra su huella, así no se mezclan archivos de dos versiones; si algo no coincide, se sigue usando la versión anterior completa y la actualización se intenta otra vez más tarde.</p>
+    <p class="p-nota">Reproducido con datos Copernicus modificados (2026). Contiene información del SINAC. Mapa base © colaboradores de OpenStreetMap; imagen © Esri. Leaflet (licencia BSD-2).</p>
+    <p id="i-version" class="p-nota"></p>
+  </div>
+</div>
+
+<div id="fuera-sendero" class="fuera-sendero" role="alert" hidden>
+  <div class="fs-texto">
+    <strong id="fs-titulo">Fuera del sendero</strong>
+    <p id="fs-texto"></p>
+    <small id="fs-gps"></small>
+  </div>
+  <button id="fs-cerrar" class="fs-cerrar" type="button">Cerrar</button>
+</div>
+<div id="aviso-hora" class="aviso-hora" role="status" hidden>
+  <p id="ah-texto"></p>
+  <button id="ah-cerrar" class="fs-cerrar" type="button">Cerrar</button>
+</div>
+<div id="aviso" class="aviso" role="status" hidden></div>
+<button id="actualizar" class="actualizar" hidden>Hay una versión nueva ya descargada. Tocá para usarla; no necesita señal.</button>
+
+<script src="../vendor/leaflet/leaflet.js"></script>
+<script src="js/nucleo.js"></script>
+<script src="js/importar.js"></script>
+<script src="js/idiomas.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
