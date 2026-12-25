@@ -12,7 +12,7 @@ window.PrecargaVisor = (function () {
     var p = new URLSearchParams(location.search).get('parque');
     if (ids.indexOf(p) === -1) p = ids.indexOf(g.parque) !== -1 ? g.parque : 'quetzales';
     var datos = 'data/' + p + '/';
-    ['senderos.geojson', 'dem.json', 'dem.bin', 'relieve.json', 'meta.json'].forEach(function (a) {
+    ['senderos.geojson', 'dem.json', 'dem-r.bin', 'relieve.json', 'meta.json'].forEach(function (a) {
       var pr = fetch(datos + a);
       pr.catch(function () { /* el error se informa al usarla */ });
       pre[datos + a] = pr;
@@ -337,12 +337,26 @@ window.Idiomas.listo(function () {
     estado.meta = m;
     if (!$('#p-info').hidden) pintarInfo();
   }).catch(function (e) { console.warn(e); });
+  // DEM en formato reversible (dem-r.bin, 1.23.0): los mismos valores que dem.bin, unos 40 % más livianos. Si no se
+  // pudiera leer (archivo dañado), se pide dem.bin, que sigue publicado (con conexión).
+  function obtenerDEM(meta) {
+    return obtener(DATOS + 'dem-r.bin', 'bin').then(function (b) {
+      var x = N.decodificarDEM(b);
+      if (x.columnas !== meta.columnas || x.filas !== meta.filas) throw new Error('dem-r.bin no coincide con dem.json');
+      return x.datos;
+    }).catch(function (e) {
+      console.warn(e);
+      return obtener(DATOS + 'dem.bin', 'bin').then(function (b) { return new Uint16Array(b); });
+    });
+  }
   Promise.all([
-    obtener(DATOS + 'senderos.geojson'), obtener(DATOS + 'dem.json'), obtener(DATOS + 'dem.bin', 'bin'),
+    obtener(DATOS + 'senderos.geojson'), obtener(DATOS + 'dem.json').then(function (m) {
+      return obtenerDEM(m).then(function (datos) { return { meta: m, datos: datos }; });
+    }),
     obtener(DATOS + 'relieve.json')
   ]).then(function (r) {
-    estado.dem = N.crearDEM(new Uint16Array(r[2]), r[1]);
-    var rel = r[3];
+    estado.dem = N.crearDEM(r[1].datos, r[1].meta);
+    var rel = r[2];
     bases.relieve = L.imageOverlay(DATOS + 'relieve.jpg', [[rel.sur, rel.oeste], [rel.norte, rel.este]],
       { pane: 'relieve', className: 'relieve-pnlq', attribution: esc(T('Relieve')) + ': Copernicus GLO-30 (© DLR, © Airbus, ESA)', interactive: false });
     ponerBase(ajustes.base);
@@ -2153,11 +2167,10 @@ window.Idiomas.listo(function () {
     './', 'index.html', 'manifest.webmanifest', 'css/estilos.css',
     'js/nucleo.js', 'js/importar.js', 'js/idiomas.js',
     'js/i18n/en.js', 'js/i18n/fr.js', 'js/i18n/de.js', 'js/i18n/it.js', 'js/i18n/pt.js', 'js/i18n/ru.js', 'js/i18n/he.js', 'js/i18n/ar.js', 'js/i18n/fa.js', 'js/i18n/ja.js', 'js/i18n/zh.js', 'js/app.js', 'vendor/leaflet/leaflet.js',
-    'vendor/leaflet/leaflet.css', 'vendor/leaflet/images/layers.png', 'vendor/leaflet/images/layers-2x.png', 'vendor/leaflet/images/marker-icon.png',
-    'vendor/leaflet/images/marker-icon-2x.png', 'vendor/leaflet/images/marker-shadow.png',
-    'data/quetzales/senderos.geojson', 'data/quetzales/dem.json', 'data/quetzales/dem.bin', 'data/quetzales/relieve.json',
+    'vendor/leaflet/leaflet.css',
+    'data/quetzales/senderos.geojson', 'data/quetzales/dem.json', 'data/quetzales/dem-r.bin', 'data/quetzales/relieve.json',
     'data/quetzales/relieve.jpg', 'data/quetzales/curvas.json', 'data/quetzales/limites.geojson', 'data/quetzales/vias.geojson', 'data/quetzales/meta.json',
-    'data/tapanti/senderos.geojson', 'data/tapanti/dem.json', 'data/tapanti/dem.bin', 'data/tapanti/relieve.json',
+    'data/tapanti/senderos.geojson', 'data/tapanti/dem.json', 'data/tapanti/dem-r.bin', 'data/tapanti/relieve.json',
     'data/tapanti/relieve.jpg', 'data/tapanti/curvas.json', 'data/tapanti/limites.geojson', 'data/tapanti/meta.json',
     'icons/icono-180.png', 'icons/icono-192.png', 'icons/icono-512.png', 'icons/icono-maskable-512.png'
   ];

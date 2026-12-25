@@ -1,6 +1,6 @@
 // Lo que la página dice del guardado sin conexión (1.23.0), en jsdom, con un service worker simulado:
 // - «Listo sin conexión» solo cuando el service worker confirma la copia completa (completo: true), aunque ya
-//   hayan llegado los 47 archivos;
+//   hayan llegado todos los archivos;
 // - si la primera instalación falla, la página deja de mostrar el avance y dice que el mapa no quedó guardado;
 // - Opciones dice «Listo sin conexión» solo si la copia de esta versión tiene su registro de huellas; con todos los
 //   archivos pero sin registro (una descarga cortada al final) dice que el mapa está sin guardar.
@@ -54,14 +54,14 @@ const todos = () => ARCHIVOS.map(u => new URL(u, base).href);
   let fallos = 0;
   const prueba = async (nombre, f) => { try { await f(); console.log('ok   ' + nombre); } catch (e) { fallos++; console.log('FALLA ' + nombre + ': ' + e.message); } };
 
-  await prueba('47 de 47 archivos sin confirmación no dice «Listo sin conexión»; con la confirmación sí', async () => {
+  await prueba('todos los archivos sin confirmación no dice «Listo sin conexión»; con la confirmación sí', async () => {
     const o = abrir({}); await espera(2000);
     const $ = s => o.w.document.querySelector(s);
     o.mensaje({ hechos: 10, total: ARCHIVOS.length, version: VERSION, completo: false });
-    assert.match($('#bv-descarga').textContent, /10 de 47/);
+    assert.match($('#bv-descarga').textContent, new RegExp('10 de ' + ARCHIVOS.length + ' '));
     o.mensaje({ hechos: ARCHIVOS.length, total: ARCHIVOS.length, version: VERSION, completo: false });
     assert.doesNotMatch($('#bv-descarga').textContent, /Listo/, 'anunció «Listo» sin confirmación');
-    assert.match($('#bv-descarga').textContent, /47 de 47/);
+    assert.match($('#bv-descarga').textContent, new RegExp(ARCHIVOS.length + ' de ' + ARCHIVOS.length + ' '));
     o.mensaje({ hechos: ARCHIVOS.length, total: ARCHIVOS.length, version: VERSION, completo: true });
     assert.equal($('#bv-descarga').textContent, 'Mapa guardado · Listo sin conexión');
     assert.deepEqual(o.err, []);
@@ -81,7 +81,7 @@ const todos = () => ARCHIVOS.map(u => new URL(u, base).href);
     const $2 = s => o2.w.document.querySelector(s);
     $2('#bienvenida').hidden = true; $2('#pantalla-idioma').hidden = true;
     o2.mensaje({ hechos: 30, total: ARCHIVOS.length, version: VERSION, completo: false });
-    assert.match($2('#aviso').textContent, /30 de 47/);
+    assert.match($2('#aviso').textContent, new RegExp('30 de ' + ARCHIVOS.length + ' '));
     o2.estadoSW('redundant');
     assert.match($2('#aviso').textContent, /^Mapa sin guardar/);
     assert.deepEqual(o.err.concat(o2.err), []);

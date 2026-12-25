@@ -1,6 +1,8 @@
 /* Service worker del visor de senderos (PN Los Quetzales y PN Tapantí).
    - Precarga la aplicación y los datos de los dos parques (senderos, DEM, relieve, curvas, límites):
-     funciona sin conexión y permite ver el otro parque antes de ir.
+     funciona sin conexión y permite ver el otro parque antes de ir. Desde 1.23.0 el DEM va en dem-r.bin (formato
+     reversible, unos 40 % más liviano) y no se precargan las imágenes de Leaflet, que el visor no usa (sus marcadores
+     son propios); dem.bin y esas imágenes siguen publicados para las copias de prueba diseno/ y diseno-grok/.
    - Actualizaciones livianas: cada archivo lleva una huella (SHA-256 de su contenido, en HUELLAS). Al instalar una
      versión nueva, los archivos cuya huella no cambió se copian de la versión guardada y solo se descarga lo que
      cambió. Todo lo que se guarda se comprueba contra su huella, así nunca se mezclan archivos de dos versiones.
@@ -34,14 +36,9 @@ var ARCHIVOS = [
   'js/app.js',
   'vendor/leaflet/leaflet.js',
   'vendor/leaflet/leaflet.css',
-  'vendor/leaflet/images/layers.png',
-  'vendor/leaflet/images/layers-2x.png',
-  'vendor/leaflet/images/marker-icon.png',
-  'vendor/leaflet/images/marker-icon-2x.png',
-  'vendor/leaflet/images/marker-shadow.png',
   'data/quetzales/senderos.geojson',
   'data/quetzales/dem.json',
-  'data/quetzales/dem.bin',
+  'data/quetzales/dem-r.bin',
   'data/quetzales/relieve.json',
   'data/quetzales/relieve.jpg',
   'data/quetzales/curvas.json',
@@ -50,7 +47,7 @@ var ARCHIVOS = [
   'data/quetzales/meta.json',
   'data/tapanti/senderos.geojson',
   'data/tapanti/dem.json',
-  'data/tapanti/dem.bin',
+  'data/tapanti/dem-r.bin',
   'data/tapanti/relieve.json',
   'data/tapanti/relieve.jpg',
   'data/tapanti/curvas.json',
@@ -70,7 +67,7 @@ var HUELLAS = {
   'index.html': 'e57b12e13699a712',
   'manifest.webmanifest': 'e3a146da6d33541c',
   'css/estilos.css': '2a98436c9b64342c',
-  'js/nucleo.js': 'c58b0856078765fd',
+  'js/nucleo.js': '5f39284050b3415a',
   'js/importar.js': '144976a7b5c008f4',
   'js/idiomas.js': '2ca87ff2010d1eba',
   'js/i18n/en.js': '0b87af635c9b9461',
@@ -84,17 +81,12 @@ var HUELLAS = {
   'js/i18n/fa.js': 'eb99e77f261dcbc6',
   'js/i18n/ja.js': '819572ac6b2128ca',
   'js/i18n/zh.js': '9375a87e192dfbed',
-  'js/app.js': '21d481db66cfab20',
+  'js/app.js': '001bcfa8fee80c16',
   'vendor/leaflet/leaflet.js': 'db49d009c841f5ca',
   'vendor/leaflet/leaflet.css': 'a783710282418482',
-  'vendor/leaflet/images/layers.png': '1dbbe9d028e292f3',
-  'vendor/leaflet/images/layers-2x.png': '066daca850d8ffbe',
-  'vendor/leaflet/images/marker-icon.png': '574c3a5cca85f411',
-  'vendor/leaflet/images/marker-icon-2x.png': '00179c4c1ee830d3',
-  'vendor/leaflet/images/marker-shadow.png': '264f5c640339f042',
   'data/quetzales/senderos.geojson': 'c2a6ab47a31ac6ea',
   'data/quetzales/dem.json': '64da168037ca1e5e',
-  'data/quetzales/dem.bin': 'e436c5a9c8bbe8e2',
+  'data/quetzales/dem-r.bin': '72d1a77bebcfa190',
   'data/quetzales/relieve.json': 'd32f070864079d31',
   'data/quetzales/relieve.jpg': 'abe3f212f9e0ec75',
   'data/quetzales/curvas.json': '7fc20aff7ede27fb',
@@ -103,7 +95,7 @@ var HUELLAS = {
   'data/quetzales/meta.json': 'cd537c7894373f57',
   'data/tapanti/senderos.geojson': '82468156c3336e07',
   'data/tapanti/dem.json': '1405da1f80d87adf',
-  'data/tapanti/dem.bin': '501c74f597b48666',
+  'data/tapanti/dem-r.bin': '1518f7b1353fe1c2',
   'data/tapanti/relieve.json': 'f898ffd8ea75abd5',
   'data/tapanti/relieve.jpg': '468f2ca7da0f66ae',
   'data/tapanti/curvas.json': 'cc8029646c3a69a1',

@@ -165,13 +165,13 @@ function ok(t) { resultados.push(t); console.log('ok   ' + t); }
   // 1a. La dirección normal da una copia vieja (caché HTTP o CDN): ese archivo se vuelve a pedir con ?h= y reload, y la
   // copia guardada es la correcta; los demás se pidieron una sola vez
   var cViejo = crearCaches(), viejo = 'js/app.js';
-  var redViejo = { pedidos: [], viejoPlano: { 'js/app.js': '// app.js de otra versión\n', 'data/quetzales/dem.bin': Buffer.from([1, 2, 3]) } };
+  var redViejo = { pedidos: [], viejoPlano: { 'js/app.js': '// app.js de otra versión\n', 'data/quetzales/dem-r.bin': Buffer.from([1, 2, 3]) } };
   await cargarSW(v1, cViejo, redViejo).instalar();
   var repetidos = redViejo.pedidos.filter(function (p) { return /\?h=[0-9a-f]{16}$/.test(p); }).map(function (p) { return p.replace(/\?.*$/, '').replace('/BTMM-Trails/', ''); }).sort();
-  assert.deepStrictEqual(repetidos, ['data/quetzales/dem.bin', viejo]);
+  assert.deepStrictEqual(repetidos, ['data/quetzales/dem-r.bin', viejo]);
   assert.strictEqual(redViejo.pedidos.length, archivos.length - 1 + 2);
   var cv = cViejo.tiendas.get(nombreApp(cViejo)[0]);
-  for (var y of ['data/quetzales/dem.bin', viejo]) assert.ok(cv.m.get(BASE + y).b.equals(fs.readFileSync(path.join(v1, y))), 'quedó la copia vieja: ' + y);
+  for (var y of ['data/quetzales/dem-r.bin', viejo]) assert.ok(cv.m.get(BASE + y).b.equals(fs.readFileSync(path.join(v1, y))), 'quedó la copia vieja: ' + y);
   ok('una copia vieja en la dirección normal no entra: se vuelve a pedir con ?h= y queda la correcta');
 
   // 1b. Falla la escritura del registro final (por ejemplo, sin espacio): la instalación falla, nunca se anuncia
@@ -207,7 +207,7 @@ function ok(t) { resultados.push(t); console.log('ok   ' + t); }
   // 1d. Una copia a medias con un archivo dañado (se cortó al escribir): ese archivo se vuelve a bajar
   var cDano = crearCaches(), redDano1 = { pedidos: [], cortar: new Set([ultimo]) };
   try { await cargarSW(v1, cDano, redDano1).instalar(); } catch (e) { /* esperado */ }
-  var cd = cDano.tiendas.get(nombreApp(cDano)[0]), danado = 'data/quetzales/dem.bin';
+  var cd = cDano.tiendas.get(nombreApp(cDano)[0]), danado = 'data/quetzales/dem-r.bin';
   cd.m.get(BASE + danado).b = Buffer.from('dañado');
   var redDano2 = { pedidos: [] };
   await cargarSW(v1, cDano, redDano2).instalar();
@@ -263,8 +263,8 @@ function ok(t) { resultados.push(t); console.log('ok   ' + t); }
   var pag = await sw5.pedir(BASE + '?parque=tapanti', 'navigate');
   assert.ok(pag && pag.status === 200);
   assert.ok(Buffer.from(await pag.arrayBuffer()).equals(fs.readFileSync(path.join(v2, 'index.html'))));
-  var dem = await sw5.pedir(BASE + 'data/tapanti/dem.bin');
-  assert.ok(Buffer.from(await dem.arrayBuffer()).equals(fs.readFileSync(path.join(v2, 'data/tapanti/dem.bin'))));
+  var dem = await sw5.pedir(BASE + 'data/tapanti/dem-r.bin');
+  assert.ok(Buffer.from(await dem.arrayBuffer()).equals(fs.readFileSync(path.join(v2, 'data/tapanti/dem-r.bin'))));
   ok('sin red, la página y los datos se abren desde lo guardado');
 
   // 6. Una actualización que se corta a medias: la versión en uso sigue completa y sirviendo sin red; al reabrir sin

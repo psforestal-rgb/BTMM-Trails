@@ -48,6 +48,44 @@
     return Math.hypot(q[0] - p[0], q[1] - p[1]);
   }
 
+  /**
+   * DEM en formato reversible «DEMR» versión 1 (dem-r.bin, 1.23.0): los mismos valores Uint16 de dem.bin (decímetros),
+   * guardados como diferencias con una predicción y escritos en bytes variables, para bajar unos 40 % menos.
+   * - Cabecera de 13 bytes: «DEMR», versión (1), columnas y filas (uint32 little-endian).
+   * - Luego un número por celda, por filas de norte a sur y de oeste a este: r = valor − predicción, en zigzag
+   *   (0, −1, 1, −2… → 0, 1, 2, 3…) y en grupos de 7 bits (LEB128). Predicción: 0 en la primera celda; el vecino de
+   *   la izquierda en la primera fila; el de arriba en la primera columna; y si no, izquierda + arriba − diagonal.
+   * La reconstrucción es exacta (enteros). Cualquier inconsistencia (cabecera, tamaño, un valor fuera de 0–65535,
+   * bytes de más o de menos) lanza un error: nunca se devuelve un modelo a medias.
+   * Devuelve { datos: Uint16Array, columnas, filas }. tools/codificar_dem.js escribe el archivo.
+   */
+  // Errores internos (van a la consola y la página pide dem.bin): no se muestran ni se traducen
+  function errorDEM(m) { return new Error('DEM: ' + m); }
+  function decodificarDEM(buf) {
+    var b = new Uint8Array(buf);
+    if (b.length < 13 || b[0] !== 68 || b[1] !== 69 || b[2] !== 77 || b[3] !== 82) throw errorDEM('formato desconocido');
+    if (b[4] !== 1) throw errorDEM('versión ' + b[4] + ' no reconocida');
+    var nc = (b[5] | b[6] << 8 | b[7] << 16 | b[8] << 24) >>> 0, nf = (b[9] | b[10] << 8 | b[11] << 16 | b[12] << 24) >>> 0;
+    if (!nc || !nf || nc * nf > 50000000) throw errorDEM('tamaño inválido');
+    var n = nc * nf, v = new Uint16Array(n), p = 13, c = 0;
+    for (var i = 0; i < n; i++) {
+      var x = 0, mult = 1, byte;
+      do {
+        if (p >= b.length) throw errorDEM('datos incompletos');
+        byte = b[p++]; x += (byte & 127) * mult; mult *= 128;
+      } while ((byte & 128) && mult < 34359738368);
+      if (byte & 128) throw errorDEM('número demasiado largo');
+      var r = x % 2 ? -(x + 1) / 2 : x / 2;
+      var pr = i < nc ? (c ? v[i - 1] : 0) : (c ? v[i - 1] + v[i - nc] - v[i - nc - 1] : v[i - nc]);
+      var z = pr + r;
+      if (z < 0 || z > 65535) throw errorDEM('valor fuera de rango');
+      v[i] = z;
+      if (++c === nc) c = 0;
+    }
+    if (p !== b.length) throw errorDEM('datos de más');
+    return { datos: v, columnas: nc, filas: nf };
+  }
+
   /** Modelo de elevación en memoria. datos: Uint16Array (decímetros), meta: dem.json */
   function crearDEM(datos, meta) {
     var nc = meta.columnas, nf = meta.filas;
@@ -734,7 +772,7 @@
 
   return {
     PASO_PERFIL: PASO_PERFIL, VENTANA_SUAVIZADO: VENTANA_SUAVIZADO, UMBRAL_DESNIVEL: UMBRAL_DESNIVEL,
-    marcoLocal: marcoLocal, distancia: distancia, crearDEM: crearDEM,
+    marcoLocal: marcoLocal, distancia: distancia, crearDEM: crearDEM, decodificarDEM: decodificarDEM,
     velocidadTobler: velocidadTobler, mediaMovil: mediaMovil, desnivel: desnivel,
     prepararSendero: prepararSendero, proyectar: proyectar, indicePerfil: indicePerfil,
     elevacionEn: elevacionEn, interpolarNodos: interpolarNodos, haciaExtremos: haciaExtremos, omitirDesvios: omitirDesvios, seguirDesvios: seguirDesvios, recorridoCompleto: recorridoCompleto, unirPartes: unirPartes,

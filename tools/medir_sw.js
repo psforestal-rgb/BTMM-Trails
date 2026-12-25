@@ -109,7 +109,7 @@ function archivosSW() { return /var ARCHIVOS = \[([\s\S]*?)\];/.exec(fs.readFile
 // Lo que pide la página en una apertura en español, Los Quetzales, fondo de relieve y capas visibles
 function deLaPagina() {
   var l = ['index.html', 'vendor/leaflet/leaflet.css', 'css/estilos.css', 'vendor/leaflet/leaflet.js', 'js/nucleo.js', 'js/importar.js', 'js/idiomas.js', 'js/app.js', 'manifest.webmanifest', 'icons/icono-192.png'];
-  var datos = ['senderos.geojson', 'dem.json', 'dem.bin', 'dem-p.bin', 'relieve.json', 'relieve.jpg', 'meta.json', 'limites.geojson', 'vias.geojson', 'curvas.json'];
+  var datos = ['senderos.geojson', 'dem.json', 'dem.bin', 'dem-r.bin', 'relieve.json', 'relieve.jpg', 'meta.json', 'limites.geojson', 'vias.geojson', 'curvas.json'];
   var arch = archivosSW();
   datos.forEach(function (d) { if (arch.indexOf('data/quetzales/' + d) !== -1) l.push('data/quetzales/' + d); });
   return new Set(l);
@@ -132,8 +132,8 @@ function anunciaListo(msgs) {
   var c2 = crearCaches(), n2 = red0(), m2 = []; n2.http = deLaPagina();
   await cargarSW(c2, n2, m2).instalar();
   r.instalacionTrasLaPagina = { peticiones: n2.pedidos.length, bytes: n2.bytes, desdeHTTP: n2.desdeHTTP.length, completa: completo(c2).length === 1 };
-  // S3. La copia HTTP de dem.bin (o dem-p.bin) es de otra versión: la instalación no la acepta
-  var c3 = crearCaches(), n3 = red0(), m3 = []; n3.http = deLaPagina(); n3.viejo = new Set(['data/quetzales/dem.bin', 'data/quetzales/dem-p.bin', 'js/app.js']);
+  // S3. La copia HTTP de dem.bin (o dem-r.bin) es de otra versión: la instalación no la acepta
+  var c3 = crearCaches(), n3 = red0(), m3 = []; n3.http = deLaPagina(); n3.viejo = new Set(['data/quetzales/dem.bin', 'data/quetzales/dem-r.bin', 'js/app.js']);
   var e3 = null; try { await cargarSW(c3, n3, m3).instalar(); } catch (e) { e3 = e.message; }
   var ok3 = true;
   if (!e3) for (var u of archivosSW()) {

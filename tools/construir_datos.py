@@ -16,6 +16,7 @@ Salidas en data/<parque>/:
   limites.geojson    bordes de las ASP del SINAC recortados a la extensión; es_parque marca
                      el del parque
   dem.bin, dem.json  recorte del DEM (Uint16, decímetros) para perfiles en el teléfono
+  dem-r.bin          el mismo DEM en formato reversible DEMR (1.23.0), el que usa el visor principal
   relieve.jpg/.json  sombreado con tinte hipsométrico, remuestreado a Web Mercator
   curvas.json        curvas de nivel cada 20 m (maestras cada 100 m), formato compacto (tools/compactar_curvas.py)
   meta.json          fuentes, fechas y parámetros de construcción
@@ -25,6 +26,7 @@ Requiere: numpy, pyproj, tifffile (+imagecodecs), shapely, matplotlib, Pillow.
 import argparse
 import datetime as dt
 import json
+import struct
 import math
 import os
 import sys
@@ -211,11 +213,35 @@ def construir_limites(ruta, codigo):
     return {"type": "FeatureCollection", "features": feats}
 
 
+def codificar_dem_r(v):
+    """Formato «DEMR» v1 (ver decodificarDEM en js/nucleo.js y tools/codificar_dem.js, que deben dar los mismos bytes):
+    cabecera «DEMR», versión 1, columnas y filas (uint32 LE); luego, por celda, valor − predicción en zigzag y LEB128.
+    Predicción: 0, izquierda (primera fila), arriba (primera columna), o izquierda + arriba − diagonal."""
+    nf, nc = v.shape
+    a = v.astype(np.int64)
+    pr = np.zeros_like(a)
+    pr[0, 1:] = a[0, :-1]
+    pr[1:, 0] = a[:-1, 0]
+    pr[1:, 1:] = a[1:, :-1] + a[:-1, 1:] - a[:-1, :-1]
+    r = (a - pr).ravel()
+    x = np.where(r >= 0, 2 * r, -2 * r - 1)
+    out = bytearray(b"DEMR" + bytes([1]) + struct.pack("<II", nc, nf))
+    for n in x.tolist():
+        while n >= 128:
+            out.append((n & 127) | 128)
+            n >>= 7
+        out.append(n)
+    return bytes(out)
+
+
 def guardar_dem(sub, lon0, lat0, dlon, dlat, salida):
     dec = np.round(sub * 10.0)
     if np.any(~np.isfinite(sub)) or dec.min() < 1 or dec.max() > 65535:
         raise SystemExit("DEM fuera de rango para Uint16 en decímetros")
     dec.astype("<u2").tofile(os.path.join(salida, "dem.bin"))
+    # El mismo modelo en formato reversible (1.23.0), que es el que usa el visor principal
+    with open(os.path.join(salida, "dem-r.bin"), "wb") as f:
+        f.write(codificar_dem_r(dec.astype("<u2")))
     meta = {"columnas": int(sub.shape[1]), "filas": int(sub.shape[0]),
             "lon0": lon0, "lat0": lat0, "dlon": dlon, "dlat": dlat,
             "registro": "centro de píxel (PixelIsPoint); fila 0 al norte",
