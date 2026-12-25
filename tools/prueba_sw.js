@@ -2,7 +2,10 @@
 // Prueba del service worker fuera del navegador: ejecuta sw.js con una Cache Storage y una red simuladas.
 // Comprueba que la primera instalación baja todo, que una actualización baja solo lo que cambió y reutiliza
 // lo demás, que una respuesta con contenido viejo detiene la instalación sin tocar la versión guardada, y que
-// una versión anterior sin registro de huellas (1.6.6 o antes) obliga a bajar todo.
+// una versión anterior sin registro de huellas (1.6.6 o antes) obliga a bajar todo. Desde 1.23.0 también: que «completo»
+// solo se anuncia después de escribir y releer el registro, que una falla al escribirlo no deja la copia como completa,
+// que un intento interrumpido se reanuda sin volver a bajar lo que ya quedó bien guardado, y que una copia dañada a
+// medias se vuelve a bajar.
 // Uso: node tools/prueba_sw.js
 'use strict';
 var fs = require('fs'), path = require('path'), os = require('os'), vm = require('vm'), assert = require('assert');
@@ -11,13 +14,16 @@ var raiz = path.join(__dirname, '..');
 var BASE = 'https://ejemplo.test/BTMM-Trails/';
 
 // ── Cache Storage simulada (guarda los bytes y rehace la respuesta en cada lectura) ──
-function crearCaches() {
+function crearCaches(opc) {
   var tiendas = new Map();
+  opc = opc || {};
   function clave(k) { return new URL(typeof k === 'string' ? k : k.url, BASE).href; }
   function sinConsulta(u) { var x = new URL(u); x.search = ''; return x.href; }
   function Cache() { this.m = new Map(); }
   Cache.prototype.put = function (k, r) {
     var self = this;
+    // Para probar una escritura que falla (sin espacio en el teléfono)
+    if (opc.fallarPut && opc.fallarPut(clave(k))) return Promise.reject(new Error('QuotaExceededError (simulado)'));
     return r.arrayBuffer().then(function (b) {
       self.m.set(clave(k), { b: Buffer.from(b), tipo: r.headers.get('content-type') });
     });
@@ -78,6 +84,8 @@ function cargarSW(carpeta, caches, red, mensajes, rutaSW) {
       if (red.caida) return Promise.reject(new TypeError('sin red'));
       var rel = decodeURIComponent(u.pathname.slice(new URL(BASE).pathname.length));
       if (!rel || /\/$/.test(rel)) rel += 'index.html'; // una carpeta se sirve con su index.html, como en GitHub Pages
+      // Corte de señal en un archivo dado (una vez)
+      if (red.cortar && red.cortar.has(rel)) { red.cortar.delete(rel); return Promise.reject(new TypeError('sin red (simulado)')); }
       var b = red.alterar && red.alterar[rel] ? red.alterar[rel] : null;
       try { b = b || fs.readFileSync(path.join(carpeta, rel)); } catch (e) { return Promise.resolve(new Response('', { status: 404 })); }
       return Promise.resolve(new Response(b, { status: 200 }));
@@ -140,6 +148,52 @@ function ok(t) { resultados.push(t); console.log('ok   ' + t); }
   hs.forEach(function (h, i) { assert.ok(!i || h >= hs[i - 1], 'el avance bajó'); });
   avances.forEach(function (m) { assert.strictEqual(m.avance.total, archivos.length); assert.ok(m.avance.version); });
   ok('avance de la instalación: ' + avances.length + ' avisos, de 0 a ' + archivos.length + ' archivos');
+  // «Completo» una sola vez, al final, y después de que el registro de huellas existe (1.23.0)
+  var completos = avances.filter(function (m) { return m.avance.completo === true; });
+  assert.strictEqual(completos.length, 1, 'avisos de copia completa: ' + completos.length);
+  assert.strictEqual(avances[avances.length - 1].avance.completo, true, 'el último aviso no es el de copia completa');
+  ok('el aviso de copia completa sale una vez, al final, con el registro de huellas escrito');
+
+  // 1b. Falla la escritura del registro final (por ejemplo, sin espacio): la instalación falla, nunca se anuncia
+  // completa y la copia no queda marcada como completa (antes de 1.23.0 se anunciaba «47 de 47» igual)
+  var cFalla = crearCaches({ fallarPut: function (k) { return /huellas-guardadas\.json$/.test(k); } });
+  var avFalla = [], errFalla = null;
+  try { await cargarSW(v1, cFalla, { pedidos: [] }, avFalla).instalar(); } catch (e) { errFalla = e; }
+  assert.ok(errFalla, 'la instalación debía fallar');
+  assert.ok(!avFalla.some(function (m) { return m.avance.completo; }), 'se anunció como completa sin registro');
+  var cf = cFalla.tiendas.get(nombreApp(cFalla)[0]);
+  assert.ok(!cf || !cf.m.has(BASE + 'huellas-guardadas.json'));
+  ok('si no se puede escribir el registro final, la instalación falla sin anunciar «Listo sin conexión»');
+
+  // 1c. Corte de señal en el último archivo: el primer intento falla sin registro; el segundo baja solo ese archivo y
+  // reutiliza lo demás de la copia a medias, comprobando cada huella
+  var cCorte = crearCaches(), ultimo = archivos[archivos.length - 1];
+  var redCorte = { pedidos: [], cortar: new Set([ultimo]) }, avCorte = [], errCorte = null;
+  try { await cargarSW(v1, cCorte, redCorte, avCorte).instalar(); } catch (e) { errCorte = e; }
+  assert.ok(errCorte && !avCorte.some(function (m) { return m.avance.completo; }));
+  var cc = cCorte.tiendas.get(nombreApp(cCorte)[0]);
+  assert.ok(!cc.m.has(BASE + 'huellas-guardadas.json'), 'la copia interrumpida quedó como completa');
+  var redCorte2 = { pedidos: [] }, avCorte2 = [];
+  await cargarSW(v1, cCorte, redCorte2, avCorte2).instalar();
+  var bajados2 = redCorte2.pedidos.map(function (p) { return p.replace(/\?.*$/, '').replace('/BTMM-Trails/', ''); });
+  assert.deepStrictEqual(bajados2, [ultimo]);
+  assert.ok(cc.m.has(BASE + 'huellas-guardadas.json') && avCorte2[avCorte2.length - 1].avance.completo);
+  for (var x of archivos) {
+    var rx = await cc.match(x);
+    assert.ok(Buffer.from(await rx.arrayBuffer()).equals(fs.readFileSync(path.join(v1, x === './' ? 'index.html' : x))), 'contenido distinto: ' + x);
+  }
+  ok('una descarga interrumpida se reanuda: el segundo intento bajó 1 archivo y la copia quedó idéntica y completa');
+
+  // 1d. Una copia a medias con un archivo dañado (se cortó al escribir): ese archivo se vuelve a bajar
+  var cDano = crearCaches(), redDano1 = { pedidos: [], cortar: new Set([ultimo]) };
+  try { await cargarSW(v1, cDano, redDano1).instalar(); } catch (e) { /* esperado */ }
+  var cd = cDano.tiendas.get(nombreApp(cDano)[0]), danado = 'data/quetzales/dem.bin';
+  cd.m.get(BASE + danado).b = Buffer.from('dañado');
+  var redDano2 = { pedidos: [] };
+  await cargarSW(v1, cDano, redDano2).instalar();
+  assert.deepStrictEqual(redDano2.pedidos.map(function (p) { return p.replace(/\?.*$/, '').replace('/BTMM-Trails/', ''); }).sort(), [danado, ultimo].sort());
+  assert.ok(cd.m.get(BASE + danado).b.equals(fs.readFileSync(path.join(v1, danado))));
+  ok('un archivo dañado en la copia a medias no se reutiliza: se vuelve a bajar y queda correcto');
 
   // 2. Versión nueva que cambia app.js e index.html: solo se bajan esos (y './', que es la misma página)
   var v2 = path.join(tmp, 'v2'); copiar(v2);
@@ -192,6 +246,22 @@ function ok(t) { resultados.push(t); console.log('ok   ' + t); }
   var dem = await sw5.pedir(BASE + 'data/tapanti/dem.bin');
   assert.ok(Buffer.from(await dem.arrayBuffer()).equals(fs.readFileSync(path.join(v2, 'data/tapanti/dem.bin'))));
   ok('sin red, la página y los datos se abren desde lo guardado');
+
+  // 6. Una actualización que se corta a medias: la versión en uso sigue completa y sirviendo sin red; al reabrir sin
+  // señal se abre esa versión, y el intento siguiente termina la nueva
+  var v6 = path.join(tmp, 'v6'); fs.cpSync(v2, v6, { recursive: true });
+  versionNueva(v6, '9.9.11', { 'js/app.js': '\n// otro cambio\n', 'data/tapanti/curvas.json': ' ' });
+  var red6 = { pedidos: [], cortar: new Set(['data/tapanti/curvas.json']) }, err6 = null;
+  try { await cargarSW(v6, caches, red6).instalar(); } catch (e) { err6 = e; }
+  assert.ok(err6);
+  assert.ok(caches.tiendas.get('pnlq-app-9.9.9').m.has(BASE + 'huellas-guardadas.json'));
+  var pag6 = await cargarSW(v2, caches, { pedidos: [], caida: true }).pedir(BASE, 'navigate');
+  assert.ok(Buffer.from(await pag6.arrayBuffer()).equals(fs.readFileSync(path.join(v2, 'index.html'))));
+  var red6b = { pedidos: [] }, sw6 = cargarSW(v6, caches, red6b);
+  await sw6.instalar(); await sw6.activar();
+  assert.deepStrictEqual(red6b.pedidos.map(function (p) { return p.replace(/\?.*$/, '').replace('/BTMM-Trails/', ''); }), ['data/tapanti/curvas.json']);
+  assert.deepStrictEqual(nombreApp(caches), ['pnlq-app-9.9.11']);
+  ok('una actualización interrumpida no toca la versión en uso; el intento siguiente baja solo lo que faltaba');
 
   fs.rmSync(tmp, { recursive: true, force: true });
   console.log('\n' + resultados.length + ' pruebas del service worker correctas');

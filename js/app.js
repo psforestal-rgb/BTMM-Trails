@@ -2014,7 +2014,11 @@ window.Idiomas.listo(function () {
       var app = ks.filter(function (k) { return k === 'pnlq-app-' + VERSION; })[0];
       var tes = ks.filter(function (k) { return k.indexOf('pnlq-teselas-') === 0; })[0];
       return Promise.all([
-        app ? caches.open(app).then(function (c) { return c.keys(); }) : [],
+        // La copia vale solo con su registro de huellas, que el service worker escribe al final (1.23.0): una descarga
+        // interrumpida puede tener casi todos los archivos y aun así no estar completa
+        app ? caches.open(app).then(function (c) {
+          return c.match('huellas-guardadas.json').then(function (reg) { return reg ? c.keys() : []; });
+        }) : [],
         tes ? caches.open(tes).then(function (c) { return c.keys(); }) : [],
         navigator.storage && navigator.storage.persisted ? navigator.storage.persisted() : null
       ]);
@@ -2313,6 +2317,15 @@ window.Idiomas.listo(function () {
           if (w.state === 'installed' && navigator.serviceWorker.controller) ofrecer(w);
           if (w.state === 'installed' && !navigator.serviceWorker.controller && !estado.simulacion) {
             aviso(T('Mapa guardado · Listo sin conexión'), 3000);
+            // También en la pantalla de idioma o la bienvenida, si mostraban el avance (1.23.0)
+            ['#pi-descarga', '#bv-descarga'].forEach(function (s) { if (!$(s).hidden) $(s).textContent = T('Mapa guardado · Listo sin conexión'); });
+          }
+          if (w.state === 'redundant' && !navigator.serviceWorker.controller && !estado.simulacion) {
+            // La primera instalación falló (sin señal, sin espacio): ya no se muestra el avance como si siguiera (1.23.0)
+            var sinGuardar = T('Mapa sin guardar. Abrí el visor con conexión y esperá a que se complete la descarga.');
+            clearTimeout(finAvance);
+            ['#pi-descarga', '#bv-descarga'].forEach(function (s) { if (!$(s).hidden) $(s).textContent = sinGuardar; });
+            if (avanceEnAviso && !$('#aviso').hidden) aviso(sinGuardar, 7000);
           }
           if (w.state === 'installed' || w.state === 'redundant') {
             ['#m-sin-conexion', '#i-sin-conexion', '#c-sin-conexion'].forEach(function (sel) {
@@ -2327,15 +2340,17 @@ window.Idiomas.listo(function () {
     }).catch(function (e) { console.warn('Service worker no registrado', e); });
     // Avance de la primera instalación (1.21.0): «Guardando… 18 de 47» en la pantalla de idioma y en la bienvenida, o en
     // un aviso si ya se ve el mapa. Las actualizaciones bajan solo lo que cambió y no lo muestran.
-    var finAvance = null;
+    var finAvance = null, avanceEnAviso = false;
     navigator.serviceWorker.addEventListener('message', function (ev) {
       var a = ev.data && ev.data.avance;
       if (!a || a.version !== VERSION || navigator.serviceWorker.controller) return;
-      var listo = a.hechos >= a.total;
+      // «Listo» solo cuando el service worker confirma que escribió y releyó el registro de la copia (1.23.0); antes
+      // bastaba con que estuvieran los archivos, y si el registro no llegaba a escribirse el aviso era falso
+      var listo = a.completo === true;
       var txt = listo ? T('Mapa guardado · Listo sin conexión') :
         T('Guardando el visor para usarlo sin conexión: {n} de {t} archivos.', { n: a.hechos, t: a.total });
       ['#pi-descarga', '#bv-descarga'].forEach(function (s) { $(s).textContent = txt; $(s).hidden = false; });
-      if ($('#pantalla-idioma').hidden && $('#bienvenida').hidden && !estado.simulacion && !listo) aviso(txt, 20000);
+      if ($('#pantalla-idioma').hidden && $('#bienvenida').hidden && !estado.simulacion && !listo) { aviso(txt, 20000); avanceEnAviso = true; }
       clearTimeout(finAvance);
       if (listo) finAvance = setTimeout(function () { ['#pi-descarga', '#bv-descarga'].forEach(function (s) { $(s).hidden = true; }); }, 6000);
     });

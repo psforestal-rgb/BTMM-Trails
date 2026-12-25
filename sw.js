@@ -84,7 +84,7 @@ var HUELLAS = {
   'js/i18n/fa.js': 'eb99e77f261dcbc6',
   'js/i18n/ja.js': '819572ac6b2128ca',
   'js/i18n/zh.js': '9375a87e192dfbed',
-  'js/app.js': '7ffc2b0109a0d031',
+  'js/app.js': 'ef384f1a0fb6d3b1',
   'vendor/leaflet/leaflet.js': 'db49d009c841f5ca',
   'vendor/leaflet/leaflet.css': 'a783710282418482',
   'vendor/leaflet/images/layers.png': '1dbbe9d028e292f3',
@@ -127,8 +127,15 @@ function huellaDe(resp) {
     .then(function (d) { return hex(d).slice(0, 16); });
 }
 
-/** Busca, en las versiones guardadas completas, una copia de cada archivo con la misma huella. */
-function copiasPrevias() {
+/**
+ * Fuentes para no volver a bajar un archivo, en este orden:
+ * 1. Lo que ya quedó guardado de esta misma versión en un intento anterior que se interrumpió (sin señal, se cerró la
+ *    página): la instalación se reanuda donde quedó.
+ * 2. Las versiones guardadas completas (con su registro de huellas).
+ * Toda copia se comprueba contra su huella antes de usarla (guardarArchivo), así que una copia dañada o de otra versión
+ * nunca entra; una caché sin registro de otra versión no se usa.
+ */
+function copiasPrevias(actual) {
   return caches.keys().then(function (ks) {
     var previas = ks.filter(function (k) { return k.indexOf('pnlq-app-') === 0 && k !== CACHE_APP; });
     return Promise.all(previas.map(function (k) {
@@ -138,7 +145,10 @@ function copiasPrevias() {
         });
       }).catch(function () { return null; });
     }));
-  }).then(function (l) { return l.filter(Boolean); });
+  }).then(function (l) {
+    // La caché de esta versión, a medias: cada archivo vale si su contenido coincide con la huella de esta versión
+    return [{ cache: actual, huellas: HUELLAS, propia: true }].concat(l.filter(Boolean));
+  });
 }
 
 function guardarArchivo(c, u, previas) {
@@ -157,46 +167,73 @@ function guardarArchivo(c, u, previas) {
   var fuentes = previas.filter(function (p) { return p.huellas[u] === esperada; });
   function probar(i) {
     if (i >= fuentes.length) return descargar();
+    // Solo una falla al leer o comprobar la copia pasa a la fuente siguiente; una falla de la descarga final no se
+    // repite aquí (antes de 1.23.0 el .catch también abarcaba la descarga y la repetía una vez)
     return fuentes[i].cache.match(u).then(function (r) {
+      if (!r) return null;
+      return huellaDe(r).then(function (h) { return h === esperada ? r : null; });
+    }).catch(function () { return null; }).then(function (r) {
       if (!r) return probar(i + 1);
-      return huellaDe(r).then(function (h) {
-        if (h !== esperada) return probar(i + 1);
-        estadistica.reutilizados++;
-        return c.put(u, r);
-      });
-    }).catch(function () { return probar(i + 1); });
+      estadistica.reutilizados++;
+      // Ya está en esta caché y es correcto: no hace falta volver a escribirlo
+      return fuentes[i].propia ? undefined : c.put(u, r);
+    });
   }
   return probar(0);
 }
 
 var estadistica = { descargados: 0, reutilizados: 0 };
 
-/** Avance de la instalación (1.21.0): a cada página abierta, cuántos archivos de ARCHIVOS ya quedaron guardados */
-function avisarAvance(hechos) {
+/**
+ * Avance de la instalación (1.21.0): a cada página abierta, cuántos archivos de ARCHIVOS ya quedaron guardados.
+ * completo: true solo sale después de escribir y releer el registro de huellas (1.23.0): antes de eso la copia no sirve
+ * sin conexión y la página no debe decir «Listo sin conexión».
+ */
+function avisarAvance(hechos, completo) {
   // Nunca detiene la instalación: si no hay a quién avisar, no pasa nada
   try {
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (cs) {
-      cs.forEach(function (cl) { cl.postMessage({ avance: { hechos: hechos, total: ARCHIVOS.length, version: VERSION } }); });
+      cs.forEach(function (cl) { cl.postMessage({ avance: { hechos: hechos, total: ARCHIVOS.length, version: VERSION, completo: !!completo } }); });
     }).catch(function () { /* sin páginas abiertas */ });
   } catch (e) { /* navegador sin clients.matchAll */ }
 }
 
+/** Comprueba que la caché tiene todos los archivos y el registro tal como se escribió; si no, la instalación falla. */
+function comprobarCompleta(c, registro) {
+  return Promise.all([c.keys(), c.match(CLAVE_HUELLAS)]).then(function (r) {
+    var claves = new Set(r[0].map(function (q) { return q.url; }));
+    var falta = ARCHIVOS.filter(function (u) { return !claves.has(new URL(u, self.location.href).href); });
+    if (falta.length) throw new Error('Faltan archivos en la copia: ' + falta.join(', '));
+    if (!r[1]) throw new Error('No quedó el registro de huellas');
+    return r[1].text().then(function (t) { if (t !== registro) throw new Error('El registro de huellas quedó distinto'); });
+  });
+}
+
 self.addEventListener('install', function (ev) {
-  ev.waitUntil(Promise.all([caches.open(CACHE_APP), copiasPrevias()]).then(function (r) {
-    var c = r[0], previas = r[1], hechos = 0;
-    // Archivos con el mismo contenido (la página './' e 'index.html') se obtienen una sola vez
-    var grupos = {};
-    ARCHIVOS.forEach(function (u) { (grupos[HUELLAS[u]] = grupos[HUELLAS[u]] || []).push(u); });
-    avisarAvance(0);
-    return Promise.all(Object.keys(grupos).map(function (h) {
-      var g = grupos[h];
-      return guardarArchivo(c, g[0], previas).then(function () {
-        return Promise.all(g.slice(1).map(function (u) {
-          return c.match(g[0]).then(function (r) { return c.put(u, r); });
-        }));
-      }).then(function () { hechos += g.length; avisarAvance(hechos); });
-    })).then(function () {
-      return c.put(CLAVE_HUELLAS, new Response(JSON.stringify(HUELLAS), { headers: { 'Content-Type': 'application/json' } }));
+  ev.waitUntil(caches.open(CACHE_APP).then(function (c) {
+    // Mientras se rehace, esta caché no puede figurar como completa: se quita su registro antes de empezar
+    return c.delete(CLAVE_HUELLAS).then(function () { return copiasPrevias(c); }).then(function (previas) {
+      var hechos = 0;
+      // Archivos con el mismo contenido (la página './' e 'index.html') se obtienen una sola vez
+      var grupos = {};
+      ARCHIVOS.forEach(function (u) { (grupos[HUELLAS[u]] = grupos[HUELLAS[u]] || []).push(u); });
+      avisarAvance(0);
+      // Se espera a que cada archivo termine (bien o mal) antes de dar la instalación por fallida: así queda guardado
+      // todo lo que sí llegó y el intento siguiente lo reutiliza (1.23.0)
+      var errores = [];
+      return Promise.all(Object.keys(grupos).map(function (h) {
+        var g = grupos[h];
+        return guardarArchivo(c, g[0], previas).then(function () {
+          return Promise.all(g.slice(1).map(function (u) {
+            return c.match(g[0]).then(function (r) { return c.put(u, r); });
+          }));
+        }).then(function () { hechos += g.length; avisarAvance(hechos); }, function (e) { errores.push(e); });
+      })).then(function () {
+        if (errores.length) throw errores[0];
+        var registro = JSON.stringify(HUELLAS);
+        return c.put(CLAVE_HUELLAS, new Response(registro, { headers: { 'Content-Type': 'application/json' } }))
+          .then(function () { return comprobarCompleta(c, registro); });
+      }).then(function () { avisarAvance(ARCHIVOS.length, true); });
     });
   }));
 });
