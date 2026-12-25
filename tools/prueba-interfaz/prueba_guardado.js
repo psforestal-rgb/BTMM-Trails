@@ -18,7 +18,7 @@ function abrir(opc) {
   const vc = new VirtualConsole(), err = [];
   vc.on('jsdomError', e => { if (!/getContext/.test(e.message)) err.push(String(e.stack || e).split('\n').slice(0, 4).join(' / ')); });
   vc.on('error', (...a) => err.push(a.map(x => (x && x.stack) || x).join(' ')));
-  const sw = { oyentes: {}, trabajador: null };
+  const sw = { oyentes: {}, trabajador: null, lecturas: {} };
   const dom = new JSDOM(fs.readFileSync(path.join(raiz, 'index.html'), 'utf8'), { url: 'https://prueba.test/index.html?parque=quetzales', runScripts: 'dangerously', resources: new Cargador(), pretendToBeVisual: true, virtualConsole: vc,
     beforeParse(w) {
       Object.defineProperty(w.navigator, 'languages', { value: ['es-CR'], configurable: true });
@@ -38,7 +38,7 @@ function abrir(opc) {
       // Cache Storage con lo que indique la prueba
       const tiendas = opc.tiendas || new Map();
       w.caches = { keys: () => Promise.resolve(Array.from(tiendas.keys())),
-        open: n => Promise.resolve({ keys: () => Promise.resolve((tiendas.get(n) || []).map(u => ({ url: u }))),
+        open: n => Promise.resolve({ keys: () => { sw.lecturas[n] = (sw.lecturas[n] || 0) + 1; return Promise.resolve((tiendas.get(n) || []).map(u => ({ url: u }))); },
           match: k => Promise.resolve((tiendas.get(n) || []).indexOf(new URL(k, 'https://prueba.test/').href) !== -1 ? {} : undefined) }),
         match: () => Promise.resolve(undefined) };
     } });
@@ -124,6 +124,21 @@ const todos = () => ARCHIVOS.map(u => new URL(u, base).href);
     const $ = s => o.w.document.querySelector(s);
     $('#b-menu').click(); await espera(100);
     assert.match($('#m-sin-conexion').textContent, /^Mapa sin guardar/);
+    o.w.close();
+  });
+
+  await prueba('Opciones no lee la lista de piezas del mapa; Capas sí, y muestra cuántas hay', async () => {
+    const t = new Map([['pnlq-app-' + VERSION, todos().concat([base + 'huellas-guardadas.json'])],
+      ['pnlq-teselas-v1', Array.from({ length: 1500 }, (x, i) => 'https://tile.openstreetmap.org/16/' + i + '/0.png')]]);
+    const o = abrir({ tiendas: t }); await espera(2000);
+    const $ = s => o.w.document.querySelector(s);
+    o.sw.lecturas = {};
+    $('#b-menu').click(); await espera(100);
+    assert.match($('#m-sin-conexion').textContent, /^Listo sin conexión/);
+    assert.equal(o.sw.lecturas['pnlq-teselas-v1'] || 0, 0, 'Opciones leyó la lista de piezas');
+    $('#b-capas').click(); await espera(100);
+    assert.equal(o.sw.lecturas['pnlq-teselas-v1'], 1);
+    assert.match($('#c-sin-conexion').textContent, /guardadas en el teléfono: 1\s?500\./);
     o.w.close();
   });
 

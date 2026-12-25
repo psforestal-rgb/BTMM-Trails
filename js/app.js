@@ -1896,11 +1896,15 @@ window.Idiomas.listo(function () {
   $('#b-leyenda-mapa').addEventListener('click', function () { abrirPanel('#p-leyenda'); });
   $('#b-info').addEventListener('click', function () { pintarInfo(); pintarSinConexion('#i-sin-conexion'); abrirPanel('#p-info'); });
 
+  // La lista se reescribe solo si cambió su contenido (1.23.0): al elegir un sendero a mano se pintaba dos veces igual
+  var ultimaLista = null;
   function pintarSelector() {
     var s = estado.activo;
-    $('#b-sendero-txt').textContent = s ? (s.tipo === 'ramal' ? (s.props.nombre_corto || s.nombre) : s.nombre) : T('Elegir sendero');
-    $('#b-sendero').setAttribute('aria-label', T(PARQUES[parque].nombre) + '. ' + T('Elegir parque y sendero.') + ' ' + (s ? s.nombre : '') +
-      (ajustes.seleccion === 'auto' ? '. ' + T('Selección automática') : ''));
+    var txt = s ? (s.tipo === 'ramal' ? (s.props.nombre_corto || s.nombre) : s.nombre) : T('Elegir sendero');
+    if ($('#b-sendero-txt').textContent !== txt) $('#b-sendero-txt').textContent = txt;
+    var etq = T(PARQUES[parque].nombre) + '. ' + T('Elegir parque y sendero.') + ' ' + (s ? s.nombre : '') +
+      (ajustes.seleccion === 'auto' ? '. ' + T('Selección automática') : '');
+    if ($('#b-sendero').getAttribute('aria-label') !== etq) $('#b-sendero').setAttribute('aria-label', etq);
     var lista = $('#lista-senderos');
     var h = '<li><button data-id="auto" class="' + (ajustes.seleccion === 'auto' ? 'sel' : '') + '"><b>' + esc(T('Automático')) + '</b><small>' +
       esc(T('El sendero más cercano a tu ubicación')) + '</small></button></li>';
@@ -1912,7 +1916,7 @@ window.Idiomas.listo(function () {
         (x.tipo === 'ramal' ? '<small class="ramal">' + esc(T('Solo desde el cruce con {s}', { s: nombrePadre(x) })) + '</small>' : '') +
         (notaDesvio(x) ? '<small class="ramal">' + esc(notaDesvio(x)) + '</small>' : '') + '</button></li>';
     });
-    lista.innerHTML = h;
+    if (h !== ultimaLista || !lista.firstChild) { lista.innerHTML = h; ultimaLista = h; }
   }
   /** «Incluye ida y vuelta al mirador (119 m)» para los senderos con un desvío incorporado */
   function notaDesvio(x) {
@@ -2173,7 +2177,8 @@ window.Idiomas.listo(function () {
         app ? caches.open(app).then(function (c) {
           return c.match('huellas-guardadas.json').then(function (reg) { return reg ? c.keys() : []; });
         }) : [],
-        tes ? caches.open(tes).then(function (c) { return c.keys(); }) : [],
+        // Opciones no muestra cuántas piezas del mapa hay: ahí no se enumeran (1.23.0)
+        tes && sel !== '#m-sin-conexion' ? caches.open(tes).then(function (c) { return c.keys(); }) : [],
         navigator.storage && navigator.storage.persisted ? navigator.storage.persisted() : null
       ]);
     }).then(function (r) {

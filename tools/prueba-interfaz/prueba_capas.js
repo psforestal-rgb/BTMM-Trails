@@ -95,6 +95,26 @@ function rotulosVia(w) { return w.document.querySelectorAll('.rotulo-via').lengt
     o.w.close();
   });
 
+  await prueba('selector: al elegir un sendero la lista se escribe una vez y queda marcada la elección', async () => {
+    const o = abrir('quetzales', {});
+    await espera(2500);
+    const $ = s => o.w.document.querySelector(s), lista = $('#lista-senderos');
+    const ih = Object.getOwnPropertyDescriptor(o.w.Element.prototype, 'innerHTML'); let n = 0;
+    Object.defineProperty(lista, 'innerHTML', { get: ih.get, set(v) { n++; ih.set.call(this, v); }, configurable: true });
+    $('#b-sendero').click();
+    $('#lista-senderos [data-id="Barajas"]').click();
+    assert.equal(n, 1, 'la lista se escribió ' + n + ' veces');
+    assert.equal(o.w.VisorPNLQ.estado.activo.id, 'Barajas');
+    assert.equal($('#b-sendero-txt').textContent, 'Barajas');
+    assert.ok($('#lista-senderos [data-id="Barajas"]').classList.contains('sel') && !$('#lista-senderos [data-id="auto"]').classList.contains('sel'));
+    $('#b-sendero').click(); assert.equal(n, 1, 'abrir el selector sin cambios reescribió la lista');
+    $('#lista-senderos [data-id="auto"]').click();
+    assert.ok($('#lista-senderos [data-id="auto"]').classList.contains('sel') && !$('#lista-senderos [data-id="Barajas"]').classList.contains('sel'));
+    assert.match($('#b-sendero').getAttribute('aria-label'), /Selección automática$/);
+    assert.deepEqual(o.err, []);
+    o.w.close();
+  });
+
   console.log(fallos ? '\n' + fallos + ' FALLAS' : '\nERRORES: ninguno');
   process.exit(fallos ? 1 : 0);
 })();

@@ -77,10 +77,12 @@ function cargarSW(carpeta, caches, red, mensajes, rutaSW) {
   };
   var ctx = {
     self: self, caches: caches.para(swURL), crypto: globalThis.crypto, Response: Response, URL: URL, Promise: Promise,
-    Uint8Array: Uint8Array, JSON: JSON, Error: Error, console: console,
+    Uint8Array: Uint8Array, JSON: JSON, Error: Error, console: console, setTimeout: setTimeout,
     Request: function (u, init) { return new Request(new URL(u, swURL), init); },
     fetch: function (req) {
       var u = new URL(typeof req === 'string' ? req : req.url, swURL);
+      // Piezas del mapa (OpenStreetMap): una imagen cualquiera, respuesta CORS válida
+      if (u.hostname === 'tile.openstreetmap.org') { red.teselas = (red.teselas || 0) + 1; return Promise.resolve(new Response(Buffer.from('png ' + u.pathname), { status: 200 })); }
       red.pedidos.push(u.pathname + u.search);
       if (red.caida) return Promise.reject(new TypeError('sin red'));
       var rel = decodeURIComponent(u.pathname.slice(new URL(BASE).pathname.length));
@@ -100,11 +102,13 @@ function cargarSW(carpeta, caches, red, mensajes, rutaSW) {
     oyentes[n]({ waitUntil: function (p) { promesas.push(p); } });
     return Promise.all(promesas);
   }
-  function pedir(url, modo) {
+  // Devuelve la respuesta; con esperar, también espera lo que el service worker deja haciendo (guardar, recortar)
+  function pedir(url, modo, esperar) {
+    var tareas = [];
     return new Promise(function (res, rej) {
       oyentes.fetch({ request: { method: 'GET', url: url, mode: modo || 'no-cors' },
-        respondWith: function (p) { p.then(res, rej); }, waitUntil: function () {} });
-    });
+        respondWith: function (p) { p.then(res, rej); }, waitUntil: function (p) { tareas.push(p); } });
+    }).then(function (r) { return esperar ? Promise.all(tareas).then(function () { return r; }) : r; });
   }
   return { instalar: function () { return evento('install'); }, activar: function () { return evento('activate'); }, pedir: pedir };
 }
@@ -278,6 +282,35 @@ function ok(t) { resultados.push(t); console.log('ok   ' + t); }
   assert.deepStrictEqual(red6b.pedidos.map(function (p) { return p.replace(/\?.*$/, '').replace('/BTMM-Trails/', ''); }), ['data/tapanti/curvas.json']);
   assert.deepStrictEqual(nombreApp(caches), ['pnlq-app-9.9.11']);
   ok('una actualización interrumpida no toca la versión en uso; el intento siguiente baja solo lo que faltaba');
+
+  // 7. Piezas del mapa: el tope de 1 500 se mantiene, se borran las más antiguas y se conservan las nuevas, leyendo la
+  // lista entera una vez por tanda y no después de cada pieza (1.23.0)
+  var cT = crearCaches(), swT = cargarSW(v2, cT, { pedidos: [] });
+  var tes = await cT.open('pnlq-teselas-v1'), lecturas = 0, keysOrig = tes.keys.bind(tes);
+  tes.keys = function () { lecturas++; return keysOrig(); };
+  var URLT = function (z, x) { return 'https://tile.openstreetmap.org/' + z + '/' + x + '/0.png'; };
+  for (var t = 0; t < 1500; t++) tes.m.set(URLT(16, t), { b: Buffer.from('x') });
+  await Promise.all(Array.from({ length: 24 }, function (x, j) { return swT.pedir(URLT(17, j), 'cors', true); }));
+  assert.strictEqual(tes.m.size, 1500);
+  var claves = Array.from(tes.m.keys());
+  for (var j = 0; j < 24; j++) assert.ok(tes.m.has(URLT(17, j)), 'se borró una pieza nueva');
+  assert.ok(!tes.m.has(URLT(16, 0)) && !tes.m.has(URLT(16, 23)) && tes.m.has(URLT(16, 24)), 'no se borraron las más antiguas');
+  assert.ok(lecturas <= 1, 'la lista de piezas se leyó ' + lecturas + ' veces');
+  // Con lugar libre: la primera tanda lee la lista una vez (para saber cuántas hay), la segunda no la lee, y la que
+  // pasa el tope la lee una vez y recorta
+  var cB = crearCaches(), swB = cargarSW(v2, cB, { pedidos: [] }), tesB = await cB.open('pnlq-teselas-v1'), lecB = 0, kB = tesB.keys.bind(tesB);
+  tesB.keys = function () { lecB++; return kB(); };
+  for (var t2 = 0; t2 < 1000; t2++) tesB.m.set(URLT(15, t2), { b: Buffer.from('x') });
+  var tanda = function (z, n) { return Promise.all(Array.from({ length: n }, function (x, j) { return swB.pedir(URLT(z, j), 'cors', true); })); };
+  await tanda(18, 24); assert.strictEqual(lecB, 1); assert.strictEqual(tesB.m.size, 1024);
+  await tanda(19, 24); assert.strictEqual(lecB, 1, 'una tanda con lugar volvió a leer la lista'); assert.strictEqual(tesB.m.size, 1048);
+  await tanda(14, 460); assert.strictEqual(lecB, 2); assert.strictEqual(tesB.m.size, 1500);
+  assert.ok(!tesB.m.has(URLT(15, 7)) && tesB.m.has(URLT(15, 8)) && tesB.m.has(URLT(14, 459)), 'no se borraron las 8 más antiguas');
+  // Sin red, una pieza guardada se sirve desde lo guardado
+  var swSin = cargarSW(v2, cT, { pedidos: [], caida: true });
+  var pz = await swSin.pedir(URLT(17, 4), 'cors');
+  assert.ok(pz && Buffer.from(await pz.arrayBuffer()).length > 0);
+  ok('piezas del mapa: tope de 1 500 con las más antiguas fuera; la lista se lee una vez por tanda (antes, una vez por pieza)');
 
   fs.rmSync(tmp, { recursive: true, force: true });
   console.log('\n' + resultados.length + ' pruebas del service worker correctas');

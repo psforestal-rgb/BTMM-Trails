@@ -84,7 +84,7 @@ var HUELLAS = {
   'js/i18n/fa.js': 'eb99e77f261dcbc6',
   'js/i18n/ja.js': '819572ac6b2128ca',
   'js/i18n/zh.js': '9375a87e192dfbed',
-  'js/app.js': '27f7b9ad39aa86ee',
+  'js/app.js': '21d481db66cfab20',
   'vendor/leaflet/leaflet.js': 'db49d009c841f5ca',
   'vendor/leaflet/leaflet.css': 'a783710282418482',
   'vendor/leaflet/images/layers.png': '1dbbe9d028e292f3',
@@ -262,12 +262,32 @@ self.addEventListener('message', function (ev) {
   if (ev.data === 'estadistica' && ev.source) ev.source.postMessage({ estadistica: estadistica, version: VERSION });
 });
 
+/**
+ * Tope de piezas guardadas (1.23.0): en vez de leer toda la lista después de cada pieza nueva (1 500 entradas por
+ * pieza), se lleva la cuenta de las piezas nuevas y, solo si puede pasar el tope, se recorta una vez cuando termina la
+ * tanda (ESPERA_RECORTE sin piezas nuevas). Se borran las más antiguas, como antes. Si el service worker se reinicia,
+ * la cuenta se rehace con la primera tanda.
+ */
+var ESPERA_RECORTE = 1000;
+var teselasGuardadas = null, recortePendiente = null;
 function recortar(cache) {
   return cache.keys().then(function (ks) {
+    teselasGuardadas = Math.min(ks.length, MAX_TESELAS);
     if (ks.length <= MAX_TESELAS) return;
     var sobran = ks.slice(0, ks.length - MAX_TESELAS); // keys() devuelve en orden de inserción
     return Promise.all(sobran.map(function (k) { return cache.delete(k); }));
   });
+}
+function programarRecorte(cache, nueva) {
+  if (nueva && teselasGuardadas !== null) teselasGuardadas++;
+  if (teselasGuardadas !== null && teselasGuardadas <= MAX_TESELAS) return Promise.resolve();
+  if (!recortePendiente) {
+    recortePendiente = new Promise(function (res) { setTimeout(res, ESPERA_RECORTE); }).then(function () {
+      recortePendiente = null;
+      return recortar(cache);
+    });
+  }
+  return recortePendiente; // cada pieza de la tanda espera el mismo recorte (el service worker sigue activo hasta entonces)
 }
 
 function tesela(req, ev) {
@@ -277,7 +297,7 @@ function tesela(req, ev) {
         // Solo respuestas CORS válidas (no opacas): no ocupan espacio inflado ni guardan errores
         if (r && r.ok && r.type !== 'opaque') {
           var copia = r.clone();
-          ev.waitUntil(cache.put(req, copia).then(function () { return recortar(cache); }));
+          ev.waitUntil(cache.put(req, copia).then(function () { return programarRecorte(cache, !guardada); }));
         }
         return r;
       });
