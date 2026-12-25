@@ -3,6 +3,7 @@
 // archivos pedidos) y guarda el estado visible tras cada lectura para comprobar que dos versiones muestran lo mismo.
 // Es una simulación: jsdom no dibuja, así que los milisegundos que informa no son los de un teléfono.
 // Uso: node medir_interfaz.js <raíz del visor> <salida.json> [estados.json]
+// Variables: TAMANO=<ancho>x<alto> (pantalla simulada), SOLO_RECORRIDOS=1 (solo las 60 lecturas y el acercamiento)
 'use strict';
 const { JSDOM, VirtualConsole, ResourceLoader } = require('jsdom');
 const fs = require('fs'), path = require('path');
@@ -42,6 +43,9 @@ function abrir(parque, opc = {}) {
       w.HTMLCanvasElement.prototype.getContext = () => new Proxy({}, { get: (o, k) => (k in o ? o[k] : () => ({ data: [] })), set: (o, k, v) => { o[k] = v; return true; } });
       w.SVGElement.prototype.getBBox = () => ({ x: 0, y: 0, width: 40, height: 12 });
       Object.defineProperty(w.navigator, 'geolocation', { value: { watchPosition(exito) { geo.exito = exito; return 7; }, clearWatch() {} } });
+      // Tamaño de pantalla (TAMANO=360x780, por ejemplo): el visor elige la disposición con innerWidth e innerHeight
+      if (process.env.TAMANO) { const [an, al] = process.env.TAMANO.split('x').map(Number);
+        Object.defineProperty(w, 'innerWidth', { value: an, configurable: true }); Object.defineProperty(w, 'innerHeight', { value: al, configurable: true }); }
       if (opc.antes) opc.antes(w);
     } });
   return { w: dom.window, geo, err, recursos, tiempos, t0, liberar: () => retenidos.splice(0).forEach(f => f()) };
@@ -147,6 +151,11 @@ function cachesFalsas(cuenta) {
     const x = await recorrido(p, id);
     todosEstados[p + '/' + id] = x.estados; delete x.estados;
     r.recorridos.push(x);
+  }
+  if (process.env.SOLO_RECORRIDOS) {
+    fs.writeFileSync(salida, JSON.stringify(r, null, 2) + '\n');
+    if (salidaEstados) fs.writeFileSync(salidaEstados, JSON.stringify(todosEstados));
+    return;
   }
   r.aperturas.push(await apertura('quetzales', {}, 'normal'));
   r.aperturas.push(await apertura('quetzales', { ajustes: { curvas: false, limites: false, vias: false }, trasAbrir: async (o) => {
