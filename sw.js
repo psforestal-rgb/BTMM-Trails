@@ -1,13 +1,15 @@
 /* Service worker del visor de senderos (PN Los Quetzales y PN Tapantí).
    - Precarga la aplicación y los datos de los dos parques (senderos, DEM, relieve, curvas, límites):
-     funciona sin conexión y permite ver el otro parque antes de ir.
+     funciona sin conexión y permite ver el otro parque antes de ir. Desde 1.23.0 el DEM va en dem-r.bin (formato
+     reversible, unos 40 % más liviano) y no se precargan las imágenes de Leaflet, que el visor no usa (sus marcadores
+     son propios); dem.bin y esas imágenes siguen publicados para las copias de prueba diseno/ y diseno-grok/.
    - Actualizaciones livianas: cada archivo lleva una huella (SHA-256 de su contenido, en HUELLAS). Al instalar una
      versión nueva, los archivos cuya huella no cambió se copian de la versión guardada y solo se descarga lo que
      cambió. Todo lo que se guarda se comprueba contra su huella, así nunca se mezclan archivos de dos versiones.
    - Teselas de OpenStreetMap y Esri: se guardan solo las que la persona ya vio (sin descarga masiva,
      por las políticas de uso de esos servicios), con un tope de entradas. */
 'use strict';
-var VERSION = '1.22.0';
+var VERSION = '1.23.0';
 var CACHE_APP = 'pnlq-app-' + VERSION;
 var CACHE_TESELAS = 'pnlq-teselas-v1';
 var MAX_TESELAS = 1500;
@@ -34,14 +36,9 @@ var ARCHIVOS = [
   'js/app.js',
   'vendor/leaflet/leaflet.js',
   'vendor/leaflet/leaflet.css',
-  'vendor/leaflet/images/layers.png',
-  'vendor/leaflet/images/layers-2x.png',
-  'vendor/leaflet/images/marker-icon.png',
-  'vendor/leaflet/images/marker-icon-2x.png',
-  'vendor/leaflet/images/marker-shadow.png',
   'data/quetzales/senderos.geojson',
   'data/quetzales/dem.json',
-  'data/quetzales/dem.bin',
+  'data/quetzales/dem-r.bin',
   'data/quetzales/relieve.json',
   'data/quetzales/relieve.jpg',
   'data/quetzales/curvas.json',
@@ -50,7 +47,7 @@ var ARCHIVOS = [
   'data/quetzales/meta.json',
   'data/tapanti/senderos.geojson',
   'data/tapanti/dem.json',
-  'data/tapanti/dem.bin',
+  'data/tapanti/dem-r.bin',
   'data/tapanti/relieve.json',
   'data/tapanti/relieve.jpg',
   'data/tapanti/curvas.json',
@@ -70,7 +67,7 @@ var HUELLAS = {
   'index.html': 'e57b12e13699a712',
   'manifest.webmanifest': 'e3a146da6d33541c',
   'css/estilos.css': '2a98436c9b64342c',
-  'js/nucleo.js': 'c58b0856078765fd',
+  'js/nucleo.js': '5f39284050b3415a',
   'js/importar.js': '144976a7b5c008f4',
   'js/idiomas.js': '2ca87ff2010d1eba',
   'js/i18n/en.js': '0b87af635c9b9461',
@@ -84,17 +81,12 @@ var HUELLAS = {
   'js/i18n/fa.js': 'eb99e77f261dcbc6',
   'js/i18n/ja.js': '819572ac6b2128ca',
   'js/i18n/zh.js': '9375a87e192dfbed',
-  'js/app.js': '7ffc2b0109a0d031',
+  'js/app.js': '550946008256ca0d',
   'vendor/leaflet/leaflet.js': 'db49d009c841f5ca',
   'vendor/leaflet/leaflet.css': 'a783710282418482',
-  'vendor/leaflet/images/layers.png': '1dbbe9d028e292f3',
-  'vendor/leaflet/images/layers-2x.png': '066daca850d8ffbe',
-  'vendor/leaflet/images/marker-icon.png': '574c3a5cca85f411',
-  'vendor/leaflet/images/marker-icon-2x.png': '00179c4c1ee830d3',
-  'vendor/leaflet/images/marker-shadow.png': '264f5c640339f042',
   'data/quetzales/senderos.geojson': 'c2a6ab47a31ac6ea',
   'data/quetzales/dem.json': '64da168037ca1e5e',
-  'data/quetzales/dem.bin': 'e436c5a9c8bbe8e2',
+  'data/quetzales/dem-r.bin': '72d1a77bebcfa190',
   'data/quetzales/relieve.json': 'd32f070864079d31',
   'data/quetzales/relieve.jpg': 'abe3f212f9e0ec75',
   'data/quetzales/curvas.json': '7fc20aff7ede27fb',
@@ -103,7 +95,7 @@ var HUELLAS = {
   'data/quetzales/meta.json': 'cd537c7894373f57',
   'data/tapanti/senderos.geojson': '82468156c3336e07',
   'data/tapanti/dem.json': '1405da1f80d87adf',
-  'data/tapanti/dem.bin': '501c74f597b48666',
+  'data/tapanti/dem-r.bin': '1518f7b1353fe1c2',
   'data/tapanti/relieve.json': 'f898ffd8ea75abd5',
   'data/tapanti/relieve.jpg': '468f2ca7da0f66ae',
   'data/tapanti/curvas.json': 'cc8029646c3a69a1',
@@ -127,8 +119,15 @@ function huellaDe(resp) {
     .then(function (d) { return hex(d).slice(0, 16); });
 }
 
-/** Busca, en las versiones guardadas completas, una copia de cada archivo con la misma huella. */
-function copiasPrevias() {
+/**
+ * Fuentes para no volver a bajar un archivo, en este orden:
+ * 1. Lo que ya quedó guardado de esta misma versión en un intento anterior que se interrumpió (sin señal, se cerró la
+ *    página): la instalación se reanuda donde quedó.
+ * 2. Las versiones guardadas completas (con su registro de huellas).
+ * Toda copia se comprueba contra su huella antes de usarla (guardarArchivo), así que una copia dañada o de otra versión
+ * nunca entra; una caché sin registro de otra versión no se usa.
+ */
+function copiasPrevias(actual) {
   return caches.keys().then(function (ks) {
     var previas = ks.filter(function (k) { return k.indexOf('pnlq-app-') === 0 && k !== CACHE_APP; });
     return Promise.all(previas.map(function (k) {
@@ -138,65 +137,105 @@ function copiasPrevias() {
         });
       }).catch(function () { return null; });
     }));
-  }).then(function (l) { return l.filter(Boolean); });
+  }).then(function (l) {
+    // La caché de esta versión, a medias: cada archivo vale si su contenido coincide con la huella de esta versión
+    return [{ cache: actual, huellas: HUELLAS, propia: true }].concat(l.filter(Boolean));
+  });
 }
 
 function guardarArchivo(c, u, previas) {
   var esperada = HUELLAS[u];
-  function descargar() {
-    // ?h= cambia con el contenido: evita que una copia vieja de la red (CDN) o del navegador reemplace la nueva
-    return fetch(new Request(u + '?h=' + esperada, { cache: 'reload' })).then(function (r) {
+  function bajar(peticion) {
+    return fetch(peticion).then(function (r) {
       if (!r.ok) throw new Error('Precarga fallida: ' + u + ' (' + r.status + ')');
-      return huellaDe(r).then(function (h) {
-        if (h !== esperada) throw new Error('Contenido inesperado: ' + u);
-        estadistica.descargados++;
-        return c.put(u, r);
-      });
+      return huellaDe(r).then(function (h) { return { r: r, bien: h === esperada }; });
+    });
+  }
+  function descargar() {
+    // Primero la dirección normal, que la página acaba de pedir: en la primera visita suele estar en la caché HTTP del
+    // navegador y no se vuelve a bajar (1.23.0; antes cada archivo se pedía otra vez con ?h=, unos 850 KB repetidos).
+    // Si esa copia no coincide con la huella (una versión vieja en el navegador o en la CDN) o falla, se pide como
+    // antes: ?h= cambia con el contenido y cache: 'reload' va a la red.
+    return bajar(u).catch(function () { return { bien: false }; }).then(function (x) {
+      if (x.bien) return x;
+      estadistica.segundaPeticion++;
+      return bajar(new Request(u + '?h=' + esperada, { cache: 'reload' }));
+    }).then(function (x) {
+      if (!x.bien) throw new Error('Contenido inesperado: ' + u);
+      estadistica.descargados++;
+      return c.put(u, x.r);
     });
   }
   var fuentes = previas.filter(function (p) { return p.huellas[u] === esperada; });
   function probar(i) {
     if (i >= fuentes.length) return descargar();
+    // Solo una falla al leer o comprobar la copia pasa a la fuente siguiente; una falla de la descarga final no se
+    // repite aquí (antes de 1.23.0 el .catch también abarcaba la descarga y la repetía una vez)
     return fuentes[i].cache.match(u).then(function (r) {
+      if (!r) return null;
+      return huellaDe(r).then(function (h) { return h === esperada ? r : null; });
+    }).catch(function () { return null; }).then(function (r) {
       if (!r) return probar(i + 1);
-      return huellaDe(r).then(function (h) {
-        if (h !== esperada) return probar(i + 1);
-        estadistica.reutilizados++;
-        return c.put(u, r);
-      });
-    }).catch(function () { return probar(i + 1); });
+      estadistica.reutilizados++;
+      // Ya está en esta caché y es correcto: no hace falta volver a escribirlo
+      return fuentes[i].propia ? undefined : c.put(u, r);
+    });
   }
   return probar(0);
 }
 
-var estadistica = { descargados: 0, reutilizados: 0 };
+var estadistica = { descargados: 0, reutilizados: 0, segundaPeticion: 0 };
 
-/** Avance de la instalación (1.21.0): a cada página abierta, cuántos archivos de ARCHIVOS ya quedaron guardados */
-function avisarAvance(hechos) {
+/**
+ * Avance de la instalación (1.21.0): a cada página abierta, cuántos archivos de ARCHIVOS ya quedaron guardados.
+ * completo: true solo sale después de escribir y releer el registro de huellas (1.23.0): antes de eso la copia no sirve
+ * sin conexión y la página no debe decir «Listo sin conexión».
+ */
+function avisarAvance(hechos, completo) {
   // Nunca detiene la instalación: si no hay a quién avisar, no pasa nada
   try {
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (cs) {
-      cs.forEach(function (cl) { cl.postMessage({ avance: { hechos: hechos, total: ARCHIVOS.length, version: VERSION } }); });
+      cs.forEach(function (cl) { cl.postMessage({ avance: { hechos: hechos, total: ARCHIVOS.length, version: VERSION, completo: !!completo } }); });
     }).catch(function () { /* sin páginas abiertas */ });
   } catch (e) { /* navegador sin clients.matchAll */ }
 }
 
+/** Comprueba que la caché tiene todos los archivos y el registro tal como se escribió; si no, la instalación falla. */
+function comprobarCompleta(c, registro) {
+  return Promise.all([c.keys(), c.match(CLAVE_HUELLAS)]).then(function (r) {
+    var claves = new Set(r[0].map(function (q) { return q.url; }));
+    var falta = ARCHIVOS.filter(function (u) { return !claves.has(new URL(u, self.location.href).href); });
+    if (falta.length) throw new Error('Faltan archivos en la copia: ' + falta.join(', '));
+    if (!r[1]) throw new Error('No quedó el registro de huellas');
+    return r[1].text().then(function (t) { if (t !== registro) throw new Error('El registro de huellas quedó distinto'); });
+  });
+}
+
 self.addEventListener('install', function (ev) {
-  ev.waitUntil(Promise.all([caches.open(CACHE_APP), copiasPrevias()]).then(function (r) {
-    var c = r[0], previas = r[1], hechos = 0;
-    // Archivos con el mismo contenido (la página './' e 'index.html') se obtienen una sola vez
-    var grupos = {};
-    ARCHIVOS.forEach(function (u) { (grupos[HUELLAS[u]] = grupos[HUELLAS[u]] || []).push(u); });
-    avisarAvance(0);
-    return Promise.all(Object.keys(grupos).map(function (h) {
-      var g = grupos[h];
-      return guardarArchivo(c, g[0], previas).then(function () {
-        return Promise.all(g.slice(1).map(function (u) {
-          return c.match(g[0]).then(function (r) { return c.put(u, r); });
-        }));
-      }).then(function () { hechos += g.length; avisarAvance(hechos); });
-    })).then(function () {
-      return c.put(CLAVE_HUELLAS, new Response(JSON.stringify(HUELLAS), { headers: { 'Content-Type': 'application/json' } }));
+  ev.waitUntil(caches.open(CACHE_APP).then(function (c) {
+    // Mientras se rehace, esta caché no puede figurar como completa: se quita su registro antes de empezar
+    return c.delete(CLAVE_HUELLAS).then(function () { return copiasPrevias(c); }).then(function (previas) {
+      var hechos = 0;
+      // Archivos con el mismo contenido (la página './' e 'index.html') se obtienen una sola vez
+      var grupos = {};
+      ARCHIVOS.forEach(function (u) { (grupos[HUELLAS[u]] = grupos[HUELLAS[u]] || []).push(u); });
+      avisarAvance(0);
+      // Se espera a que cada archivo termine (bien o mal) antes de dar la instalación por fallida: así queda guardado
+      // todo lo que sí llegó y el intento siguiente lo reutiliza (1.23.0)
+      var errores = [];
+      return Promise.all(Object.keys(grupos).map(function (h) {
+        var g = grupos[h];
+        return guardarArchivo(c, g[0], previas).then(function () {
+          return Promise.all(g.slice(1).map(function (u) {
+            return c.match(g[0]).then(function (r) { return c.put(u, r); });
+          }));
+        }).then(function () { hechos += g.length; avisarAvance(hechos); }, function (e) { errores.push(e); });
+      })).then(function () {
+        if (errores.length) throw errores[0];
+        var registro = JSON.stringify(HUELLAS);
+        return c.put(CLAVE_HUELLAS, new Response(registro, { headers: { 'Content-Type': 'application/json' } }))
+          .then(function () { return comprobarCompleta(c, registro); });
+      }).then(function () { avisarAvance(ARCHIVOS.length, true); });
     });
   }));
 });
@@ -215,12 +254,32 @@ self.addEventListener('message', function (ev) {
   if (ev.data === 'estadistica' && ev.source) ev.source.postMessage({ estadistica: estadistica, version: VERSION });
 });
 
+/**
+ * Tope de piezas guardadas (1.23.0): en vez de leer toda la lista después de cada pieza nueva (1 500 entradas por
+ * pieza), se lleva la cuenta de las piezas nuevas y, solo si puede pasar el tope, se recorta una vez cuando termina la
+ * tanda (ESPERA_RECORTE sin piezas nuevas). Se borran las más antiguas, como antes. Si el service worker se reinicia,
+ * la cuenta se rehace con la primera tanda.
+ */
+var ESPERA_RECORTE = 1000;
+var teselasGuardadas = null, recortePendiente = null;
 function recortar(cache) {
   return cache.keys().then(function (ks) {
+    teselasGuardadas = Math.min(ks.length, MAX_TESELAS);
     if (ks.length <= MAX_TESELAS) return;
     var sobran = ks.slice(0, ks.length - MAX_TESELAS); // keys() devuelve en orden de inserción
     return Promise.all(sobran.map(function (k) { return cache.delete(k); }));
   });
+}
+function programarRecorte(cache, nueva) {
+  if (nueva && teselasGuardadas !== null) teselasGuardadas++;
+  if (teselasGuardadas !== null && teselasGuardadas <= MAX_TESELAS) return Promise.resolve();
+  if (!recortePendiente) {
+    recortePendiente = new Promise(function (res) { setTimeout(res, ESPERA_RECORTE); }).then(function () {
+      recortePendiente = null;
+      return recortar(cache);
+    });
+  }
+  return recortePendiente; // cada pieza de la tanda espera el mismo recorte (el service worker sigue activo hasta entonces)
 }
 
 function tesela(req, ev) {
@@ -230,7 +289,7 @@ function tesela(req, ev) {
         // Solo respuestas CORS válidas (no opacas): no ocupan espacio inflado ni guardan errores
         if (r && r.ok && r.type !== 'opaque') {
           var copia = r.clone();
-          ev.waitUntil(cache.put(req, copia).then(function () { return recortar(cache); }));
+          ev.waitUntil(cache.put(req, copia).then(function () { return programarRecorte(cache, !guardada); }));
         }
         return r;
       });

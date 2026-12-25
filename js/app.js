@@ -1,5 +1,28 @@
 /* Visor de senderos de los PN Los Quetzales y Tapantí — interfaz. Depende de Leaflet, Nucleo, Importar e Idiomas.
  * Arranca cuando está cargado el diccionario del idioma elegido (en español, enseguida). */
+// Precarga (1.23.0): los datos del parque no dependen del idioma, así que se piden ya, mientras se carga el diccionario
+// (en otro idioma que el español la interfaz espera a tenerlo). Se usan una sola vez, en obtener(); el parque y el fondo
+// se leen de la dirección y de los ajustes guardados como lo hace la interfaz, y si no coinciden la precarga
+// simplemente no se usa.
+window.PrecargaVisor = (function () {
+  var pre = {};
+  try {
+    var ids = ['quetzales', 'tapanti'], g = {};
+    try { g = JSON.parse(localStorage.getItem('pnlq-visor-ajustes')) || {}; } catch (e) { /* sin almacenamiento */ }
+    var p = new URLSearchParams(location.search).get('parque');
+    if (ids.indexOf(p) === -1) p = ids.indexOf(g.parque) !== -1 ? g.parque : 'quetzales';
+    var datos = 'data/' + p + '/';
+    ['senderos.geojson', 'dem.json', 'dem-r.bin', 'relieve.json', 'meta.json'].forEach(function (a) {
+      var pr = fetch(datos + a);
+      pr.catch(function () { /* el error se informa al usarla */ });
+      pre[datos + a] = pr;
+    });
+    // El relieve es el fondo predeterminado: su imagen empieza a bajar ya y el mapa la toma de la caché del navegador
+    if (!g.base || g.base === 'relieve') { var im = new Image(); im.src = datos + 'relieve.jpg'; pre.imagen = im; }
+  } catch (e) { /* navegador viejo: se pide todo después, como antes */ }
+  return pre;
+})();
+
 window.Idiomas.listo(function () {
   'use strict';
   var N = window.Nucleo;
@@ -12,7 +35,7 @@ window.Idiomas.listo(function () {
   if (IDIOMA === 'ja' || IDIOMA === 'zh') document.querySelectorAll('.e-lista b').forEach(function (b) {
     var n = b.nextSibling; if (n && n.nodeType === 3) n.nodeValue = n.nodeValue.replace(/^\s+/, '');
   });
-  var VERSION = '1.22.0';
+  var VERSION = '1.23.0';
   var CLAVE_AJUSTES = 'pnlq-visor-ajustes';
   var CLAVE_IMPORTADOS = 'pnlq-visor-importados';
   var CERCA = 25; // m desde el trazado, independiente de la precisión
@@ -300,19 +323,40 @@ window.Idiomas.listo(function () {
 
   // ── Carga de datos ──────────────────────────────────────────────────────
   function obtener(url, tipo) {
-    return fetch(url).then(function (r) {
+    var pre = window.PrecargaVisor && window.PrecargaVisor[url];
+    if (pre) delete window.PrecargaVisor[url];
+    return (pre || fetch(url)).then(function (r) {
       if (!r.ok) throw new Error('No se pudo cargar ' + url + ' (' + r.status + ')');
       return tipo === 'bin' ? r.arrayBuffer() : r.json();
     });
   }
 
+  // meta.json (fecha de los datos y fuente de los límites) solo se muestra en «Fuentes y método»: ya no detiene el
+  // mapa (1.23.0). Si ese panel está abierto cuando llega, se vuelve a pintar.
+  obtener(DATOS + 'meta.json').then(function (m) {
+    estado.meta = m;
+    if (!$('#p-info').hidden) pintarInfo();
+  }).catch(function (e) { console.warn(e); });
+  // DEM en formato reversible (dem-r.bin, 1.23.0): los mismos valores que dem.bin, unos 40 % más livianos. Si no se
+  // pudiera leer (archivo dañado), se pide dem.bin, que sigue publicado (con conexión).
+  function obtenerDEM(meta) {
+    return obtener(DATOS + 'dem-r.bin', 'bin').then(function (b) {
+      var x = N.decodificarDEM(b);
+      if (x.columnas !== meta.columnas || x.filas !== meta.filas) throw new Error('dem-r.bin no coincide con dem.json');
+      return x.datos;
+    }).catch(function (e) {
+      console.warn(e);
+      return obtener(DATOS + 'dem.bin', 'bin').then(function (b) { return new Uint16Array(b); });
+    });
+  }
   Promise.all([
-    obtener(DATOS + 'senderos.geojson'), obtener(DATOS + 'dem.json'), obtener(DATOS + 'dem.bin', 'bin'),
-    obtener(DATOS + 'relieve.json'), obtener(DATOS + 'meta.json')
+    obtener(DATOS + 'senderos.geojson'), obtener(DATOS + 'dem.json').then(function (m) {
+      return obtenerDEM(m).then(function (datos) { return { meta: m, datos: datos }; });
+    }),
+    obtener(DATOS + 'relieve.json')
   ]).then(function (r) {
-    estado.dem = N.crearDEM(new Uint16Array(r[2]), r[1]);
-    estado.meta = r[4];
-    var rel = r[3];
+    estado.dem = N.crearDEM(r[1].datos, r[1].meta);
+    var rel = r[2];
     bases.relieve = L.imageOverlay(DATOS + 'relieve.jpg', [[rel.sur, rel.oeste], [rel.norte, rel.este]],
       { pane: 'relieve', className: 'relieve-pnlq', attribution: esc(T('Relieve')) + ': Copernicus GLO-30 (© DLR, © Airbus, ESA)', interactive: false });
     ponerBase(ajustes.base);
@@ -432,7 +476,32 @@ window.Idiomas.listo(function () {
    * El circuito completo desde la salida, en los dos sentidos, para planear (sin GPS): Ojo de Agua hasta un empalme,
    * todo Barajas (con el mirador) y Ojo de Agua desde el otro empalme hasta la salida. null si no aplica.
    */
+  /**
+   * N.recorridoCompleto de un sendero (ida, regreso e ida y vuelta al ritmo de referencia, sin la posición): depende
+   * solo del trazado y sus desvíos, así que se calcula una vez por sendero y no en cada lectura (1.23.0). Si cambian los
+   * datos del sendero (otra elevación) o sus desvíos, se vuelve a calcular.
+   */
+  var memoRecorrido = typeof WeakMap === 'function' ? new WeakMap() : null;
+  function recorridoDe(s) {
+    var d = s.datos, m = memoRecorrido && memoRecorrido.get(d);
+    if (m && m.desvios === s.desvios) return m.valor;
+    var valor = N.recorridoCompleto(d, s.desvios);
+    if (memoRecorrido) memoRecorrido.set(d, { desvios: s.desvios, valor: valor });
+    return valor;
+  }
+  /** circuitoCompleto con el mismo ritmo y los mismos senderos que la vez anterior: el mismo resultado (1.23.0) */
+  var memoCircuito = null;
   function circuitoCompleto(factor) {
+    var C = estado.circuito;
+    if (!C) return null;
+    var otroM = C.miembros.filter(function (x) { return x !== C.salida; })[0];
+    if (memoCircuito && memoCircuito.factor === factor && memoCircuito.C === C && memoCircuito.dS === C.salida.datos &&
+      memoCircuito.dO === (otroM && otroM.datos) && memoCircuito.desviosO === (otroM && otroM.desvios)) return memoCircuito.valor;
+    var valor = calcularCircuitoCompleto(factor);
+    memoCircuito = { factor: factor, C: C, dS: C.salida.datos, dO: otroM && otroM.datos, desviosO: otroM && otroM.desvios, valor: valor };
+    return valor;
+  }
+  function calcularCircuitoCompleto(factor) {
     var C = estado.circuito; if (!C || C.miembros.length !== 2) return null;
     var otro = C.miembros.filter(function (x) { return x !== C.salida; })[0];
     var eI = empalmeDe(otro, 'inicio'), eF = empalmeDe(otro, 'fin');
@@ -448,7 +517,7 @@ window.Idiomas.listo(function () {
         return { distancia: t.distancia + p.distancia, tiempo: t.tiempo === null || p.tiempo === null ? null : t.tiempo + p.tiempo };
       }, { distancia: 0, tiempo: 0 });
     };
-    var ida = N.recorridoCompleto(O, otro.desvios).ida; // todo el otro sendero de I a F, con sus desvíos
+    var ida = recorridoDe(otro).ida; // todo el otro sendero de I a F, con sus desvíos
     var idaT = { distancia: ida.distancia, tiempo: ida.tiempo === null ? null : ida.tiempo / factor };
     var vuelta = N.haciaExtremos(O, O.longitud, factor).inicio; // de F a I por la misma línea (pasa por los desvíos)
     return {
@@ -471,8 +540,16 @@ window.Idiomas.listo(function () {
     return (estado.referencias || []).filter(function (r) { return r.de === s && r.extremo === extremo; })[0];
   }
 
-  function cargarCapasSecundarias() {
-    obtener(DATOS + 'limites.geojson').then(function (g) {
+  // Capas de referencia (límites, vías, curvas). Desde 1.23.0 cada una se baja y se arma la primera vez que se muestra:
+  // al abrir solo las que están activas en Capas, y las demás al activarlas. Sus archivos van en la copia sin conexión,
+  // así que también se pueden activar sin señal. Cada una se pide una sola vez (la promesa queda guardada).
+  var cargandoCapa = {};
+  function cargarCapa(nombre, armar) {
+    if (!cargandoCapa[nombre]) cargandoCapa[nombre] = armar().catch(function (e) { delete cargandoCapa[nombre]; console.warn(e); });
+    return cargandoCapa[nombre];
+  }
+  function cargarLimites() {
+    return cargarCapa('limites', function () { return obtener(DATOS + 'limites.geojson').then(function (g) {
       capaLimites = L.geoJSON(g, {
         renderer: lienzo, interactive: false,
         style: function (f) {
@@ -481,8 +558,11 @@ window.Idiomas.listo(function () {
         }
       });
       if (ajustes.limites) capaLimites.addTo(mapa);
-    }).catch(function (e) { console.warn(e); });
-    if (PARQUES[parque].vias) obtener(DATOS + 'vias.geojson').then(function (g) {
+    }); });
+  }
+  function cargarVias() {
+    if (!PARQUES[parque].vias) return Promise.resolve();
+    return cargarCapa('vias', function () { return obtener(DATOS + 'vias.geojson').then(function (g) {
       // Carreteras y caminos de acceso: solo de referencia. No cuentan para el sendero activo, la distancia ni el aviso de salida.
       var lienzoVias = L.canvas({ pane: 'vias', padding: 0.3 });
       var ATR = esc(T('Vías')) + ' © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>';
@@ -506,8 +586,10 @@ window.Idiomas.listo(function () {
       capaVias = L.layerGroup([linea].concat(rotulos));
       estado.vias = g.features.map(function (f) { return f.properties.id; });
       if (ajustes.vias) capaVias.addTo(mapa);
-    }).catch(function (e) { console.warn(e); });
-    obtener(DATOS + 'curvas.json').then(function (c) {
+    }); });
+  }
+  function cargarCurvas() {
+    return cargarCapa('curvas', function () { return obtener(DATOS + 'curvas.json').then(function (c) {
       capaCurvas = L.geoJSON(curvasGeoJSON(c), {
         pane: 'curvas', renderer: L.canvas({ pane: 'curvas', padding: 0.3 }), interactive: false,
         style: function (f) {
@@ -515,7 +597,12 @@ window.Idiomas.listo(function () {
         }
       });
       if (ajustes.curvas) capaCurvas.addTo(mapa);
-    }).catch(function (e) { console.warn(e); });
+    }); });
+  }
+  function cargarCapasSecundarias() {
+    if (ajustes.limites) cargarLimites();
+    if (ajustes.vias) cargarVias();
+    if (ajustes.curvas) cargarCurvas();
   }
 
   /** Curvas de nivel guardadas en formato compacto (1.21.0, tools/compactar_curvas.py): por curva, [altitud, maestra
@@ -646,7 +733,21 @@ window.Idiomas.listo(function () {
       el.style.visibility = tapado ? 'hidden' : '';
     });
   }
-  mapa.on('moveend', actualizarRotulos);
+  // Al mover o acercar el mapa, los rótulos y la flecha se recolocan una vez por fotograma (1.23.0): antes se hacía en
+  // cada evento (zoomend y moveend seguidos dibujaban la flecha dos veces) y midiendo el DOM en medio del movimiento.
+  // Si la flecha ya se volvió a dibujar después del último movimiento (una lectura del GPS), no se repite.
+  var marcoMapa = null, flechaAlMover = 0;
+  function trasMoverMapa() {
+    flechaAlMover = dibujosFlecha;
+    if (marcoMapa !== null) return;
+    var pedir = window.requestAnimationFrame || function (f) { return setTimeout(f, 16); };
+    marcoMapa = pedir(function () {
+      marcoMapa = null;
+      actualizarRotulos();
+      if (ultimaFlecha && dibujosFlecha === flechaAlMover) pintarFlecha(ultimaFlecha);
+    });
+  }
+  mapa.on('zoomend moveend', trasMoverMapa);
 
   function elegir(id) {
     ajustes.seleccion = id; guardarAjustes();
@@ -1142,7 +1243,8 @@ window.Idiomas.listo(function () {
     if (e) linea += ' · ' + T(s.usaElevArchivo ? 'de I a F sube {s} m, baja {b} m · {z1}–{z2} m (archivo)' : 'de I a F sube {s} m, baja {b} m · {z1}–{z2} m (modelo)',
       { s: miles(e.sube), b: miles(e.baja), z1: miles(e.zMin), z2: miles(e.zMax) });
     else linea += ' · ' + T('sin perfil de elevación (fuera del modelo)');
-    $('#h-resumen').textContent = linea;
+    // El resumen se arma entero y se escribe una vez, y solo si cambió (1.23.0; antes se escribía tres veces por lectura)
+    var resumen = linea;
 
     var pos = estado.vencida ? null : estado.posicion, pr = estado.proy;
     var lugar = $('#h-lugar'), cerca = ubicacionValida(), ramal = s.tipo === 'ramal';
@@ -1185,19 +1287,21 @@ window.Idiomas.listo(function () {
       $('#h-etq-inicio').textContent = T('Ida y vuelta');
       $('#h-etq-fin').textContent = T(ramal ? (s.props.etq_fin || 'Ida') : 'Ida');
       // Ida de I a F con los desvíos; ida y vuelta con cada desvío una sola vez (el regreso no lo repite)
-      var rc = N.recorridoCompleto(d, s.desvios);
+      var rc = recorridoDe(s);
       var porRitmo = function (x) { return { distancia: x.distancia, tiempo: x.tiempo === null ? null : x.tiempo / factor, sube: x.sube, baja: x.baja }; };
       valores = { inicio: porRitmo(rc.idaYVuelta), fin: porRitmo(rc.ida) };
     }
     $('#marcha').textContent = nota;
-    if (e) $('#h-resumen').textContent += ' · ' + T(!s.desvios.length ? 'Regreso ≈ {t}' :
+    if (e) resumen += ' · ' + T(!s.desvios.length ? 'Regreso ≈ {t}' :
       s.desvios.every(function (v) { return v.soloIda; }) ? 'Regreso ≈ {t} sin pasar por el desvío' : 'Regreso ≈ {t} sin repetir el desvío',
-      { t: N.fmtTiempo(N.recorridoCompleto(d, s.desvios).regreso.tiempo / factor) });
+      { t: N.fmtTiempo(recorridoDe(s).regreso.tiempo / factor) });
     var cc = e && enCircuito(s) ? circuitoCompleto(factor) : null;
     if (cc && cc.porOtro.tiempo !== null && cc.porSalida.tiempo !== null) {
-      $('#h-resumen').textContent += ' · ' + T('Circuito {a} y {b} desde la salida: {d}, ≈ {t1} entrando por {a} o ≈ {t2} entrando por {b}',
+      resumen += ' · ' + T('Circuito {a} y {b} desde la salida: {d}, ≈ {t1} entrando por {a} o ≈ {t2} entrando por {b}',
         { a: cc.otro.nombre, b: cc.salida.nombre, d: N.fmtDist(cc.porOtro.distancia), t1: N.fmtTiempo(cc.porOtro.tiempo), t2: N.fmtTiempo(cc.porSalida.tiempo) });
     }
+    var elResumen = $('#h-resumen');
+    if (elResumen.textContent !== resumen) elResumen.textContent = resumen;
     // En la vista previa se lee ida y luego el recorrido de ida y vuelta. Con GPS el orden sigue al perfil.
     var tarjetas = document.querySelector('.tarjetas');
     tarjetas.classList.toggle('plan', !cerca);
@@ -1288,12 +1392,19 @@ window.Idiomas.listo(function () {
   // Delante de tu posición, sobre el sendero: a 36, 72 y 108 px en la pantalla (al menos 14, 30 y 46 m), para que
   // las flechas no se amontonen sobre tu punto con el mapa alejado
   var FLECHA_PX = [36, 72, 108], FLECHA_MIN = [14, 30, 46], ultimaFlecha = null;
+  // Las tres flechas se reutilizan de una lectura a la siguiente (1.23.0): se mueven y solo se rehace su dibujo si cambió
+  // el rumbo o la etiqueta, en vez de borrarlas y crear marcadores nuevos cada vez
+  var marcadoresFlecha = [], dibujosFlecha = 0;
+  function quitarFlechas(desde) {
+    for (var k = desde; k < marcadoresFlecha.length; k++) capaFlecha.removeLayer(marcadoresFlecha[k]);
+    marcadoresFlecha.length = Math.min(marcadoresFlecha.length, desde);
+  }
   function pintarFlecha(f) {
     ultimaFlecha = f;
-    capaFlecha.clearLayers();
+    dibujosFlecha++;
     estado.flecha = null;
     var s = estado.activo, pr = estado.proy;
-    if (!f || !(ajustes.flechaSiempre || estado.flechaSOS) || !s || !s.datos.perfil || !ubicacionValida()) return;
+    if (!f || !(ajustes.flechaSiempre || estado.flechaSOS) || !s || !s.datos.perfil || !ubicacionValida()) { quitarFlechas(0); return; }
     var d = s.datos, dir = f.lado === 'fin' ? 1 : -1;
     // Los desvíos que no se cuentan en ese sentido (ya visitados o solo de ida) se saltan: la flecha sigue el camino real
     var omit = N.omitirDesvios(desviosVigentes(s), pr.s)[f.lado];
@@ -1345,11 +1456,20 @@ window.Idiomas.listo(function () {
     }
     puestos.forEach(function (p, k) {
       var txt = mejor && k === mejor.k ? '<span class="' + mejor.lado + '">' + esc(etiqueta) + '</span>' : '';
+      var html = '<i style="transform:rotate(' + p.rumbo.toFixed(0) + 'deg)"></i>' + txt;
+      var icono = function () { return L.divIcon({ className: 'flecha-salida', iconSize: [22, 22], iconAnchor: [11, 11], html: html }); };
       // La que lleva la etiqueta va encima de las otras
-      L.marker([p.punto[1], p.punto[0]], { pane: 'posicion', interactive: false, keyboard: false, zIndexOffset: txt ? 1000 : 0,
-        icon: L.divIcon({ className: 'flecha-salida', iconSize: [22, 22], iconAnchor: [11, 11],
-          html: '<i style="transform:rotate(' + p.rumbo.toFixed(0) + 'deg)"></i>' + txt }) }).addTo(capaFlecha);
+      var z = txt ? 1000 : 0, mk = marcadoresFlecha[k], ll = [p.punto[1], p.punto[0]];
+      if (!mk) {
+        mk = L.marker(ll, { pane: 'posicion', interactive: false, keyboard: false, zIndexOffset: z, icon: icono() }).addTo(capaFlecha);
+        mk._htmlFlecha = html; marcadoresFlecha[k] = mk;
+        return;
+      }
+      if (mk._htmlFlecha !== html) { mk.setIcon(icono()); mk._htmlFlecha = html; }
+      if (mk.options.zIndexOffset !== z) mk.options.zIndexOffset = z;
+      mk.setLatLng(ll);
     });
+    quitarFlechas(puestos.length);
     estado.flecha = { lado: f.lado, etiqueta: etiqueta, lugarEtiqueta: mejor && { flecha: mejor.k, lado: mejor.lado, limpio: mejor.limpio }, flechas: puestos.length, rumbos: puestos.map(function (p) { return p.rumbo; }), ss: puestos.map(function (p) { return p.s; }) };
   }
 
@@ -1371,7 +1491,6 @@ window.Idiomas.listo(function () {
     return anchoTexto11(t) + 2;
   }
 
-  mapa.on('zoomend moveend', function () { if (ultimaFlecha) pintarFlecha(ultimaFlecha); });
 
   function pintarTarjeta(sel, v, nota) {
     var el = $(sel);
@@ -1384,15 +1503,13 @@ window.Idiomas.listo(function () {
 
   // ── Perfil altitudinal (SVG) ────────────────────────────────────────────
   var perfilSVG = $('#perfil');
-  function dibujarPerfil() {
-    var s = estado.activo, d = s.datos;
-    if (ajustes.hojaCompacta) return;
-    var ancho = perfilSVG.clientWidth || 320, alto = perfilSVG.clientHeight || 120;
-    perfilSVG.setAttribute('viewBox', '0 0 ' + ancho + ' ' + alto);
-    if (!d.conPerfil) {
-      perfilSVG.innerHTML = '<text x="' + ancho / 2 + '" y="' + alto / 2 + '" text-anchor="middle" class="p-vacio">' + esc(T('Sin perfil: el trazado sale del modelo de elevación')) + '</text>';
-      return;
-    }
+  // El perfil tiene una parte fija por sendero y tamaño (guías, ejes, área y línea, el cursor y la zona de toque) y una
+  // parte que cambia con cada lectura del GPS (tu punto, y las letras de referencia y los nombres de los desvíos, que se
+  // corren para no taparlo). Desde 1.23.0 la parte fija se arma una vez y en cada lectura solo se reemplazan los
+  // elementos de la parte que cambia, y solo si cambió: el SVG queda igual, elemento por elemento, al que se armaría
+  // entero (lo comprueba tools/prueba-interfaz/prueba_perfil.js).
+  var perfilFijo = null, plantillaPerfil = null;
+  function armarPerfilFijo(d, ancho, alto) {
     var izq = 40, der = 10, arr = 10, aba = 22;
     var pd = d.perfil.d, zs = d.perfil.zs, L = d.longitud;
     var zmin = d.estad.zMin, zmax = d.estad.zMax;
@@ -1424,6 +1541,28 @@ window.Idiomas.listo(function () {
     }
     h += '<text class="p-eje" x="' + X(L).toFixed(1) + '" y="' + (alto - 5) + '" text-anchor="end">' + etqFin + '</text>';
     h += '<path class="p-area" d="' + area + '"/><path class="p-linea" d="' + camino + '"/>';
+    var cola = '<g id="p-cursor" style="display:none"><line class="p-cur-l" y1="' + arr + '" y2="' + (alto - aba) + '"/><circle class="p-cur" r="4"/>' +
+      '<rect class="p-cur-fondo" rx="4" height="18"/><text class="p-cur-t" y="0"></text></g>' +
+      '<rect class="p-toque" x="' + izq + '" y="0" width="' + (ancho - izq - der) + '" height="' + alto + '"/>';
+    return { d: d, ancho: ancho, alto: alto, cabeza: h, cola: cola, variable: null,
+      X: X, Y: Y, izq: izq, der: der, arr: arr, aba: aba, L: L };
+  }
+  /** Redibuja el perfil. completo: arma de nuevo también la parte fija (para pruebas y diagnóstico). */
+  function dibujarPerfil(completo) {
+    var s = estado.activo, d = s.datos;
+    if (ajustes.hojaCompacta) return;
+    var ancho = perfilSVG.clientWidth || 320, alto = perfilSVG.clientHeight || 120;
+    var vb = '0 0 ' + ancho + ' ' + alto;
+    if (perfilSVG.getAttribute('viewBox') !== vb) perfilSVG.setAttribute('viewBox', vb);
+    if (!d.conPerfil) {
+      perfilFijo = null;
+      perfilSVG.innerHTML = '<text x="' + ancho / 2 + '" y="' + alto / 2 + '" text-anchor="middle" class="p-vacio">' + esc(T('Sin perfil: el trazado sale del modelo de elevación')) + '</text>';
+      return;
+    }
+    var F = perfilFijo;
+    if (completo === true || !F || F.d !== d || F.ancho !== ancho || F.alto !== alto) F = perfilFijo = armarPerfilFijo(d, ancho, alto);
+    var X = F.X, Y = F.Y, izq = F.izq, der = F.der, arr = F.arr, aba = F.aba, L = F.L;
+    var h = '';
     var pr = estado.proy, pos = estado.posicion;
     // Punto de la ubicación en el perfil (si se dibuja), para que el nombre del desvío no lo tape
     var sMarca = ubicacionValida() || (pos && !estado.vencida && pr && pr.dist <= PERFIL_LEJOS) ? pr.s : null;
@@ -1474,12 +1613,24 @@ window.Idiomas.listo(function () {
         '<circle class="p-yo ' + clase + '" cx="' + xq.toFixed(1) + '" cy="' + yq.toFixed(1) + '" r="6"/>' +
         '<text class="p-yo-t ' + clase + '" x="' + xe.toFixed(1) + '" y="' + ye.toFixed(1) + '">' + esc(etq) + '</text>';
     }
-    h += '<g id="p-cursor" style="display:none"><line class="p-cur-l" y1="' + arr + '" y2="' + (alto - aba) + '"/><circle class="p-cur" r="4"/>' +
-      '<rect class="p-cur-fondo" rx="4" height="18"/><text class="p-cur-t" y="0"></text></g>';
-    h += '<rect class="p-toque" x="' + izq + '" y="0" width="' + (ancho - izq - der) + '" height="' + alto + '"/>';
-    perfilSVG.innerHTML = h;
-    perfilSVG._escala = { X: X, Y: Y, izq: izq, der: der, ancho: ancho, L: L, arr: arr };
-    if (cursorX !== null && cursorX !== undefined) cursorPerfil({clientX:cursorX});
+    var cursorG = perfilSVG._fijo === F && F.variable !== null && perfilSVG.querySelector('#p-cursor');
+    var linea = cursorG && perfilSVG.querySelector('path.p-linea');
+    if (!cursorG || !linea || linea.parentNode !== perfilSVG) {
+      // Sendero o tamaño nuevo (o el SVG lo cambió otra cosa): se arma entero, como antes de 1.23.0
+      perfilSVG.innerHTML = F.cabeza + h + F.cola;
+      perfilSVG._fijo = F;
+      perfilSVG._escala = { X: X, Y: Y, izq: izq, der: der, ancho: ancho, L: L, arr: arr };
+      F.variable = h;
+      if (cursorX !== null && cursorX !== undefined) cursorPerfil({clientX:cursorX});
+      return;
+    }
+    if (h === F.variable) return; // nada cambió (por ejemplo, quieto en el mismo punto)
+    // Se quitan los elementos entre la línea del perfil y el cursor, y se ponen los nuevos en el mismo lugar
+    while (linea.nextSibling && linea.nextSibling !== cursorG) perfilSVG.removeChild(linea.nextSibling);
+    if (!plantillaPerfil) plantillaPerfil = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    plantillaPerfil.innerHTML = h;
+    while (plantillaPerfil.firstChild) perfilSVG.insertBefore(plantillaPerfil.firstChild, cursorG);
+    F.variable = h;
   }
 
   function escalaBonita(rango, n) {
@@ -1515,12 +1666,26 @@ window.Idiomas.listo(function () {
     if (!mapa.hasLayer(marcadorCursor)) marcadorCursor.addTo(mapa);
   }
   function salirPerfil() {
-    clearTimeout(esperaCursor); cursorX = null;
+    clearTimeout(esperaCursor); cursorX = null; ultimoMovimiento = null;
     var g = perfilSVG.querySelector('#p-cursor'); if (g) g.style.display = 'none';
     if (mapa.hasLayer(marcadorCursor)) mapa.removeLayer(marcadorCursor);
   }
   perfilSVG.addEventListener('pointerdown', function (ev) { clearTimeout(esperaCursor); perfilSVG.setPointerCapture(ev.pointerId); cursorPerfil(ev); });
-  perfilSVG.addEventListener('pointermove', function (ev) { if (ev.pointerType === 'mouse' || ev.buttons) cursorPerfil(ev); });
+  // Al arrastrar el dedo, el cursor se mueve una vez por fotograma con la última posición (1.23.0): el teléfono manda
+  // varios movimientos por fotograma y cada uno medía el SVG
+  var marcoCursor = null, ultimoMovimiento = null;
+  perfilSVG.addEventListener('pointermove', function (ev) {
+    if (!(ev.pointerType === 'mouse' || ev.buttons)) return;
+    ultimoMovimiento = { clientX: ev.clientX };
+    if (marcoCursor !== null) return;
+    var pedir = window.requestAnimationFrame || function (f) { return setTimeout(f, 16); };
+    marcoCursor = pedir(function () {
+      marcoCursor = null;
+      // Si el cursor se quitó mientras tanto (salirPerfil), no se vuelve a mostrar
+      if (ultimoMovimiento) cursorPerfil(ultimoMovimiento);
+      ultimoMovimiento = null;
+    });
+  });
   perfilSVG.addEventListener('pointerup', function (ev) { if (ev.pointerType !== 'mouse') esperaCursor = setTimeout(salirPerfil, 2200); });
   perfilSVG.addEventListener('pointercancel', salirPerfil);
   perfilSVG.addEventListener('pointerleave', function (ev) { if (ev.pointerType === 'mouse') salirPerfil(); });
@@ -1745,11 +1910,15 @@ window.Idiomas.listo(function () {
   $('#b-leyenda-mapa').addEventListener('click', function () { abrirPanel('#p-leyenda'); });
   $('#b-info').addEventListener('click', function () { pintarInfo(); pintarSinConexion('#i-sin-conexion'); abrirPanel('#p-info'); });
 
+  // La lista se reescribe solo si cambió su contenido (1.23.0): al elegir un sendero a mano se pintaba dos veces igual
+  var ultimaLista = null;
   function pintarSelector() {
     var s = estado.activo;
-    $('#b-sendero-txt').textContent = s ? (s.tipo === 'ramal' ? (s.props.nombre_corto || s.nombre) : s.nombre) : T('Elegir sendero');
-    $('#b-sendero').setAttribute('aria-label', T(PARQUES[parque].nombre) + '. ' + T('Elegir parque y sendero.') + ' ' + (s ? s.nombre : '') +
-      (ajustes.seleccion === 'auto' ? '. ' + T('Selección automática') : ''));
+    var txt = s ? (s.tipo === 'ramal' ? (s.props.nombre_corto || s.nombre) : s.nombre) : T('Elegir sendero');
+    if ($('#b-sendero-txt').textContent !== txt) $('#b-sendero-txt').textContent = txt;
+    var etq = T(PARQUES[parque].nombre) + '. ' + T('Elegir parque y sendero.') + ' ' + (s ? s.nombre : '') +
+      (ajustes.seleccion === 'auto' ? '. ' + T('Selección automática') : '');
+    if ($('#b-sendero').getAttribute('aria-label') !== etq) $('#b-sendero').setAttribute('aria-label', etq);
     var lista = $('#lista-senderos');
     var h = '<li><button data-id="auto" class="' + (ajustes.seleccion === 'auto' ? 'sel' : '') + '"><b>' + esc(T('Automático')) + '</b><small>' +
       esc(T('El sendero más cercano a tu ubicación')) + '</small></button></li>';
@@ -1761,7 +1930,7 @@ window.Idiomas.listo(function () {
         (x.tipo === 'ramal' ? '<small class="ramal">' + esc(T('Solo desde el cruce con {s}', { s: nombrePadre(x) })) + '</small>' : '') +
         (notaDesvio(x) ? '<small class="ramal">' + esc(notaDesvio(x)) + '</small>' : '') + '</button></li>';
     });
-    lista.innerHTML = h;
+    if (h !== ultimaLista || !lista.firstChild) { lista.innerHTML = h; ultimaLista = h; }
   }
   /** «Incluye ida y vuelta al mirador (119 m)» para los senderos con un desvío incorporado */
   function notaDesvio(x) {
@@ -1807,15 +1976,18 @@ window.Idiomas.listo(function () {
   $('#chk-vias').addEventListener('change', function (ev) {
     ajustes.vias = ev.target.checked; guardarAjustes();
     if (capaVias) { if (ajustes.vias) capaVias.addTo(mapa); else mapa.removeLayer(capaVias); }
+    else if (ajustes.vias) cargarVias(); // primera vez que se muestra (1.23.0)
   });
   $('#chk-limites').checked = ajustes.limites;
   $('#chk-curvas').addEventListener('change', function (ev) {
     ajustes.curvas = ev.target.checked; guardarAjustes();
     if (capaCurvas) { if (ajustes.curvas) capaCurvas.addTo(mapa); else mapa.removeLayer(capaCurvas); }
+    else if (ajustes.curvas) cargarCurvas(); // primera vez que se muestra (1.23.0)
   });
   $('#chk-limites').addEventListener('change', function (ev) {
     ajustes.limites = ev.target.checked; guardarAjustes();
     if (capaLimites) { if (ajustes.limites) capaLimites.addTo(mapa); else mapa.removeLayer(capaLimites); }
+    else if (ajustes.limites) cargarLimites(); // primera vez que se muestra (1.23.0)
   });
 
   // Ritmo
@@ -1995,11 +2167,10 @@ window.Idiomas.listo(function () {
     './', 'index.html', 'manifest.webmanifest', 'css/estilos.css',
     'js/nucleo.js', 'js/importar.js', 'js/idiomas.js',
     'js/i18n/en.js', 'js/i18n/fr.js', 'js/i18n/de.js', 'js/i18n/it.js', 'js/i18n/pt.js', 'js/i18n/ru.js', 'js/i18n/he.js', 'js/i18n/ar.js', 'js/i18n/fa.js', 'js/i18n/ja.js', 'js/i18n/zh.js', 'js/app.js', 'vendor/leaflet/leaflet.js',
-    'vendor/leaflet/leaflet.css', 'vendor/leaflet/images/layers.png', 'vendor/leaflet/images/layers-2x.png', 'vendor/leaflet/images/marker-icon.png',
-    'vendor/leaflet/images/marker-icon-2x.png', 'vendor/leaflet/images/marker-shadow.png',
-    'data/quetzales/senderos.geojson', 'data/quetzales/dem.json', 'data/quetzales/dem.bin', 'data/quetzales/relieve.json',
+    'vendor/leaflet/leaflet.css',
+    'data/quetzales/senderos.geojson', 'data/quetzales/dem.json', 'data/quetzales/dem-r.bin', 'data/quetzales/relieve.json',
     'data/quetzales/relieve.jpg', 'data/quetzales/curvas.json', 'data/quetzales/limites.geojson', 'data/quetzales/vias.geojson', 'data/quetzales/meta.json',
-    'data/tapanti/senderos.geojson', 'data/tapanti/dem.json', 'data/tapanti/dem.bin', 'data/tapanti/relieve.json',
+    'data/tapanti/senderos.geojson', 'data/tapanti/dem.json', 'data/tapanti/dem-r.bin', 'data/tapanti/relieve.json',
     'data/tapanti/relieve.jpg', 'data/tapanti/curvas.json', 'data/tapanti/limites.geojson', 'data/tapanti/meta.json',
     'icons/icono-180.png', 'icons/icono-192.png', 'icons/icono-512.png', 'icons/icono-maskable-512.png'
   ];
@@ -2014,8 +2185,13 @@ window.Idiomas.listo(function () {
       var app = ks.filter(function (k) { return k === 'pnlq-app-' + VERSION; })[0];
       var tes = ks.filter(function (k) { return k.indexOf('pnlq-teselas-') === 0; })[0];
       return Promise.all([
-        app ? caches.open(app).then(function (c) { return c.keys(); }) : [],
-        tes ? caches.open(tes).then(function (c) { return c.keys(); }) : [],
+        // La copia vale solo con su registro de huellas, que el service worker escribe al final (1.23.0): una descarga
+        // interrumpida puede tener casi todos los archivos y aun así no estar completa
+        app ? caches.open(app).then(function (c) {
+          return c.match('huellas-guardadas.json').then(function (reg) { return reg ? c.keys() : []; });
+        }) : [],
+        // Opciones no muestra cuántas piezas del mapa hay: ahí no se enumeran (1.23.0)
+        tes && sel !== '#m-sin-conexion' ? caches.open(tes).then(function (c) { return c.keys(); }) : [],
         navigator.storage && navigator.storage.persisted ? navigator.storage.persisted() : null
       ]);
     }).then(function (r) {
@@ -2313,6 +2489,15 @@ window.Idiomas.listo(function () {
           if (w.state === 'installed' && navigator.serviceWorker.controller) ofrecer(w);
           if (w.state === 'installed' && !navigator.serviceWorker.controller && !estado.simulacion) {
             aviso(T('Mapa guardado · Listo sin conexión'), 3000);
+            // También en la pantalla de idioma o la bienvenida, si mostraban el avance (1.23.0)
+            ['#pi-descarga', '#bv-descarga'].forEach(function (s) { if (!$(s).hidden) $(s).textContent = T('Mapa guardado · Listo sin conexión'); });
+          }
+          if (w.state === 'redundant' && !navigator.serviceWorker.controller && !estado.simulacion) {
+            // La primera instalación falló (sin señal, sin espacio): ya no se muestra el avance como si siguiera (1.23.0)
+            var sinGuardar = T('Mapa sin guardar. Abrí el visor con conexión y esperá a que se complete la descarga.');
+            clearTimeout(finAvance);
+            ['#pi-descarga', '#bv-descarga'].forEach(function (s) { if (!$(s).hidden) $(s).textContent = sinGuardar; });
+            if (avanceEnAviso && !$('#aviso').hidden) aviso(sinGuardar, 7000);
           }
           if (w.state === 'installed' || w.state === 'redundant') {
             ['#m-sin-conexion', '#i-sin-conexion', '#c-sin-conexion'].forEach(function (sel) {
@@ -2327,15 +2512,17 @@ window.Idiomas.listo(function () {
     }).catch(function (e) { console.warn('Service worker no registrado', e); });
     // Avance de la primera instalación (1.21.0): «Guardando… 18 de 47» en la pantalla de idioma y en la bienvenida, o en
     // un aviso si ya se ve el mapa. Las actualizaciones bajan solo lo que cambió y no lo muestran.
-    var finAvance = null;
+    var finAvance = null, avanceEnAviso = false;
     navigator.serviceWorker.addEventListener('message', function (ev) {
       var a = ev.data && ev.data.avance;
       if (!a || a.version !== VERSION || navigator.serviceWorker.controller) return;
-      var listo = a.hechos >= a.total;
+      // «Listo» solo cuando el service worker confirma que escribió y releyó el registro de la copia (1.23.0); antes
+      // bastaba con que estuvieran los archivos, y si el registro no llegaba a escribirse el aviso era falso
+      var listo = a.completo === true;
       var txt = listo ? T('Mapa guardado · Listo sin conexión') :
         T('Guardando el visor para usarlo sin conexión: {n} de {t} archivos.', { n: a.hechos, t: a.total });
       ['#pi-descarga', '#bv-descarga'].forEach(function (s) { $(s).textContent = txt; $(s).hidden = false; });
-      if ($('#pantalla-idioma').hidden && $('#bienvenida').hidden && !estado.simulacion && !listo) aviso(txt, 20000);
+      if ($('#pantalla-idioma').hidden && $('#bienvenida').hidden && !estado.simulacion && !listo) { aviso(txt, 20000); avanceEnAviso = true; }
       clearTimeout(finAvance);
       if (listo) finAvance = setTimeout(function () { ['#pi-descarga', '#bv-descarga'].forEach(function (s) { $(s).hidden = true; }); }, 6000);
     });
@@ -2354,5 +2541,7 @@ window.Idiomas.listo(function () {
   $('#sin-red').hidden = navigator.onLine;
 
   // Exponer para depuración
-  window.VisorPNLQ = { estado: estado, mapa: mapa, ajustes: ajustes, parque: parque, PARQUES: PARQUES, revisarHorario: revisarHorario };
+  window.VisorPNLQ = { estado: estado, mapa: mapa, ajustes: ajustes, parque: parque, PARQUES: PARQUES, revisarHorario: revisarHorario,
+    // Para pruebas (1.23.0): arma el perfil entero, sin reutilizar la parte fija
+    perfilCompleto: function () { if (estado.activo) dibujarPerfil(true); } };
 });

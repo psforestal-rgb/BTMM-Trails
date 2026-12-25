@@ -628,5 +628,35 @@ prueba('recorridoCompleto: la ida lleva el desvío de ida y vuelta, el regreso n
   });
 });
 
+// DEM reversible (1.23.0): dem-r.bin reconstruye dem.bin byte a byte y cualquier daño se rechaza entero
+['quetzales', 'tapanti'].forEach(function (parque) {
+  prueba('DEM reversible (' + parque + '): dem-r.bin da exactamente los valores de dem.bin y rechaza un archivo dañado', function () {
+    var dir = path.join(raiz, 'data', parque), meta = JSON.parse(fs.readFileSync(path.join(dir, 'dem.json'), 'utf8'));
+    var crudo = fs.readFileSync(path.join(dir, 'dem.bin')), r = fs.readFileSync(path.join(dir, 'dem-r.bin'));
+    var ab = function (b) { return b.buffer.slice(b.byteOffset, b.byteOffset + b.length); };
+    var x = N.decodificarDEM(ab(r));
+    assert.strictEqual(x.columnas, meta.columnas); assert.strictEqual(x.filas, meta.filas);
+    assert.ok(Buffer.from(x.datos.buffer).equals(crudo), 'la reconstrucción no es exacta');
+    assert.ok(r.length < crudo.length * 0.6, 'dem-r.bin no es más liviano: ' + r.length + ' de ' + crudo.length);
+    // Mismas elevaciones en todo el parque con un modelo y con el otro
+    var d1 = N.crearDEM(new Uint16Array(ab(crudo)), meta), d2 = N.crearDEM(x.datos, meta);
+    for (var k = 0; k < 500; k++) {
+      var lon = meta.lon0 + meta.dlon * (meta.columnas - 1) * ((k * 7919) % 1000) / 1000, lat = meta.lat0 - meta.dlat * (meta.filas - 1) * ((k * 104729) % 1000) / 1000;
+      assert.strictEqual(d1.elevacion(lon, lat), d2.elevacion(lon, lat));
+    }
+    // Dañado: cabecera, versión, truncado, bytes de más, un valor que se sale de rango
+    var rechaza = function (b, que) { assert.throws(function () { N.decodificarDEM(ab(b)); }, Error, que); };
+    var m1 = Buffer.from(r); m1[0] = 0; rechaza(m1, 'cabecera');
+    var m2 = Buffer.from(r); m2[4] = 2; rechaza(m2, 'versión');
+    rechaza(r.subarray(0, r.length - 1), 'truncado');
+    rechaza(Buffer.concat([r, Buffer.from([0])]), 'bytes de más');
+    var m3 = Buffer.from(r); m3[13] = 0x7f; rechaza(m3, 'primer valor fuera de rango');
+    var m4 = Buffer.from(r); m4.writeUInt32LE(meta.columnas + 1, 5); rechaza(m4, 'columnas cambiadas');
+  });
+});
+prueba('dem-r.bin al día con dem.bin (tools/codificar_dem.js --revisar)', function () {
+  require('child_process').execFileSync(process.execPath, [path.join(__dirname, 'codificar_dem.js'), '--revisar'], { stdio: 'pipe' });
+});
+
 console.log('\n' + (total - fallos) + ' de ' + total + ' pruebas correctas');
 process.exit(fallos ? 1 : 0);

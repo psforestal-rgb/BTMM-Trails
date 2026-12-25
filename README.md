@@ -41,7 +41,7 @@ Ids (se aceptan también con guiones y sin tildes): `ojo-de-agua`, `barajas`, `z
 
 ## Página de prueba del rendimiento 1.23.0 en rendimiento/
 
-[rendimiento/](https://psforestal-rgb.github.io/BTMM-Trails/rendimiento/) es una copia de prueba del visor 1.23.0 (mejoras de rendimiento, rama `rendimiento/1.23.0`, todavía sin fusionar), para probarla en el teléfono sin tocar el visor oficial. Misma apariencia, textos y funciones que el visor; solo cambia que guarda todo aparte: cachés `pnlqr-app-…` y `pnlqr-teselas-v1`, ajustes `pnlqr-visor-…` (idioma, aceptación de las normas y trazados importados) y un service worker con alcance `rendimiento/`. Lee los datos, Leaflet y los íconos de la carpeta principal; por eso `data/<parque>/dem-r.bin` está también aquí (el visor oficial no lo usa). Está fuera de los buscadores. La arma `node tools/construir_rendimiento.js <carpeta del sitio>` de esa rama, y `node tools/prueba_copia_rendimiento.js <carpeta del sitio>` comprueba que esté al día y que los cuatro service workers no se borren las cachés entre sí. No se edita a mano.
+[rendimiento/](https://psforestal-rgb.github.io/BTMM-Trails/rendimiento/) es una copia de prueba del visor 1.23.0 (mejoras de rendimiento), que se usó para probarla en el teléfono antes de pasarla al visor oficial; desde el 25 de diciembre de 2026 el visor oficial ya es la 1.23.0. Misma apariencia, textos y funciones que el visor; solo cambia que guarda todo aparte: cachés `pnlqr-app-…` y `pnlqr-teselas-v1`, ajustes `pnlqr-visor-…` (idioma, aceptación de las normas y trazados importados) y un service worker con alcance `rendimiento/`. Lee los datos, Leaflet y los íconos de la carpeta principal; `data/<parque>/dem-r.bin` es el mismo archivo que usa el visor oficial. Está fuera de los buscadores. La arma `node tools/construir_rendimiento.js <carpeta del sitio>`, y `node tools/prueba_copia_rendimiento.js <carpeta del sitio>` comprueba que esté al día y que los cuatro service workers no se borren las cachés entre sí. No se edita a mano.
 
 ## Fuentes de datos
 
@@ -89,9 +89,23 @@ Las elevaciones son del modelo de superficie (ver nota arriba).
 
 ## Sin conexión
 
-- El service worker precarga la aplicación y todos los datos (senderos, modelo de elevación, relieve, curvas y límites).
+- El service worker precarga la aplicación y todos los datos (senderos, modelo de elevación, relieve, curvas y límites). La copia está completa solo cuando tiene su registro de huellas, que se escribe y se relee al final (1.23.0); una descarga interrumpida se reanuda donde quedó.
 - La página se sirve primero desde lo guardado (desde 1.1.0), para que abra al instante con señal débil; las versiones nuevas se ofrecen con el aviso «Hay una versión nueva».
 - Los paneles **Capas** y **Fuentes y método** muestran si todo está guardado, cuántas piezas de OpenStreetMap o de la imagen satelital hay guardadas y si el navegador podría borrar lo guardado por falta de espacio. Instalado en la pantalla de inicio, el visor pide almacenamiento persistente.
+
+## Cambios en 1.23.0: rendimiento (auditoría de la 1.22.0)
+
+Mismo aspecto, mismos textos y mismas funciones; los cálculos, umbrales y tiempos de seguridad (GPS, aviso «Fuera del sendero», SOS) no cambian. El informe con las mediciones está en `docs/rendimiento-1.23.0.md`.
+
+- **Guardado sin conexión fiable.** «Listo sin conexión» aparece solo cuando el service worker escribió y releyó el registro de huellas y comprobó que están todos los archivos (antes bastaba con que llegaran los archivos). Una descarga interrumpida se reanuda con lo ya guardado de esa versión, comprobando la huella de cada archivo; un archivo dañado se vuelve a bajar. Si la primera descarga falla, la página lo dice en lugar de seguir mostrando el avance. Opciones exige el registro para decir «Listo sin conexión».
+- **Sin descargas dobles.** La instalación pide cada archivo primero con su dirección normal (la caché HTTP del navegador suele tenerlo, porque la página acaba de pedirlo) y comprueba su huella; si no coincide o falla, lo pide como antes con `?h=` desde la red.
+- **Apertura.** Los datos del parque se piden al cargar `js/app.js`, sin esperar el diccionario de otro idioma, y la imagen del relieve empieza a bajar si es el fondo. `meta.json` ya no detiene el mapa. Límites, vías y curvas se bajan y se arman la primera vez que se muestran (siguen en la copia sin conexión).
+- **Menos trabajo por lectura del GPS.** El perfil arma su parte fija una vez y en cada lectura reemplaza solo tu punto y lo que se corre para no taparlo; el resumen se escribe una vez; el recorrido completo y el circuito se calculan una vez; las flechas reutilizan sus marcadores; rótulos, flechas y el cursor del perfil se recolocan una vez por fotograma al mover el mapa o arrastrar el dedo. Las lecturas y los avisos siguen procesándose en el momento.
+- **Opciones, piezas del mapa y selector.** Opciones no enumera las piezas del mapa (no las muestra); el tope de 1 500 piezas se mantiene leyendo la lista una vez por tanda y no después de cada pieza; el selector reescribe la lista solo si cambió.
+- **DEM reversible** (`data/<parque>/dem-r.bin`, formato DEMR v1 descrito en `decodificarDEM`, js/nucleo.js): los mismos valores de `dem.bin` como diferencias con una predicción, en bytes variables; 43 % menos y reconstrucción exacta. `tools/codificar_dem.js` lo escribe y revisa; `construir_datos.py` también. `dem.bin` y `dem.json` no cambian (los leen diseno/ y diseno-grok/).
+- **Precarga:** 42 archivos; salen las 5 imágenes de Leaflet, que el visor no usa (sus marcadores son propios). Siguen publicadas para las copias de prueba.
+- Pruebas nuevas: `prueba_guardado.js`, `prueba_capas.js`, `prueba_perfil.js` (los 8 senderos y hebreo), casos nuevos en `prueba_sw.js` (escritura final fallida, reintento, copia dañada, copia vieja en la caché HTTP, actualización interrumpida, piezas del mapa) y en `pruebas_nucleo.js` (DEM reversible). Mediciones: `tools/medir_sw.js` y `tools/prueba-interfaz/medir_interfaz.js`.
+- `diseno/` y `diseno-grok/` no se tocaron (quedaron fuera de esta revisión): siguen funcionando, pero `node tools/prueba_diseno.js` y `node tools/prueba_diseno_grok.js` ahora fallan porque sus generadores (`construir_diseno.js`, `construir_diseno_grok.js`) no se actualizaron para el visor principal 1.23.0 (una prueba de convivencia aparte, sin esa revisión, pasó), y la copia diseno/ baja aparte `dem.bin` y las imágenes de Leaflet que ya no están en la copia del visor principal.
 
 ## Cambios en 1.22.0: aviso «Fuera del sendero» después de avanzar 25 m
 
@@ -306,7 +320,7 @@ Pruebas: `prueba_privado.js` (nueva) y `prueba_flecha.js` (flecha al tocar SOS, 
 
 ## Cambios en 1.6.7: actualizaciones livianas, saltos del GPS confirmados y pantalla encendida
 
-- **Actualizaciones livianas.** `sw.js` lleva una huella de cada archivo precargado (los primeros 16 caracteres del SHA-256 de su contenido, en `HUELLAS`), que genera `node tools/huellas.js`. Al instalar una versión nueva, el service worker copia de la versión guardada los archivos cuya huella no cambió y baja solo los demás; la página `./` e `index.html` se bajan una vez. Cada archivo, bajado o copiado, se comprueba contra su huella antes de guardarlo, y cada descarga lleva la huella en la consulta (`?h=`) para no recibir una copia vieja de la red. Si algo no coincide, la instalación falla y sigue la versión anterior completa. El registro de huellas se escribe al final, así una caché a medias nunca sirve de fuente. Una actualización que cambia `js/app.js` e `index.html` baja unos 100 KB sin comprimir (unos 31 KB comprimidos), en lugar de 2,8 MB (1,3 MB comprimidos). La 1.6.6 y las anteriores no tienen registro de huellas: el paso a la 1.6.7 baja todo una última vez.
+- **Actualizaciones livianas.** `sw.js` lleva una huella de cada archivo precargado (los primeros 16 caracteres del SHA-256 de su contenido, en `HUELLAS`), que genera `node tools/huellas.js`. Al instalar una versión nueva, el service worker copia de la versión guardada los archivos cuya huella no cambió y baja solo los demás; la página `./` e `index.html` se bajan una vez. Cada archivo, bajado o copiado, se comprueba contra su huella antes de guardarlo, y si la dirección normal da una copia que no coincide (vieja, del navegador o de la CDN), el archivo se pide con la huella en la consulta (`?h=`) y `cache: 'reload'` (desde 1.23.0 se prueba primero la dirección normal, que suele estar en la caché HTTP). Si algo no coincide, la instalación falla y sigue la versión anterior completa. El registro de huellas se escribe al final, así una caché a medias nunca sirve de fuente. Una actualización que cambia `js/app.js` e `index.html` baja unos 100 KB sin comprimir (unos 31 KB comprimidos), en lugar de 2,8 MB (1,3 MB comprimidos). La 1.6.6 y las anteriores no tienen registro de huellas: el paso a la 1.6.7 baja todo una última vez.
 - **Saltos del GPS confirmados.** Ver «Filtro de la ubicación» en el método. En la interfaz, una sola lectura a 875 m no mueve el punto ni cambia las distancias, y dos seguidas sí.
 - **Pantalla encendida con el GPS activo.** Con la pantalla apagada o el visor en segundo plano, el navegador deja de entregar lecturas del GPS a la página; una página web no puede seguir el GPS con la pantalla bloqueada. Por eso, mientras el GPS está activo y el visor a la vista, se pide mantener la pantalla encendida (Screen Wake Lock), activado por defecto y con opción en **Capas → GPS**. El sistema suelta ese pedido al salir del visor, al bloquear el teléfono o con ahorro de batería, y al volver se pide de nuevo (también tras un toque, por si el navegador lo exige). Se suelta al detener el GPS o al apagar la opción. Gasta más batería. Lo admiten Chrome 84+, Safari 16.4+ (en la app instalada en la pantalla de inicio de iPhone, desde iOS 18.4) y Firefox 126+; donde no, la opción lo dice.
 - Pruebas nuevas: dos pruebas del filtro (salto aislado, caminata sin retenciones, tres lecturas lejanas, confirmación tardía); la huella de cada archivo en `pruebas_nucleo.js`; `tools/prueba_sw.js`, que ejecuta `sw.js` con una caché y una red simuladas (primera instalación, actualización que baja 2 de 34 archivos y reutiliza el resto byte a byte, contenido viejo rechazado, paso desde una versión sin huellas, apertura sin red); `prueba_pantalla.js` (pedido, salida y regreso al visor, opción, GPS detenido y navegador sin Wake Lock), y el salto de una y dos lecturas en `prueba_paneles.js`.
@@ -449,6 +463,10 @@ tools/construir_datos.py       genera data/<parque>/ desde fuentes/<parque>/send
 tools/pruebas_nucleo.js        pruebas de los cálculos y de los datos de los dos parques
 tools/huellas.js               escribe en sw.js la huella de cada archivo precargado
 tools/prueba_sw.js             prueba del service worker con caché y red simuladas
+tools/medir_sw.js              mide peticiones y bytes de la instalación (simulación, para comparar versiones)
+tools/codificar_dem.js         escribe y revisa data/<parque>/dem-r.bin (DEM reversible) desde dem.bin
+tools/construir_rendimiento.js arma la copia de prueba rendimiento/ en la carpeta del sitio
+tools/prueba_copia_rendimiento.js prueba esa copia junto al visor oficial y a las de diseño
 tools/construir_diseno.js      arma diseno/ (identidad visual de prueba) desde el visor principal
 tools/prueba_diseno.js         prueba de diseno/ y de su convivencia con el visor principal
 diseno/                        página de prueba con la identidad visual nueva (generada)
@@ -536,4 +554,9 @@ node prueba_idiomas.js "$(cd ../.. && pwd)"
 node prueba_accesibilidad.js "$(cd ../.. && pwd)"
 node prueba_horario.js "$(cd ../.. && pwd)"
 node prueba_fuera_acceso.js "$(cd ../.. && pwd)"
+node prueba_guardado.js "$(cd ../.. && pwd)"
+node prueba_capas.js "$(cd ../.. && pwd)"
+node prueba_perfil.js "$(cd ../.. && pwd)"
 ```
+
+Mediciones antes y después (simulación en jsdom; no equivalen a un teléfono): `node medir_interfaz.js <raíz> salida.json estados.json` cuenta lo que hace cada lectura del GPS y guarda el estado visible, para comparar dos versiones; `TAMANO=360x780` simula el tamaño de pantalla.
