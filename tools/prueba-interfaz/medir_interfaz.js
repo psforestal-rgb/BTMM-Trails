@@ -90,6 +90,11 @@ async function recorrido(parque, id) {
   M.fire('zoomend'); M.fire('moveend');
   await espera(60);
   c.zoomMarcadoresNuevos = c.marcadoresFlecha - f0; c.zoomMedidasDOM = medidas;
+  // Acercamiento real (un nivel) y alejamiento: lo que queda dibujado después del fotograma se compara entre versiones
+  const foto = () => [Array.from(w.document.querySelectorAll('.flecha-salida')).map(e => e.outerHTML).join('|'),
+    Array.from(w.document.querySelectorAll('.rotulo')).map(e => e.style.visibility + e.className).join('|'), JSON.stringify(E.flecha)];
+  M.setZoom(M.getZoom() + 1, { animate: false }); await espera(60); estados.push(foto());
+  M.setZoom(M.getZoom() - 2, { animate: false }); await espera(60); estados.push(foto());
   // Arrastre del dedo sobre el perfil: 10 movimientos en el mismo fotograma
   medidas = 0;
   const caja = $('#perfil');

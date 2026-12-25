@@ -462,7 +462,32 @@ window.Idiomas.listo(function () {
    * El circuito completo desde la salida, en los dos sentidos, para planear (sin GPS): Ojo de Agua hasta un empalme,
    * todo Barajas (con el mirador) y Ojo de Agua desde el otro empalme hasta la salida. null si no aplica.
    */
+  /**
+   * N.recorridoCompleto de un sendero (ida, regreso e ida y vuelta al ritmo de referencia, sin la posición): depende
+   * solo del trazado y sus desvíos, así que se calcula una vez por sendero y no en cada lectura (1.23.0). Si cambian los
+   * datos del sendero (otra elevación) o sus desvíos, se vuelve a calcular.
+   */
+  var memoRecorrido = typeof WeakMap === 'function' ? new WeakMap() : null;
+  function recorridoDe(s) {
+    var d = s.datos, m = memoRecorrido && memoRecorrido.get(d);
+    if (m && m.desvios === s.desvios) return m.valor;
+    var valor = N.recorridoCompleto(d, s.desvios);
+    if (memoRecorrido) memoRecorrido.set(d, { desvios: s.desvios, valor: valor });
+    return valor;
+  }
+  /** circuitoCompleto con el mismo ritmo y los mismos senderos que la vez anterior: el mismo resultado (1.23.0) */
+  var memoCircuito = null;
   function circuitoCompleto(factor) {
+    var C = estado.circuito;
+    if (!C) return null;
+    var otroM = C.miembros.filter(function (x) { return x !== C.salida; })[0];
+    if (memoCircuito && memoCircuito.factor === factor && memoCircuito.C === C && memoCircuito.dS === C.salida.datos &&
+      memoCircuito.dO === (otroM && otroM.datos) && memoCircuito.desviosO === (otroM && otroM.desvios)) return memoCircuito.valor;
+    var valor = calcularCircuitoCompleto(factor);
+    memoCircuito = { factor: factor, C: C, dS: C.salida.datos, dO: otroM && otroM.datos, desviosO: otroM && otroM.desvios, valor: valor };
+    return valor;
+  }
+  function calcularCircuitoCompleto(factor) {
     var C = estado.circuito; if (!C || C.miembros.length !== 2) return null;
     var otro = C.miembros.filter(function (x) { return x !== C.salida; })[0];
     var eI = empalmeDe(otro, 'inicio'), eF = empalmeDe(otro, 'fin');
@@ -478,7 +503,7 @@ window.Idiomas.listo(function () {
         return { distancia: t.distancia + p.distancia, tiempo: t.tiempo === null || p.tiempo === null ? null : t.tiempo + p.tiempo };
       }, { distancia: 0, tiempo: 0 });
     };
-    var ida = N.recorridoCompleto(O, otro.desvios).ida; // todo el otro sendero de I a F, con sus desvíos
+    var ida = recorridoDe(otro).ida; // todo el otro sendero de I a F, con sus desvíos
     var idaT = { distancia: ida.distancia, tiempo: ida.tiempo === null ? null : ida.tiempo / factor };
     var vuelta = N.haciaExtremos(O, O.longitud, factor).inicio; // de F a I por la misma línea (pasa por los desvíos)
     return {
@@ -694,7 +719,21 @@ window.Idiomas.listo(function () {
       el.style.visibility = tapado ? 'hidden' : '';
     });
   }
-  mapa.on('moveend', actualizarRotulos);
+  // Al mover o acercar el mapa, los rótulos y la flecha se recolocan una vez por fotograma (1.23.0): antes se hacía en
+  // cada evento (zoomend y moveend seguidos dibujaban la flecha dos veces) y midiendo el DOM en medio del movimiento.
+  // Si la flecha ya se volvió a dibujar después del último movimiento (una lectura del GPS), no se repite.
+  var marcoMapa = null, flechaAlMover = 0;
+  function trasMoverMapa() {
+    flechaAlMover = dibujosFlecha;
+    if (marcoMapa !== null) return;
+    var pedir = window.requestAnimationFrame || function (f) { return setTimeout(f, 16); };
+    marcoMapa = pedir(function () {
+      marcoMapa = null;
+      actualizarRotulos();
+      if (ultimaFlecha && dibujosFlecha === flechaAlMover) pintarFlecha(ultimaFlecha);
+    });
+  }
+  mapa.on('zoomend moveend', trasMoverMapa);
 
   function elegir(id) {
     ajustes.seleccion = id; guardarAjustes();
@@ -1190,7 +1229,8 @@ window.Idiomas.listo(function () {
     if (e) linea += ' · ' + T(s.usaElevArchivo ? 'de I a F sube {s} m, baja {b} m · {z1}–{z2} m (archivo)' : 'de I a F sube {s} m, baja {b} m · {z1}–{z2} m (modelo)',
       { s: miles(e.sube), b: miles(e.baja), z1: miles(e.zMin), z2: miles(e.zMax) });
     else linea += ' · ' + T('sin perfil de elevación (fuera del modelo)');
-    $('#h-resumen').textContent = linea;
+    // El resumen se arma entero y se escribe una vez, y solo si cambió (1.23.0; antes se escribía tres veces por lectura)
+    var resumen = linea;
 
     var pos = estado.vencida ? null : estado.posicion, pr = estado.proy;
     var lugar = $('#h-lugar'), cerca = ubicacionValida(), ramal = s.tipo === 'ramal';
@@ -1233,19 +1273,21 @@ window.Idiomas.listo(function () {
       $('#h-etq-inicio').textContent = T('Ida y vuelta');
       $('#h-etq-fin').textContent = T(ramal ? (s.props.etq_fin || 'Ida') : 'Ida');
       // Ida de I a F con los desvíos; ida y vuelta con cada desvío una sola vez (el regreso no lo repite)
-      var rc = N.recorridoCompleto(d, s.desvios);
+      var rc = recorridoDe(s);
       var porRitmo = function (x) { return { distancia: x.distancia, tiempo: x.tiempo === null ? null : x.tiempo / factor, sube: x.sube, baja: x.baja }; };
       valores = { inicio: porRitmo(rc.idaYVuelta), fin: porRitmo(rc.ida) };
     }
     $('#marcha').textContent = nota;
-    if (e) $('#h-resumen').textContent += ' · ' + T(!s.desvios.length ? 'Regreso ≈ {t}' :
+    if (e) resumen += ' · ' + T(!s.desvios.length ? 'Regreso ≈ {t}' :
       s.desvios.every(function (v) { return v.soloIda; }) ? 'Regreso ≈ {t} sin pasar por el desvío' : 'Regreso ≈ {t} sin repetir el desvío',
-      { t: N.fmtTiempo(N.recorridoCompleto(d, s.desvios).regreso.tiempo / factor) });
+      { t: N.fmtTiempo(recorridoDe(s).regreso.tiempo / factor) });
     var cc = e && enCircuito(s) ? circuitoCompleto(factor) : null;
     if (cc && cc.porOtro.tiempo !== null && cc.porSalida.tiempo !== null) {
-      $('#h-resumen').textContent += ' · ' + T('Circuito {a} y {b} desde la salida: {d}, ≈ {t1} entrando por {a} o ≈ {t2} entrando por {b}',
+      resumen += ' · ' + T('Circuito {a} y {b} desde la salida: {d}, ≈ {t1} entrando por {a} o ≈ {t2} entrando por {b}',
         { a: cc.otro.nombre, b: cc.salida.nombre, d: N.fmtDist(cc.porOtro.distancia), t1: N.fmtTiempo(cc.porOtro.tiempo), t2: N.fmtTiempo(cc.porSalida.tiempo) });
     }
+    var elResumen = $('#h-resumen');
+    if (elResumen.textContent !== resumen) elResumen.textContent = resumen;
     // En la vista previa se lee ida y luego el recorrido de ida y vuelta. Con GPS el orden sigue al perfil.
     var tarjetas = document.querySelector('.tarjetas');
     tarjetas.classList.toggle('plan', !cerca);
@@ -1336,12 +1378,19 @@ window.Idiomas.listo(function () {
   // Delante de tu posición, sobre el sendero: a 36, 72 y 108 px en la pantalla (al menos 14, 30 y 46 m), para que
   // las flechas no se amontonen sobre tu punto con el mapa alejado
   var FLECHA_PX = [36, 72, 108], FLECHA_MIN = [14, 30, 46], ultimaFlecha = null;
+  // Las tres flechas se reutilizan de una lectura a la siguiente (1.23.0): se mueven y solo se rehace su dibujo si cambió
+  // el rumbo o la etiqueta, en vez de borrarlas y crear marcadores nuevos cada vez
+  var marcadoresFlecha = [], dibujosFlecha = 0;
+  function quitarFlechas(desde) {
+    for (var k = desde; k < marcadoresFlecha.length; k++) capaFlecha.removeLayer(marcadoresFlecha[k]);
+    marcadoresFlecha.length = Math.min(marcadoresFlecha.length, desde);
+  }
   function pintarFlecha(f) {
     ultimaFlecha = f;
-    capaFlecha.clearLayers();
+    dibujosFlecha++;
     estado.flecha = null;
     var s = estado.activo, pr = estado.proy;
-    if (!f || !(ajustes.flechaSiempre || estado.flechaSOS) || !s || !s.datos.perfil || !ubicacionValida()) return;
+    if (!f || !(ajustes.flechaSiempre || estado.flechaSOS) || !s || !s.datos.perfil || !ubicacionValida()) { quitarFlechas(0); return; }
     var d = s.datos, dir = f.lado === 'fin' ? 1 : -1;
     // Los desvíos que no se cuentan en ese sentido (ya visitados o solo de ida) se saltan: la flecha sigue el camino real
     var omit = N.omitirDesvios(desviosVigentes(s), pr.s)[f.lado];
@@ -1393,11 +1442,20 @@ window.Idiomas.listo(function () {
     }
     puestos.forEach(function (p, k) {
       var txt = mejor && k === mejor.k ? '<span class="' + mejor.lado + '">' + esc(etiqueta) + '</span>' : '';
+      var html = '<i style="transform:rotate(' + p.rumbo.toFixed(0) + 'deg)"></i>' + txt;
+      var icono = function () { return L.divIcon({ className: 'flecha-salida', iconSize: [22, 22], iconAnchor: [11, 11], html: html }); };
       // La que lleva la etiqueta va encima de las otras
-      L.marker([p.punto[1], p.punto[0]], { pane: 'posicion', interactive: false, keyboard: false, zIndexOffset: txt ? 1000 : 0,
-        icon: L.divIcon({ className: 'flecha-salida', iconSize: [22, 22], iconAnchor: [11, 11],
-          html: '<i style="transform:rotate(' + p.rumbo.toFixed(0) + 'deg)"></i>' + txt }) }).addTo(capaFlecha);
+      var z = txt ? 1000 : 0, mk = marcadoresFlecha[k], ll = [p.punto[1], p.punto[0]];
+      if (!mk) {
+        mk = L.marker(ll, { pane: 'posicion', interactive: false, keyboard: false, zIndexOffset: z, icon: icono() }).addTo(capaFlecha);
+        mk._htmlFlecha = html; marcadoresFlecha[k] = mk;
+        return;
+      }
+      if (mk._htmlFlecha !== html) { mk.setIcon(icono()); mk._htmlFlecha = html; }
+      if (mk.options.zIndexOffset !== z) mk.options.zIndexOffset = z;
+      mk.setLatLng(ll);
     });
+    quitarFlechas(puestos.length);
     estado.flecha = { lado: f.lado, etiqueta: etiqueta, lugarEtiqueta: mejor && { flecha: mejor.k, lado: mejor.lado, limpio: mejor.limpio }, flechas: puestos.length, rumbos: puestos.map(function (p) { return p.rumbo; }), ss: puestos.map(function (p) { return p.s; }) };
   }
 
@@ -1419,7 +1477,6 @@ window.Idiomas.listo(function () {
     return anchoTexto11(t) + 2;
   }
 
-  mapa.on('zoomend moveend', function () { if (ultimaFlecha) pintarFlecha(ultimaFlecha); });
 
   function pintarTarjeta(sel, v, nota) {
     var el = $(sel);
@@ -1432,15 +1489,13 @@ window.Idiomas.listo(function () {
 
   // ── Perfil altitudinal (SVG) ────────────────────────────────────────────
   var perfilSVG = $('#perfil');
-  function dibujarPerfil() {
-    var s = estado.activo, d = s.datos;
-    if (ajustes.hojaCompacta) return;
-    var ancho = perfilSVG.clientWidth || 320, alto = perfilSVG.clientHeight || 120;
-    perfilSVG.setAttribute('viewBox', '0 0 ' + ancho + ' ' + alto);
-    if (!d.conPerfil) {
-      perfilSVG.innerHTML = '<text x="' + ancho / 2 + '" y="' + alto / 2 + '" text-anchor="middle" class="p-vacio">' + esc(T('Sin perfil: el trazado sale del modelo de elevación')) + '</text>';
-      return;
-    }
+  // El perfil tiene una parte fija por sendero y tamaño (guías, ejes, área y línea, el cursor y la zona de toque) y una
+  // parte que cambia con cada lectura del GPS (tu punto, y las letras de referencia y los nombres de los desvíos, que se
+  // corren para no taparlo). Desde 1.23.0 la parte fija se arma una vez y en cada lectura solo se reemplazan los
+  // elementos de la parte que cambia, y solo si cambió: el SVG queda igual, elemento por elemento, al que se armaría
+  // entero (lo comprueba tools/prueba-interfaz/prueba_perfil.js).
+  var perfilFijo = null, plantillaPerfil = null;
+  function armarPerfilFijo(d, ancho, alto) {
     var izq = 40, der = 10, arr = 10, aba = 22;
     var pd = d.perfil.d, zs = d.perfil.zs, L = d.longitud;
     var zmin = d.estad.zMin, zmax = d.estad.zMax;
@@ -1472,6 +1527,28 @@ window.Idiomas.listo(function () {
     }
     h += '<text class="p-eje" x="' + X(L).toFixed(1) + '" y="' + (alto - 5) + '" text-anchor="end">' + etqFin + '</text>';
     h += '<path class="p-area" d="' + area + '"/><path class="p-linea" d="' + camino + '"/>';
+    var cola = '<g id="p-cursor" style="display:none"><line class="p-cur-l" y1="' + arr + '" y2="' + (alto - aba) + '"/><circle class="p-cur" r="4"/>' +
+      '<rect class="p-cur-fondo" rx="4" height="18"/><text class="p-cur-t" y="0"></text></g>' +
+      '<rect class="p-toque" x="' + izq + '" y="0" width="' + (ancho - izq - der) + '" height="' + alto + '"/>';
+    return { d: d, ancho: ancho, alto: alto, cabeza: h, cola: cola, variable: null,
+      X: X, Y: Y, izq: izq, der: der, arr: arr, aba: aba, L: L };
+  }
+  /** Redibuja el perfil. completo: arma de nuevo también la parte fija (para pruebas y diagnóstico). */
+  function dibujarPerfil(completo) {
+    var s = estado.activo, d = s.datos;
+    if (ajustes.hojaCompacta) return;
+    var ancho = perfilSVG.clientWidth || 320, alto = perfilSVG.clientHeight || 120;
+    var vb = '0 0 ' + ancho + ' ' + alto;
+    if (perfilSVG.getAttribute('viewBox') !== vb) perfilSVG.setAttribute('viewBox', vb);
+    if (!d.conPerfil) {
+      perfilFijo = null;
+      perfilSVG.innerHTML = '<text x="' + ancho / 2 + '" y="' + alto / 2 + '" text-anchor="middle" class="p-vacio">' + esc(T('Sin perfil: el trazado sale del modelo de elevación')) + '</text>';
+      return;
+    }
+    var F = perfilFijo;
+    if (completo === true || !F || F.d !== d || F.ancho !== ancho || F.alto !== alto) F = perfilFijo = armarPerfilFijo(d, ancho, alto);
+    var X = F.X, Y = F.Y, izq = F.izq, der = F.der, arr = F.arr, aba = F.aba, L = F.L;
+    var h = '';
     var pr = estado.proy, pos = estado.posicion;
     // Punto de la ubicación en el perfil (si se dibuja), para que el nombre del desvío no lo tape
     var sMarca = ubicacionValida() || (pos && !estado.vencida && pr && pr.dist <= PERFIL_LEJOS) ? pr.s : null;
@@ -1522,12 +1599,24 @@ window.Idiomas.listo(function () {
         '<circle class="p-yo ' + clase + '" cx="' + xq.toFixed(1) + '" cy="' + yq.toFixed(1) + '" r="6"/>' +
         '<text class="p-yo-t ' + clase + '" x="' + xe.toFixed(1) + '" y="' + ye.toFixed(1) + '">' + esc(etq) + '</text>';
     }
-    h += '<g id="p-cursor" style="display:none"><line class="p-cur-l" y1="' + arr + '" y2="' + (alto - aba) + '"/><circle class="p-cur" r="4"/>' +
-      '<rect class="p-cur-fondo" rx="4" height="18"/><text class="p-cur-t" y="0"></text></g>';
-    h += '<rect class="p-toque" x="' + izq + '" y="0" width="' + (ancho - izq - der) + '" height="' + alto + '"/>';
-    perfilSVG.innerHTML = h;
-    perfilSVG._escala = { X: X, Y: Y, izq: izq, der: der, ancho: ancho, L: L, arr: arr };
-    if (cursorX !== null && cursorX !== undefined) cursorPerfil({clientX:cursorX});
+    var cursorG = perfilSVG._fijo === F && F.variable !== null && perfilSVG.querySelector('#p-cursor');
+    var linea = cursorG && perfilSVG.querySelector('path.p-linea');
+    if (!cursorG || !linea || linea.parentNode !== perfilSVG) {
+      // Sendero o tamaño nuevo (o el SVG lo cambió otra cosa): se arma entero, como antes de 1.23.0
+      perfilSVG.innerHTML = F.cabeza + h + F.cola;
+      perfilSVG._fijo = F;
+      perfilSVG._escala = { X: X, Y: Y, izq: izq, der: der, ancho: ancho, L: L, arr: arr };
+      F.variable = h;
+      if (cursorX !== null && cursorX !== undefined) cursorPerfil({clientX:cursorX});
+      return;
+    }
+    if (h === F.variable) return; // nada cambió (por ejemplo, quieto en el mismo punto)
+    // Se quitan los elementos entre la línea del perfil y el cursor, y se ponen los nuevos en el mismo lugar
+    while (linea.nextSibling && linea.nextSibling !== cursorG) perfilSVG.removeChild(linea.nextSibling);
+    if (!plantillaPerfil) plantillaPerfil = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    plantillaPerfil.innerHTML = h;
+    while (plantillaPerfil.firstChild) perfilSVG.insertBefore(plantillaPerfil.firstChild, cursorG);
+    F.variable = h;
   }
 
   function escalaBonita(rango, n) {
@@ -1563,12 +1652,26 @@ window.Idiomas.listo(function () {
     if (!mapa.hasLayer(marcadorCursor)) marcadorCursor.addTo(mapa);
   }
   function salirPerfil() {
-    clearTimeout(esperaCursor); cursorX = null;
+    clearTimeout(esperaCursor); cursorX = null; ultimoMovimiento = null;
     var g = perfilSVG.querySelector('#p-cursor'); if (g) g.style.display = 'none';
     if (mapa.hasLayer(marcadorCursor)) mapa.removeLayer(marcadorCursor);
   }
   perfilSVG.addEventListener('pointerdown', function (ev) { clearTimeout(esperaCursor); perfilSVG.setPointerCapture(ev.pointerId); cursorPerfil(ev); });
-  perfilSVG.addEventListener('pointermove', function (ev) { if (ev.pointerType === 'mouse' || ev.buttons) cursorPerfil(ev); });
+  // Al arrastrar el dedo, el cursor se mueve una vez por fotograma con la última posición (1.23.0): el teléfono manda
+  // varios movimientos por fotograma y cada uno medía el SVG
+  var marcoCursor = null, ultimoMovimiento = null;
+  perfilSVG.addEventListener('pointermove', function (ev) {
+    if (!(ev.pointerType === 'mouse' || ev.buttons)) return;
+    ultimoMovimiento = { clientX: ev.clientX };
+    if (marcoCursor !== null) return;
+    var pedir = window.requestAnimationFrame || function (f) { return setTimeout(f, 16); };
+    marcoCursor = pedir(function () {
+      marcoCursor = null;
+      // Si el cursor se quitó mientras tanto (salirPerfil), no se vuelve a mostrar
+      if (ultimoMovimiento) cursorPerfil(ultimoMovimiento);
+      ultimoMovimiento = null;
+    });
+  });
   perfilSVG.addEventListener('pointerup', function (ev) { if (ev.pointerType !== 'mouse') esperaCursor = setTimeout(salirPerfil, 2200); });
   perfilSVG.addEventListener('pointercancel', salirPerfil);
   perfilSVG.addEventListener('pointerleave', function (ev) { if (ev.pointerType === 'mouse') salirPerfil(); });
@@ -2420,5 +2523,7 @@ window.Idiomas.listo(function () {
   $('#sin-red').hidden = navigator.onLine;
 
   // Exponer para depuración
-  window.VisorPNLQ = { estado: estado, mapa: mapa, ajustes: ajustes, parque: parque, PARQUES: PARQUES, revisarHorario: revisarHorario };
+  window.VisorPNLQ = { estado: estado, mapa: mapa, ajustes: ajustes, parque: parque, PARQUES: PARQUES, revisarHorario: revisarHorario,
+    // Para pruebas (1.23.0): arma el perfil entero, sin reutilizar la parte fija
+    perfilCompleto: function () { if (estado.activo) dibujarPerfil(true); } };
 });
