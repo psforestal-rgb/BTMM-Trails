@@ -42,7 +42,7 @@ function crearCaches(opc) {
   return {
     tiendas: tiendas,
     // Vista de la Cache Storage desde un service worker: las claves relativas se resuelven contra la dirección de su
-    // script, como en el navegador (prueba_diseno.js instala dos service workers en carpetas distintas)
+    // script, como en el navegador (sirve para probar service workers instalados en carpetas distintas)
     para: function (base) {
       var st = this;
       function abs(k) { return new URL(typeof k === 'string' ? k : k.url, base).href; }

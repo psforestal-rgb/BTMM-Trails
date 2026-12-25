@@ -26,19 +26,6 @@ Diseñada primero para teléfono (probada a 360 px de ancho). Sin servidor propi
 
 Ids (se aceptan también con guiones y sin tildes): `ojo-de-agua`, `barajas`, `zeledonia`. En Tapantí se agrega `parque=tapanti`: `principal`, `arboles-caidos`, `oropendola`, `pava-catarata`, `mirador-catarata`, por ejemplo `?parque=tapanti&simular=oropendola`. El parque se elige con `?parque=quetzales` o `?parque=tapanti`; sin ese parámetro abre el último que usaste. [Probar a 500 m del inicio de Barajas](https://psforestal-rgb.github.io/BTMM-Trails/?simular=barajas&desde=500&velocidad=0.9). Esta prueba usa una posición ficticia, sin encender el GPS. Tocá «Simulación · Salir» para volver al visor.
 
-## Página de prueba con la identidad visual nueva
-
-[diseno/](https://psforestal-rgb.github.io/BTMM-Trails/diseno/) es una copia del visor con una identidad visual de prueba: los colores del sitio público del SINAC (verde de la barra `#67a961`, verde oscuro del banner `#407b30`, verde del logo `#779f60`, celeste del logo `#70caed`, cian `#29d8e1` y naranja del programa de turismo `#e6652b`, medidos el 24 de diciembre de 2026 en la página del PN Los Quetzales) y dibujos propios del bosque montano: quetzal macho, danta centroamericana (*Tapirus bairdii*, sin crin), coyote, colibrí garganta de fuego (*Panterpe insignis*), roble con hojas enteras, bromelia, helecho arborescente y sombrilla de pobre. El visor principal no cambia.
-
-- Colores de texto y botones: verde primario `#2a5c22` (texto blanco encima: 7,9 a 1), `#407b30` para etiquetas sobre blanco (5,1 a 1), texto `#1b3317` (13,7 a 1). El verde de la barra del SINAC no alcanza con texto blanco (2,8 a 1) y solo se usa como decoración. El mapa, los senderos, el punto de ubicación, el SOS y los avisos conservan sus colores.
-- Animaciones solo en la pantalla de idioma, la bienvenida (neblina, colibrí y colas del quetzal, con pocas repeticiones) y el aviso de descarga (un báculo de helecho); ninguna en el mapa. Con «reducir movimiento» no se anima nada. En idiomas de derecha a izquierda la escena se refleja.
-- No choca con el visor principal en el mismo sitio: tiene su propio service worker (alcance `diseno/`), cachés `pnlqd-app-…` y `pnlqd-teselas-v1` (el visor principal solo borra las `pnlq-app-…`), y ajustes guardados aparte (`pnlqd-visor-ajustes`, `pnlqd-visor-importados`), así que pide su propio idioma y su propia aceptación. Lee los datos, Leaflet y los íconos de la carpeta principal; si el teléfono ya tiene el visor principal guardado, reutiliza esas copias y solo baja sus 19 archivos propios. Lleva `noindex` para que los buscadores no la muestren.
-- Se arma desde el visor principal con `node tools/construir_diseno.js` (fuentes en `tools/diseno/`); no se edita a mano. `node tools/prueba_diseno.js` comprueba que esté al día, la separación de cachés y ajustes, las huellas, la convivencia de los dos service workers y que «reducir movimiento» apague cada animación. Las 22 pruebas de interfaz pasan también sobre la copia.
-
-## Propuesta de arte en diseno-grok/
-
-[diseno-grok/](https://psforestal-rgb.github.io/BTMM-Trails/diseno-grok/) es otra copia de prueba, con la escena del bosque montano, el báculo de descarga y la paleta SINAC de la propuesta de Grok. No reemplaza `diseno/` ni el visor principal. Se arma con `node tools/construir_diseno_grok.js` (fuentes en `tools/diseno-grok/`). Usa cachés `pnlqg-app-…` y `pnlqg-teselas-v1`, ajustes `pnlqg-visor-…` y un service worker con alcance `diseno-grok/`. `node tools/prueba_diseno_grok.js` comprueba que esté al día y que los tres service workers no se borren las cachés entre sí.
-
 ## Fuentes de datos
 
 | Capa | Fuente | Notas |
@@ -98,10 +85,9 @@ Mismo aspecto, mismos textos y mismas funciones; los cálculos, umbrales y tiemp
 - **Apertura.** Los datos del parque se piden al cargar `js/app.js`, sin esperar el diccionario de otro idioma, y la imagen del relieve empieza a bajar si es el fondo. `meta.json` ya no detiene el mapa. Límites, vías y curvas se bajan y se arman la primera vez que se muestran (siguen en la copia sin conexión).
 - **Menos trabajo por lectura del GPS.** El perfil arma su parte fija una vez y en cada lectura reemplaza solo tu punto y lo que se corre para no taparlo; el resumen se escribe una vez; el recorrido completo y el circuito se calculan una vez; las flechas reutilizan sus marcadores; rótulos, flechas y el cursor del perfil se recolocan una vez por fotograma al mover el mapa o arrastrar el dedo. Las lecturas y los avisos siguen procesándose en el momento.
 - **Opciones, piezas del mapa y selector.** Opciones no enumera las piezas del mapa (no las muestra); el tope de 1 500 piezas se mantiene leyendo la lista una vez por tanda y no después de cada pieza; el selector reescribe la lista solo si cambió.
-- **DEM reversible** (`data/<parque>/dem-r.bin`, formato DEMR v1 descrito en `decodificarDEM`, js/nucleo.js): los mismos valores de `dem.bin` como diferencias con una predicción, en bytes variables; 43 % menos y reconstrucción exacta. `tools/codificar_dem.js` lo escribe y revisa; `construir_datos.py` también. `dem.bin` y `dem.json` no cambian (los leen diseno/ y diseno-grok/).
-- **Precarga:** 42 archivos; salen las 5 imágenes de Leaflet, que el visor no usa (sus marcadores son propios). Siguen publicadas para las copias de prueba.
+- **DEM reversible** (`data/<parque>/dem-r.bin`, formato DEMR v1 descrito en `decodificarDEM`, js/nucleo.js): los mismos valores de `dem.bin` como diferencias con una predicción, en bytes variables; 43 % menos y reconstrucción exacta. `tools/codificar_dem.js` lo escribe y revisa; `construir_datos.py` también. `dem.bin` y `dem.json` no cambian; el visor pide `dem.bin` solo si no pudiera leer `dem-r.bin`.
+- **Precarga:** 42 archivos; salen las 5 imágenes de Leaflet, que el visor no usa (sus marcadores son propios). Siguen en `vendor/leaflet/images/` con el resto de Leaflet.
 - Pruebas nuevas: `prueba_guardado.js`, `prueba_capas.js`, `prueba_perfil.js` (los 8 senderos y hebreo), casos nuevos en `prueba_sw.js` (escritura final fallida, reintento, copia dañada, copia vieja en la caché HTTP, actualización interrumpida, piezas del mapa) y en `pruebas_nucleo.js` (DEM reversible). Mediciones: `tools/medir_sw.js` y `tools/prueba-interfaz/medir_interfaz.js`.
-- `diseno/` y `diseno-grok/` no se tocaron (quedaron fuera de esta revisión): siguen funcionando, pero `node tools/prueba_diseno.js` y `node tools/prueba_diseno_grok.js` ahora fallan porque sus generadores (`construir_diseno.js`, `construir_diseno_grok.js`) no se actualizaron para el visor principal 1.23.0 (una prueba de convivencia aparte, sin esa revisión, pasó), y la copia diseno/ baja aparte `dem.bin` y las imágenes de Leaflet que ya no están en la copia del visor principal.
 
 ## Cambios en 1.22.0: aviso «Fuera del sendero» después de avanzar 25 m
 
@@ -461,12 +447,6 @@ tools/huellas.js               escribe en sw.js la huella de cada archivo precar
 tools/prueba_sw.js             prueba del service worker con caché y red simuladas
 tools/medir_sw.js              mide peticiones y bytes de la instalación (simulación, para comparar versiones)
 tools/codificar_dem.js         escribe y revisa data/<parque>/dem-r.bin (DEM reversible) desde dem.bin
-tools/construir_diseno.js      arma diseno/ (identidad visual de prueba) desde el visor principal
-tools/prueba_diseno.js         prueba de diseno/ y de su convivencia con el visor principal
-diseno/                        página de prueba con la identidad visual nueva (generada)
-tools/construir_diseno_grok.js arma diseno-grok/ (propuesta de arte) desde el visor principal
-tools/prueba_diseno_grok.js    prueba de diseno-grok/ y de su convivencia con los otros dos visores
-diseno-grok/                   propuesta de arte del bosque montano (generada)
 tools/textos.js                lista los textos traducibles de la interfaz
 tools/prueba-interfaz/          pruebas de la interfaz en jsdom
 fuentes/quetzales/             catálogo CRTM05 original y trazados depurados
@@ -510,8 +490,6 @@ node tools/huellas.js --revisar
 node tools/pruebas_nucleo.js
 node tools/prueba_sw.js
 node tools/prueba_diccionarios.js
-node tools/prueba_diseno.js
-node tools/prueba_diseno_grok.js
 ```
 
 ## Licencias y atribución

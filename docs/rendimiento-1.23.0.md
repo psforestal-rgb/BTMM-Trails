@@ -1,10 +1,10 @@
 # Informe de implementación: rendimiento del visor 1.23.0
 
-Actualización del 25 de diciembre de 2026: después de probar la copia de prueba `rendimiento/` en un teléfono Android, la 1.23.0 se fusionó en main y se publicó como visor oficial. Ese mismo día se quitó del sitio la copia de prueba `rendimiento/` y sus herramientas (`tools/construir_rendimiento.js` y `tools/prueba_copia_rendimiento.js`), que siguen en la rama `rendimiento/1.23.0` y en el historial. El resto del informe se escribió antes de esa prueba y se deja como estaba.
+Actualización del 25 de diciembre de 2026: después de probar la copia de prueba `rendimiento/` en un teléfono Android, la 1.23.0 se fusionó en main y se publicó como visor oficial. Ese mismo día se quitaron del sitio la copia de prueba `rendimiento/` y sus herramientas (`tools/construir_rendimiento.js` y `tools/prueba_copia_rendimiento.js`), que siguen en la rama `rendimiento/1.23.0` y en el historial, y las otras dos páginas de prueba (`diseno/` y `diseno-grok/`) con sus generadores, que siguen en el historial del repositorio. El resto del informe se escribió antes de esa prueba y se deja como estaba.
 
 Este informe acompaña la rama `rendimiento/1.23.0`, que parte del commit auditado 90c31f0 (visor 1.22.0) y aplica las mejoras de la auditoría de rendimiento del 24 de diciembre de 2026. La rama no está fusionada con main ni publicada: el sitio sigue sirviendo la 1.22.0.
 
-El trabajo se limitó al visor de la raíz. No se tocaron `diseno/`, `diseno-grok/`, sus generadores ni nada del «modo niños». No cambian el HTML, el CSS, los textos ni los diccionarios de los 12 idiomas (comprobado con `git diff` y con `tools/textos.js`, que da la misma lista de textos que en la 1.22.0). Tampoco cambian los umbrales ni los tiempos de seguridad: 25 m y 10 s del aviso «Fuera del sendero», 25 m de avance desde el acceso, 20 m de regreso, ±30 m de precisión baja, 30 s de vencimiento de la lectura, salto de 50 m, horario, SOS y Wake Lock.
+El trabajo se limitó al visor de la raíz. No cambian el HTML, el CSS, los textos ni los diccionarios de los 12 idiomas (comprobado con `git diff` y con `tools/textos.js`, que da la misma lista de textos que en la 1.22.0). Tampoco cambian los umbrales ni los tiempos de seguridad: 25 m y 10 s del aviso «Fuera del sendero», 25 m de avance desde el acceso, 20 m de regreso, ±30 m de precisión baja, 30 s de vencimiento de la lectura, salto de 50 m, horario, SOS y Wake Lock.
 
 ## Qué es medición, qué es simulación y qué no se probó
 

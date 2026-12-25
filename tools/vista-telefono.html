@@ -14,10 +14,9 @@
 <p>Visor a 360 × 740 px. Parámetros de esta página se pasan al visor (p. ej. <code>?simular=barajas&amp;velocidad=8</code>).</p>
 <iframe id="v" title="Visor a ancho de teléfono" allow="geolocation"></iframe>
 <script>
-  // ?pagina=diseno abre la página de prueba con la identidad visual nueva (diseno/); los demás parámetros pasan al visor
-  var q = new URLSearchParams(location.search), pagina = q.get('pagina') === 'diseno' ? '../diseno/index.html' : '../index.html';
-  q.delete('pagina');
-  document.getElementById('v').src = pagina + (q.toString() ? '?' + q.toString() : '');
+  // Los parámetros de esta página pasan al visor
+  var q = new URLSearchParams(location.search);
+  document.getElementById('v').src = '../index.html' + (q.toString() ? '?' + q.toString() : '');
 </script>
 </body>
 </html>

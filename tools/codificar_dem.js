@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Escribe data/<parque>/dem-r.bin (formato reversible «DEMR» v1, ver decodificarDEM en js/nucleo.js) a partir de
-// data/<parque>/dem.bin, y comprueba que se reconstruye byte a byte. dem.bin no se toca: lo siguen leyendo las copias
-// de prueba diseno/ y diseno-grok/.
+// data/<parque>/dem.bin, y comprueba que se reconstruye byte a byte. dem.bin no se toca: el visor lo pide solo si no
+// pudiera leer dem-r.bin.
 // Uso: node tools/codificar_dem.js            escribe los dos archivos
 //      node tools/codificar_dem.js --revisar  falla si alguno no coincide con lo que se escribiría
 'use strict';
