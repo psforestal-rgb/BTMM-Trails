@@ -1,5 +1,28 @@
 /* Visor de senderos de los PN Los Quetzales y Tapantí — interfaz. Depende de Leaflet, Nucleo, Importar e Idiomas.
  * Arranca cuando está cargado el diccionario del idioma elegido (en español, enseguida). */
+// Precarga (1.23.0): los datos del parque no dependen del idioma, así que se piden ya, mientras se carga el diccionario
+// (en otro idioma que el español la interfaz espera a tenerlo). Se usan una sola vez, en obtener(); el parque y el fondo
+// se leen de la dirección y de los ajustes guardados como lo hace la interfaz, y si no coinciden la precarga
+// simplemente no se usa.
+window.PrecargaVisor = (function () {
+  var pre = {};
+  try {
+    var ids = ['quetzales', 'tapanti'], g = {};
+    try { g = JSON.parse(localStorage.getItem('pnlq-visor-ajustes')) || {}; } catch (e) { /* sin almacenamiento */ }
+    var p = new URLSearchParams(location.search).get('parque');
+    if (ids.indexOf(p) === -1) p = ids.indexOf(g.parque) !== -1 ? g.parque : 'quetzales';
+    var datos = 'data/' + p + '/';
+    ['senderos.geojson', 'dem.json', 'dem.bin', 'relieve.json', 'meta.json'].forEach(function (a) {
+      var pr = fetch(datos + a);
+      pr.catch(function () { /* el error se informa al usarla */ });
+      pre[datos + a] = pr;
+    });
+    // El relieve es el fondo predeterminado: su imagen empieza a bajar ya y el mapa la toma de la caché del navegador
+    if (!g.base || g.base === 'relieve') { var im = new Image(); im.src = datos + 'relieve.jpg'; pre.imagen = im; }
+  } catch (e) { /* navegador viejo: se pide todo después, como antes */ }
+  return pre;
+})();
+
 window.Idiomas.listo(function () {
   'use strict';
   var N = window.Nucleo;
@@ -300,18 +323,25 @@ window.Idiomas.listo(function () {
 
   // ── Carga de datos ──────────────────────────────────────────────────────
   function obtener(url, tipo) {
-    return fetch(url).then(function (r) {
+    var pre = window.PrecargaVisor && window.PrecargaVisor[url];
+    if (pre) delete window.PrecargaVisor[url];
+    return (pre || fetch(url)).then(function (r) {
       if (!r.ok) throw new Error('No se pudo cargar ' + url + ' (' + r.status + ')');
       return tipo === 'bin' ? r.arrayBuffer() : r.json();
     });
   }
 
+  // meta.json (fecha de los datos y fuente de los límites) solo se muestra en «Fuentes y método»: ya no detiene el
+  // mapa (1.23.0). Si ese panel está abierto cuando llega, se vuelve a pintar.
+  obtener(DATOS + 'meta.json').then(function (m) {
+    estado.meta = m;
+    if (!$('#p-info').hidden) pintarInfo();
+  }).catch(function (e) { console.warn(e); });
   Promise.all([
     obtener(DATOS + 'senderos.geojson'), obtener(DATOS + 'dem.json'), obtener(DATOS + 'dem.bin', 'bin'),
-    obtener(DATOS + 'relieve.json'), obtener(DATOS + 'meta.json')
+    obtener(DATOS + 'relieve.json')
   ]).then(function (r) {
     estado.dem = N.crearDEM(new Uint16Array(r[2]), r[1]);
-    estado.meta = r[4];
     var rel = r[3];
     bases.relieve = L.imageOverlay(DATOS + 'relieve.jpg', [[rel.sur, rel.oeste], [rel.norte, rel.este]],
       { pane: 'relieve', className: 'relieve-pnlq', attribution: esc(T('Relieve')) + ': Copernicus GLO-30 (© DLR, © Airbus, ESA)', interactive: false });
@@ -471,8 +501,16 @@ window.Idiomas.listo(function () {
     return (estado.referencias || []).filter(function (r) { return r.de === s && r.extremo === extremo; })[0];
   }
 
-  function cargarCapasSecundarias() {
-    obtener(DATOS + 'limites.geojson').then(function (g) {
+  // Capas de referencia (límites, vías, curvas). Desde 1.23.0 cada una se baja y se arma la primera vez que se muestra:
+  // al abrir solo las que están activas en Capas, y las demás al activarlas. Sus archivos van en la copia sin conexión,
+  // así que también se pueden activar sin señal. Cada una se pide una sola vez (la promesa queda guardada).
+  var cargandoCapa = {};
+  function cargarCapa(nombre, armar) {
+    if (!cargandoCapa[nombre]) cargandoCapa[nombre] = armar().catch(function (e) { delete cargandoCapa[nombre]; console.warn(e); });
+    return cargandoCapa[nombre];
+  }
+  function cargarLimites() {
+    return cargarCapa('limites', function () { return obtener(DATOS + 'limites.geojson').then(function (g) {
       capaLimites = L.geoJSON(g, {
         renderer: lienzo, interactive: false,
         style: function (f) {
@@ -481,8 +519,11 @@ window.Idiomas.listo(function () {
         }
       });
       if (ajustes.limites) capaLimites.addTo(mapa);
-    }).catch(function (e) { console.warn(e); });
-    if (PARQUES[parque].vias) obtener(DATOS + 'vias.geojson').then(function (g) {
+    }); });
+  }
+  function cargarVias() {
+    if (!PARQUES[parque].vias) return Promise.resolve();
+    return cargarCapa('vias', function () { return obtener(DATOS + 'vias.geojson').then(function (g) {
       // Carreteras y caminos de acceso: solo de referencia. No cuentan para el sendero activo, la distancia ni el aviso de salida.
       var lienzoVias = L.canvas({ pane: 'vias', padding: 0.3 });
       var ATR = esc(T('Vías')) + ' © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>';
@@ -506,8 +547,10 @@ window.Idiomas.listo(function () {
       capaVias = L.layerGroup([linea].concat(rotulos));
       estado.vias = g.features.map(function (f) { return f.properties.id; });
       if (ajustes.vias) capaVias.addTo(mapa);
-    }).catch(function (e) { console.warn(e); });
-    obtener(DATOS + 'curvas.json').then(function (c) {
+    }); });
+  }
+  function cargarCurvas() {
+    return cargarCapa('curvas', function () { return obtener(DATOS + 'curvas.json').then(function (c) {
       capaCurvas = L.geoJSON(curvasGeoJSON(c), {
         pane: 'curvas', renderer: L.canvas({ pane: 'curvas', padding: 0.3 }), interactive: false,
         style: function (f) {
@@ -515,7 +558,12 @@ window.Idiomas.listo(function () {
         }
       });
       if (ajustes.curvas) capaCurvas.addTo(mapa);
-    }).catch(function (e) { console.warn(e); });
+    }); });
+  }
+  function cargarCapasSecundarias() {
+    if (ajustes.limites) cargarLimites();
+    if (ajustes.vias) cargarVias();
+    if (ajustes.curvas) cargarCurvas();
   }
 
   /** Curvas de nivel guardadas en formato compacto (1.21.0, tools/compactar_curvas.py): por curva, [altitud, maestra
@@ -1807,15 +1855,18 @@ window.Idiomas.listo(function () {
   $('#chk-vias').addEventListener('change', function (ev) {
     ajustes.vias = ev.target.checked; guardarAjustes();
     if (capaVias) { if (ajustes.vias) capaVias.addTo(mapa); else mapa.removeLayer(capaVias); }
+    else if (ajustes.vias) cargarVias(); // primera vez que se muestra (1.23.0)
   });
   $('#chk-limites').checked = ajustes.limites;
   $('#chk-curvas').addEventListener('change', function (ev) {
     ajustes.curvas = ev.target.checked; guardarAjustes();
     if (capaCurvas) { if (ajustes.curvas) capaCurvas.addTo(mapa); else mapa.removeLayer(capaCurvas); }
+    else if (ajustes.curvas) cargarCurvas(); // primera vez que se muestra (1.23.0)
   });
   $('#chk-limites').addEventListener('change', function (ev) {
     ajustes.limites = ev.target.checked; guardarAjustes();
     if (capaLimites) { if (ajustes.limites) capaLimites.addTo(mapa); else mapa.removeLayer(capaLimites); }
+    else if (ajustes.limites) cargarLimites(); // primera vez que se muestra (1.23.0)
   });
 
   // Ritmo

@@ -10,9 +10,15 @@ const raiz = path.resolve(process.argv[2]), salida = process.argv[3], salidaEsta
 const espera = ms => new Promise(r => setTimeout(r, ms));
 
 function abrir(parque, opc = {}) {
-  const recursos = [], err = [], geo = {}, retenidos = [];
+  const recursos = [], err = [], geo = {}, retenidos = [], tiempos = {}, t0 = Date.now();
   class Cargador extends ResourceLoader {
-    fetch(u) { const f = new URL(u).pathname.slice(1); recursos.push(f); return Promise.resolve(fs.readFileSync(path.join(raiz, f))); }
+    fetch(u) {
+      const f = new URL(u).pathname.slice(1); recursos.push(f); tiempos[f] = Date.now() - t0;
+      const b = fs.readFileSync(path.join(raiz, f));
+      // Diccionario de otro idioma con 300 ms de demora de red simulada: muestra si los datos esperan por él
+      if (opc.demoraIdioma && /^js\/i18n\//.test(f)) return new Promise(r => setTimeout(() => r(b), opc.demoraIdioma));
+      return Promise.resolve(b);
+    }
   }
   const vc = new VirtualConsole();
   for (const e of ['error', 'warn', 'jsdomError']) vc.on(e, (...a) => { if (!/getContext/.test(String(a[0] && a[0].message || a[0]))) err.push(String((a[0] && a[0].stack) || a)); });
@@ -25,7 +31,7 @@ function abrir(parque, opc = {}) {
         aceptado: { quetzales: 'x', tapanti: 'x' } }, opc.ajustes || {})));
       w.sessionStorage.setItem('pnlq-recarga-version', '1'); // sin bienvenida: se mide el mapa
       w.fetch = u => {
-        const f = new URL(String(u), 'https://prueba.test/').pathname.slice(1); recursos.push(f);
+        const f = new URL(String(u), 'https://prueba.test/').pathname.slice(1); recursos.push(f); if (!(f in tiempos)) tiempos[f] = Date.now() - t0;
         let b; try { b = fs.readFileSync(path.join(raiz, f)); } catch (e) { return Promise.resolve({ ok: false, status: 404 }); }
         const resp = { ok: true, status: 200, json: () => Promise.resolve(JSON.parse(b)), arrayBuffer: () => Promise.resolve(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength)) };
         if (opc.retener && opc.retener.test(f)) return new Promise(res => retenidos.push(() => res(resp)));
@@ -38,7 +44,7 @@ function abrir(parque, opc = {}) {
       Object.defineProperty(w.navigator, 'geolocation', { value: { watchPosition(exito) { geo.exito = exito; return 7; }, clearWatch() {} } });
       if (opc.antes) opc.antes(w);
     } });
-  return { w: dom.window, geo, err, recursos, liberar: () => retenidos.splice(0).forEach(f => f()) };
+  return { w: dom.window, geo, err, recursos, tiempos, t0, liberar: () => retenidos.splice(0).forEach(f => f()) };
 }
 async function listo(w, ms = 6000) {
   const $ = s => w.document.querySelector(s);
@@ -103,7 +109,11 @@ async function recorrido(parque, id) {
 async function apertura(parque, opc, nombre) {
   const r = abrir(parque, opc);
   const $ = s => r.w.document.querySelector(s);
-  await espera(opc.esperar || 2500);
+  let mapaListo = null;
+  for (let t = 0; t < (opc.esperar || 2500); t += 10) {
+    if (mapaListo === null && r.w.document.querySelector('#cargando') && r.w.document.querySelector('#cargando').hidden) mapaListo = Date.now() - r.t0;
+    await espera(10);
+  }
   const E = r.w.VisorPNLQ && r.w.VisorPNLQ.estado;
   const res = { nombre, parque, senderosListos: E ? E.senderos.length : 0, cargandoOculto: $('#cargando').hidden,
     datos: r.recursos.filter(f => /^data\//.test(f)).map(f => f.replace('data/' + parque + '/', '')) };
@@ -111,6 +121,7 @@ async function apertura(parque, opc, nombre) {
     r.liberar(); await espera(400);
     res.trasLiberar = { senderosListos: E ? E.senderos.length : 0, cargandoOculto: $('#cargando').hidden, construido: !!(E && E.meta) };
   }
+  if (opc.demoraIdioma) res.tiempos = { idioma: r.tiempos['js/i18n/en.js'], senderos: r.tiempos['data/' + parque + '/senderos.geojson'], mapaListo };
   if (opc.orden) res.orden = r.recursos.filter(f => !/^vendor\/leaflet\/images/.test(f)).slice(0, 16);
   if (opc.trasAbrir) Object.assign(res, await opc.trasAbrir(r));
   res.errores = r.err.slice(); r.w.close();
@@ -146,7 +157,7 @@ function cachesFalsas(cuenta) {
   r.aperturas.push(await apertura('tapanti', { ajustes: { curvas: false, limites: false, vias: false } }, 'capas-ocultas-tapanti'));
   r.aperturas.push(await apertura('quetzales', { retener: /meta\.json$/, esperar: 1500 }, 'meta-retenido'));
   r.aperturas.push(await apertura('tapanti', { retener: /meta\.json$/, esperar: 1500 }, 'meta-retenido-tapanti'));
-  r.aperturas.push(await apertura('quetzales', { consulta: '&idioma=en', esperar: 2500, orden: true }, 'ingles'));
+  r.aperturas.push(await apertura('quetzales', { consulta: '&idioma=en', esperar: 2500, demoraIdioma: 300 }, 'ingles'));
   // Selector: reescrituras de la lista al elegir un sendero a mano
   r.aperturas.push(await apertura('quetzales', { trasAbrir: async (o) => {
     const $ = s => o.w.document.querySelector(s), lista = $('#lista-senderos');
