@@ -1,6 +1,6 @@
 # Informe de implementación: rendimiento del visor 1.23.0
 
-Actualización del 25 de diciembre de 2026: después de probar la copia de prueba `rendimiento/` en un teléfono Android, la 1.23.0 se fusionó en main y se publicó como visor oficial. El resto del informe se escribió antes de esa prueba y se deja como estaba.
+Actualización del 25 de diciembre de 2026: después de probar la copia de prueba `rendimiento/` en un teléfono Android, la 1.23.0 se fusionó en main y se publicó como visor oficial. Ese mismo día se quitó del sitio la copia de prueba `rendimiento/` y sus herramientas (`tools/construir_rendimiento.js` y `tools/prueba_copia_rendimiento.js`), que siguen en la rama `rendimiento/1.23.0` y en el historial. El resto del informe se escribió antes de esa prueba y se deja como estaba.
 
 Este informe acompaña la rama `rendimiento/1.23.0`, que parte del commit auditado 90c31f0 (visor 1.22.0) y aplica las mejoras de la auditoría de rendimiento del 24 de diciembre de 2026. La rama no está fusionada con main ni publicada: el sitio sigue sirviendo la 1.22.0.
 
