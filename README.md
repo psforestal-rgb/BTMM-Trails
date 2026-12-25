@@ -39,6 +39,10 @@ Ids (se aceptan también con guiones y sin tildes): `ojo-de-agua`, `barajas`, `z
 
 [diseno-grok/](https://psforestal-rgb.github.io/BTMM-Trails/diseno-grok/) es otra copia de prueba, con la escena del bosque montano, el báculo de descarga y la paleta SINAC de la propuesta de Grok. No reemplaza `diseno/` ni el visor principal. Se arma con `node tools/construir_diseno_grok.js` (fuentes en `tools/diseno-grok/`). Usa cachés `pnlqg-app-…` y `pnlqg-teselas-v1`, ajustes `pnlqg-visor-…` y un service worker con alcance `diseno-grok/`. `node tools/prueba_diseno_grok.js` comprueba que esté al día y que los tres service workers no se borren las cachés entre sí.
 
+## Página de prueba del rendimiento 1.23.0 en rendimiento/
+
+[rendimiento/](https://psforestal-rgb.github.io/BTMM-Trails/rendimiento/) es una copia de prueba del visor 1.23.0 (mejoras de rendimiento, rama `rendimiento/1.23.0`, todavía sin fusionar), para probarla en el teléfono sin tocar el visor oficial. Misma apariencia, textos y funciones que el visor; solo cambia que guarda todo aparte: cachés `pnlqr-app-…` y `pnlqr-teselas-v1`, ajustes `pnlqr-visor-…` (idioma, aceptación de las normas y trazados importados) y un service worker con alcance `rendimiento/`. Lee los datos, Leaflet y los íconos de la carpeta principal; por eso `data/<parque>/dem-r.bin` está también aquí (el visor oficial no lo usa). Está fuera de los buscadores. La arma `node tools/construir_rendimiento.js <carpeta del sitio>` de esa rama, y `node tools/prueba_copia_rendimiento.js <carpeta del sitio>` comprueba que esté al día y que los cuatro service workers no se borren las cachés entre sí. No se edita a mano.
+
 ## Fuentes de datos
 
 | Capa | Fuente | Notas |
@@ -461,6 +465,8 @@ tools/huellas.js               escribe en sw.js la huella de cada archivo precar
 tools/prueba_sw.js             prueba del service worker con caché y red simuladas
 tools/medir_sw.js              mide peticiones y bytes de la instalación (simulación, para comparar versiones)
 tools/codificar_dem.js         escribe y revisa data/<parque>/dem-r.bin (DEM reversible) desde dem.bin
+tools/construir_rendimiento.js arma la copia de prueba rendimiento/ en la carpeta del sitio
+tools/prueba_copia_rendimiento.js prueba esa copia junto al visor oficial y a las de diseño
 tools/construir_diseno.js      arma diseno/ (identidad visual de prueba) desde el visor principal
 tools/prueba_diseno.js         prueba de diseno/ y de su convivencia con el visor principal
 diseno/                        página de prueba con la identidad visual nueva (generada)
